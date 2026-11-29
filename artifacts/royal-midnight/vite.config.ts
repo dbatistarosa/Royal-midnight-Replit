@@ -34,7 +34,14 @@ export default defineConfig({
       "@": path.resolve(import.meta.dirname, "src"),
       "@assets": path.resolve(import.meta.dirname, "..", "..", "attached_assets"),
     },
-    dedupe: ["react", "react-dom"],
+    // react-query is peered to React. Because the monorepo resolves two React
+    // versions (web on 19.1.0, driver-app/Expo on 19.2.3), pnpm installs two
+    // physical copies of @tanstack/react-query. Without deduping it here, Vite
+    // bundles both: App.tsx's QueryClientProvider registers the client in one
+    // copy's context while @workspace/api-client-react's useQuery/useMutation
+    // read the other, throwing "No QueryClient set" and tripping the
+    // ErrorBoundary on every data-fetching page. Force a single copy.
+    dedupe: ["react", "react-dom", "@tanstack/react-query", "react-helmet-async"],
   },
   root: path.resolve(import.meta.dirname),
   build: {
