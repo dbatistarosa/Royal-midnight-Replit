@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Loader2, Clock, XCircle } from "lucide-react";
 import { Switch, Route, Router as WouterRouter } from "wouter";
 import { Analytics } from "@vercel/analytics/react";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -441,6 +442,7 @@ function App({ ssrPath }: AppProps = {}) {
               </ErrorBoundary>
               <Toaster />
               <Analytics />
+              <SpeedInsights />
             </TooltipProvider>
           </DriverStatusProvider>
         </AuthProvider>
