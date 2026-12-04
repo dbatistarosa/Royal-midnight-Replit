@@ -74,7 +74,7 @@ import {
   driverBlockMessage,
 } from "../lib/driverEligibility.js";
 import { getDriverWindows } from "../lib/driverWindows.js";
-import { getRouteEstimate, DEFAULT_DURATION_MINUTES } from "../lib/maps.js";
+import { getRouteEstimate, getRouteMapImageResult, DEFAULT_DURATION_MINUTES } from "../lib/maps.js";
 import { fleetAvailability } from "../lib/fleetAvailability.js";
 import {
   HOURLY_RATES,
@@ -1419,7 +1419,96 @@ router.get(
   },
 );
 
-// Authenticated single-booking endpoint
+// Server-proxied route preview image for the driver app (Mapbox token stays server-side).
+router.get("/bookings/:id/route-map", requireAuth, async (req, res): Promise<void> => {
+  const id = parseInt(String(req.params["id"] ?? ""), 10);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    res.status(400).json({ error: "Invalid booking id" });
+    return;
+  }
+
+  const [booking] = await db.select().from(bookingsTable).where(eq(bookingsTable.id, id));
+  if (!booking) {
+    res.status(404).json({ error: "Booking not found" });
+    return;
+  }
+
+  const caller = req.currentUser!;
+  if (caller.role !== "driver" && caller.role !== "admin") {
+    res.status(403).json({ error: "Access denied" });
+    return;
+  }
+
+  if (caller.role === "driver") {
+    const [callerUser] = await db
+      .select({ email: usersTable.email })
+      .from(usersTable)
+      .where(eq(usersTable.id, caller.userId));
+    const driverCandidates = await db
+      .select({
+        id: driversTable.id,
+        userId: driversTable.userId,
+        email: driversTable.email,
+        totalRides: driversTable.totalRides,
+        approvalStatus: driversTable.approvalStatus,
+        complianceHold: driversTable.complianceHold,
+        status: driversTable.status,
+      })
+      .from(driversTable)
+      .where(
+        callerUser?.email
+          ? or(eq(driversTable.userId, caller.userId), eq(driversTable.email, callerUser.email))
+          : eq(driversTable.userId, caller.userId),
+      )
+      .orderBy(desc(driversTable.totalRides));
+    const driver = driverCandidates[0];
+    const blockReason = driver ? driverBlockReason(driver) : "not_approved";
+    if (!driver || blockReason) {
+      req.log.warn({ ip: req.ip, path: req.path, userId: caller.userId, role: caller.role }, "authorization_failed");
+      res.status(403).json({ error: blockReason ? driverBlockMessage(blockReason) : "Access denied" });
+      return;
+    }
+
+    let canSee = booking.driverId === driver.id;
+    if (!canSee && booking.driverId == null && ["pending", "authorized", "confirmed"].includes(booking.status)) {
+      if (await hasDriverBlockTable()) {
+        const [blocked] = await db
+          .select({ id: bookingDriverBlocksTable.id })
+          .from(bookingDriverBlocksTable)
+          .where(and(eq(bookingDriverBlocksTable.bookingId, id), eq(bookingDriverBlocksTable.driverId, driver.id)));
+        if (blocked) {
+          res.status(403).json({ error: "This offer is no longer available to your account." });
+          return;
+        }
+      }
+      const busyWindows = await getDriverBusyWindows(driver.id);
+      canSee = !hasConflict(parseBooking(booking), busyWindows);
+      if (canSee) {
+        const coverage = await loadZoneCoverage(driver.id);
+        const points = await loadPickupPoints([id]);
+        canSee = isTripVisibleToDriver(points.get(id) ?? null, coverage);
+      }
+    }
+    if (!canSee) {
+      req.log.warn({ ip: req.ip, path: req.path, userId: caller.userId, role: caller.role }, "authorization_failed");
+      res.status(403).json({ error: "This booking is not visible to your driver account." });
+      return;
+    }
+  }
+
+  const stops = (await loadItineraries([id])).get(id) ?? [];
+  const mapResult = await getRouteMapImageResult(
+    booking.pickupAddress,
+    stops.filter((stop) => stop.kind !== "final").sort((a, b) => a.sequence - b.sequence).map((stop) => stop.address),
+    booking.dropoffAddress,
+  );
+  res.set("Cache-Control", "private, max-age=300");
+  if (!mapResult.image) {
+    res.json({ available: false, reason: mapResult.reason ?? "provider_error" });
+    return;
+  }
+  res.json({ available: true, ...mapResult.image });
+});
 router.get("/bookings/:id", requireAuth, async (req, res): Promise<void> => {
   const params = GetBookingParams.safeParse(req.params);
   if (!params.success) {

@@ -32,8 +32,21 @@ export function isTrustedCookieMutationOrigin(input: {
   referer?: HeaderValue;
   allowedOrigins: ReadonlySet<string>;
   isAllowedPreviewOrigin?: (origin: string) => boolean;
+  authorization?: HeaderValue;
 }): boolean {
   if (!UNSAFE_METHODS.has(input.method.toUpperCase()) || !input.sessionCookie) {
+    return true;
+  }
+
+  // An explicit bearer token is not an ambient credential: a cross-site page
+  // cannot attach an Authorization header without passing a CORS preflight,
+  // which the origin allowlist refuses. The React Native driver app sends
+  // Authorization but no Origin, and its native HTTP stack also replays the
+  // rm_session cookie it received at login — without this, every driver
+  // mutation (accept ride, status, location) failed with 403. readSessionToken
+  // prefers the bearer header, so the cookie is ignored on these requests.
+  const authorization = firstHeaderValue(input.authorization);
+  if (authorization?.startsWith("Bearer ") && authorization.slice(7).trim()) {
     return true;
   }
 

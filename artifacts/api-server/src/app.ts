@@ -165,6 +165,7 @@ app.use((req, res, next) => {
     sessionCookie: req.cookies?.[SESSION_COOKIE],
     origin: req.headers.origin,
     referer: req.headers.referer,
+    authorization: req.headers.authorization,
     allowedOrigins: ALLOWED_ORIGINS,
     isAllowedPreviewOrigin,
   });

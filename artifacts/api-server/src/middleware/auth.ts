@@ -27,15 +27,18 @@ export const SESSION_COOKIE = "rm_session";
  *  expo-secure-store — already the right place — so it keeps sending a bearer
  *  header, and both paths are accepted here. */
 export function readSessionToken(req: Request): string | null {
-  const cookies = req.cookies as Record<string, string> | undefined;
-  const fromCookie = cookies?.[SESSION_COOKIE];
-  if (fromCookie && fromCookie.trim()) return fromCookie.trim();
-
+  // Bearer first: the CSRF guard (lib/csrf.ts) waives the Origin check when an
+  // Authorization header is present, so that header must be what authenticates
+  // the request — never an ambient cookie riding along with it.
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith("Bearer ")) {
     const token = authHeader.slice(7).trim();
     if (token) return token;
   }
+
+  const cookies = req.cookies as Record<string, string> | undefined;
+  const fromCookie = cookies?.[SESSION_COOKIE];
+  if (fromCookie && fromCookie.trim()) return fromCookie.trim();
   return null;
 }
 

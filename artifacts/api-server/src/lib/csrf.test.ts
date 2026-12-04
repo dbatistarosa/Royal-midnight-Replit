@@ -15,6 +15,30 @@ describe("cookie mutation origin protection", () => {
     ).toBe(true);
   });
 
+  it("allows native bearer clients that also replay the session cookie", () => {
+    expect(
+      isTrustedCookieMutationOrigin({
+        method: "POST",
+        sessionCookie: "session",
+        authorization: "Bearer driver-token",
+        allowedOrigins,
+      }),
+    ).toBe(true);
+  });
+
+  it("does not treat an empty or non-bearer Authorization header as trusted", () => {
+    for (const authorization of ["Bearer ", "Bearer    ", "Basic abc", ""]) {
+      expect(
+        isTrustedCookieMutationOrigin({
+          method: "POST",
+          sessionCookie: "session",
+          authorization,
+          allowedOrigins,
+        }),
+      ).toBe(false);
+    }
+  });
+
   it("rejects cross-site and originless cookie mutations", () => {
     for (const input of [
       { origin: "https://evil.example" },
