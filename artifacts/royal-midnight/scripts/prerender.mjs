@@ -29,6 +29,7 @@ const ROUTES = [
   // may need to produce it later — it belongs with the other legal pages
   // rather than behind a client-side render.
   "/driver-agreement",
+  "/driver-app",
 ];
 
 // React 19 renders react-helmet-async's <title>/<meta>/<link>/<script> tags

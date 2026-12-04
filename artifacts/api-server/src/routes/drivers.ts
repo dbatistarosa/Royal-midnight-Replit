@@ -1,3 +1,4 @@
+import { getDriverWindows } from "../lib/driverWindows.js";
 import { Router, type IRouter } from "express";
 import { eq, sql, desc, and, or, inArray, type SQL } from "drizzle-orm";
 import crypto from "crypto";
@@ -190,6 +191,20 @@ router.post("/drivers", requireAdmin, async (req, res): Promise<void> => {
   );
 
   res.status(201).json(GetDriverResponse.parse(parseDriver(driver)));
+});
+
+// Driver workflow configuration is server-owned. The mobile app uses this
+// read-only response to explain when an action becomes available; it must not
+// copy admin settings or embed a fixed number of minutes in the APK.
+// Registered before /drivers/:id so "workflow-config" is not parsed as an id.
+router.get("/drivers/workflow-config", requireAuth, async (req, res): Promise<void> => {
+  if (req.currentUser?.role !== "driver" && req.currentUser?.role !== "admin") {
+    res.status(403).json({ error: "Driver access required" });
+    return;
+  }
+  const { confirmWindowMinutes, releaseMinutes, graceMinutes } = await getDriverWindows();
+  res.set("Cache-Control", "private, max-age=60");
+  res.json({ confirmWindowMinutes, releaseMinutes, graceMinutes });
 });
 
 router.get("/drivers/:id", requireAuth, async (req, res): Promise<void> => {

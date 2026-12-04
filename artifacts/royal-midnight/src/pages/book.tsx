@@ -35,7 +35,15 @@ const bookingSchema = z.object({
   passengerName: z.string().min(2, "Full name is required"),
   passengerEmail: z.string().email("Valid email is required"),
   passengerPhone: z.string().min(10, "Phone number is required"),
-  flightNumber: z.string().optional(),
+  // Airline code (2-char IATA or 3-letter ICAO) + 1-4 digits, optional suffix:
+  // AA1234, B6 723, JBU723. Booking 25 reached the chauffeur with the
+  // passenger's email in this field (browser autofill), which made the flight
+  // untrackable for pickup timing.
+  flightNumber: z
+    .string()
+    .trim()
+    .optional()
+    .refine((v) => !v || /^(?=[A-Z0-9]{0,2}[A-Z])[A-Z0-9]{2,3}\s?\d{1,4}[A-Z]?$/i.test(v), "Enter a flight number like AA1234"),
   specialRequests: z.string().optional(),
   password: z.string().optional(),
 });
@@ -1335,7 +1343,7 @@ export default function Book() {
                         <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px]">
                           Flight Number <span className="normal-case text-gray-700 ml-1">optional</span>
                         </FormLabel>
-                        <FormControl><Input placeholder="AA1234" className={inputClass} {...field} /></FormControl>
+                        <FormControl><Input placeholder="AA1234" autoComplete="off" autoCapitalize="characters" className={inputClass} {...field} /></FormControl>
                         <FormMessage className="text-red-400 text-xs" />
                       </FormItem>
                     )} />

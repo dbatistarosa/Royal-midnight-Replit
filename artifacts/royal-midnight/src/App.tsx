@@ -56,6 +56,7 @@ const DriverStats = lazy(() => import("@/pages/driver/stats"));
 const DriverProfile = lazy(() => import("@/pages/driver/profile"));
 const DriverPayout = lazy(() => import("@/pages/driver/payout"));
 import DriverAgreement from "@/pages/driver-agreement";
+import DriverApp from "@/pages/driver-app";
 const DriverDocuments = lazy(() => import("@/pages/driver/documents"));
 const DriverVehicles = lazy(() => import("@/pages/driver/vehicles"));
 
@@ -398,6 +399,10 @@ function Router() {
           re-read it afterwards from the footer. */}
       <Route path="/driver-agreement">
         <Layout><DriverAgreement /></Layout>
+      </Route>
+      {/* Public: chauffeurs open it on their phone to download the Android app. */}
+      <Route path="/driver-app">
+        <Layout><DriverApp /></Layout>
       </Route>
       <Route path="/privacy">
         <Layout><Privacy /></Layout>
