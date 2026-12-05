@@ -190,7 +190,11 @@ export async function runComplianceEnforcement(): Promise<void> {
       if (!held) continue; // a concurrent run got there first
       logger.info({ driverId: driver.id, docs: expired.map(d => d.label) }, "Driver placed on compliance_hold");
 
-      const futureBookings = await db.select({ id: bookingsTable.id })
+      // The hold stops the driver accepting new rides (driverBlockReason gates
+      // the pool and the accept route). Rides already accepted stay assigned:
+      // the owner chose this on 2026-12-05. The admin alert lists them so
+      // dispatch can reassign by hand when needed.
+      const keptBookings = await db.select({ id: bookingsTable.id })
         .from(bookingsTable)
         .where(and(
           eq(bookingsTable.driverId, driver.id),
@@ -198,23 +202,14 @@ export async function runComplianceEnforcement(): Promise<void> {
           or(eq(bookingsTable.status, "confirmed"), eq(bookingsTable.status, "pending")),
         ));
 
-      if (futureBookings.length > 0) {
-        await db.update(bookingsTable)
-          .set({ driverId: null, status: "pending", updatedAt: new Date() })
-          .where(and(
-            eq(bookingsTable.driverId, driver.id),
-            gt(bookingsTable.pickupAt, now),
-            or(eq(bookingsTable.status, "confirmed"), eq(bookingsTable.status, "pending")),
-          ));
-      }
-
       try {
         await withMailScope(`compliance:lockout:${driver.id}:${todayStr}`, () =>
           sendComplianceLockoutAdmin({
             driverName: driver.name, driverEmail: driver.email,
             docType: expired.map(d => d.label).join(", "),
             expiryDate: expired.map(d => d.expiry).join(", "),
-            ridesUnassigned: futureBookings.length,
+            ridesUnassigned: 0,
+            ridesKept: keptBookings.map(b => b.id),
           }));
       } catch (emailErr) {
         logger.error({ emailErr, driverId: driver.id }, "Failed to send compliance lockout admin alert (non-fatal)");

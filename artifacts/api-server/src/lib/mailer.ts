@@ -860,8 +860,10 @@ export async function sendComplianceLockoutAdmin(params: {
   docType: string;
   expiryDate: string;
   ridesUnassigned: number;
+  /** Upcoming rides that stay assigned to the held driver. */
+  ridesKept?: number[];
 }) {
-  const { driverName, driverEmail, docType, expiryDate, ridesUnassigned } = params;
+  const { driverName, driverEmail, docType, expiryDate, ridesUnassigned, ridesKept = [] } = params;
   const html = wrap(`
 <h2 style="color:#ef4444;margin:0 0 8px;font-size:22px;font-weight:600">🚨 URGENT: Driver Account Locked Out</h2>
 <p style="color:#9ca3af;margin:0 0 20px;font-size:14px">Royal Midnight — Compliance Enforcement</p>
@@ -877,6 +879,8 @@ export async function sendComplianceLockoutAdmin(params: {
 <p style="color:#e5e7eb;font-size:14px;margin:0 0 16px">
   ${ridesUnassigned > 0
     ? `<strong style="color:#f97316">${ridesUnassigned} upcoming ride${ridesUnassigned !== 1 ? "s have" : " has"} been automatically moved back to the Unassigned Dispatch pool.</strong> Please reassign them immediately.`
+    : ridesKept.length > 0
+    ? `<strong style="color:#f97316">${ridesKept.length} upcoming ride${ridesKept.length !== 1 ? "s remain" : " remains"} assigned to this driver (${ridesKept.map(id => "#" + id).join(", ")}).</strong> The hold only blocks new rides; reassign these if the driver cannot cover them.`
     : "No upcoming rides were affected."}
 </p>
 <p style="color:#9ca3af;font-size:14px;margin:0 0 24px">
