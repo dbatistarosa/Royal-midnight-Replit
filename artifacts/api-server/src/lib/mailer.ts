@@ -839,7 +839,7 @@ export async function sendComplianceReminder(params: {
 <p style="color:#9ca3af;font-size:14px;margin:0 0 24px">${statusText}</p>
 <p style="color:#9ca3af;font-size:14px;margin:0 0 24px">
   To continue accepting rides, please upload a renewed copy of your ${safeDocType} through your driver dashboard immediately.
-  ${daysRemaining <= 0 ? "<strong style=\"color:#ef4444\">Your account has been placed on hold until a valid document is approved.</strong>" : ""}
+  ${daysRemaining <= 0 ? "<strong style=\"color:#ef4444\">No puedes aceptar viajes porque tienes documentos pendientes por subir.</strong><br/><strong style=\"color:#ef4444\">Your account has been placed on hold until a valid document is approved.</strong>" : ""}
 </p>
 <p style="text-align:center;margin:0 0 24px;">
   <a href="${dashboardUrl}" style="background:#c9a84c;color:#050505;padding:12px 32px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px;display:inline-block">UPLOAD DOCUMENT</a>
@@ -848,7 +848,10 @@ export async function sendComplianceReminder(params: {
   Once your document is reviewed and approved by the Royal Midnight team, your account will be fully reinstated.
 </p>`);
 
-  await send(to, `[Action Required] Your ${docType} ${daysRemaining <= 0 ? "has expired" : `expires in ${daysRemaining} day${daysRemaining !== 1 ? "s" : ""}`}`, html, "compliance_reminder");
+  // The subject names the date, not a day count: the daily compliance job
+  // dedupes on recipient + subject, and a count that changed every day would
+  // send a fresh reminder each morning for 30 days.
+  await send(to, `[Action Required] Your ${docType} ${daysRemaining <= 0 ? "has expired" : `expires on ${expiryDate}`}`, html, "compliance_reminder");
 }
 
 export async function sendComplianceLockoutAdmin(params: {

@@ -1551,6 +1551,9 @@ export default function DriverDashboard() {
               <ShieldOff className="w-8 h-8 text-red-500" />
             </div>
             <h2 className="text-2xl font-serif text-white mb-2">Account on Hold</h2>
+            <p className="text-red-400 text-base font-medium mb-3 leading-relaxed">
+              No puedes aceptar viajes porque tienes documentos pendientes por subir.
+            </p>
             <p className="text-gray-400 text-sm mb-6 leading-relaxed">
               Hello {(user?.name ?? driverRecord?.name ?? "Driver").split(" ")[0]}, your account has been placed
               on a compliance hold because one or more required documents have expired. You cannot accept new

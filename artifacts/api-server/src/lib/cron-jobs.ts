@@ -125,12 +125,16 @@ export async function runWeeklyPayoutIfNeeded(): Promise<void> {
 }
 
 export async function runComplianceEnforcement(): Promise<void> {
+  // Runs once a day from the Vercel cron. It used to return early unless the
+  // clock read 00:00 to 00:05 UTC, but Vercel fires daily crons anywhere in the
+  // scheduled hour (the run log shows 00:25), so the check never got past that
+  // line and no driver was ever warned or held. Every step below is safe to
+  // repeat: the hold is only set once and each email has a dedupe key.
   try {
     const now = new Date();
-    if (now.getHours() !== 0 || now.getMinutes() > 5) return;
-
-    const { driversTable, bookingsTable, complianceDocumentsTable } = await import("@workspace/db");
-    const { sendComplianceLockoutAdmin } = await import("./mailer.js");
+    const { driversTable, bookingsTable } = await import("@workspace/db");
+    const { sendComplianceLockoutAdmin, sendComplianceReminder } = await import("./mailer.js");
+    const { evaluateCompliance } = await import("./compliance.js");
     const todayStr = now.toISOString().slice(0, 10);
 
     const drivers = await db.select({
@@ -142,58 +146,78 @@ export async function runComplianceEnforcement(): Promise<void> {
     }).from(driversTable);
 
     for (const driver of drivers) {
-      const docChecks = [
-        { label: "Driver License", expiry: driver.licenseExpiry },
-        { label: "Vehicle Registration", expiry: driver.regExpiry },
-        { label: "Insurance", expiry: driver.insuranceExpiry },
-      ];
+      const docs = evaluateCompliance(driver, todayStr);
 
-      for (const { label, expiry } of docChecks) {
-        if (!expiry || expiry > todayStr) continue;
-
-        const [approved] = await db.select({ id: complianceDocumentsTable.id })
-          .from(complianceDocumentsTable)
-          .where(and(
-            eq(complianceDocumentsTable.driverId, driver.id),
-            eq(complianceDocumentsTable.docType, label),
-            eq(complianceDocumentsTable.status, "approved"),
-          ))
-          .limit(1);
-
-        if (approved) continue;
-
-        if (!driver.complianceHold) {
-          await db.update(driversTable).set({ complianceHold: true }).where(eq(driversTable.id, driver.id));
-          logger.info({ driverId: driver.id, docType: label }, "Driver placed on compliance_hold");
-
-          const futureBookings = await db.select({ id: bookingsTable.id })
-            .from(bookingsTable)
-            .where(and(
-              eq(bookingsTable.driverId, driver.id),
-              gt(bookingsTable.pickupAt, now),
-              or(eq(bookingsTable.status, "confirmed"), eq(bookingsTable.status, "pending")),
-            ));
-
-          if (futureBookings.length > 0) {
-            await db.update(bookingsTable)
-              .set({ driverId: null, status: "pending", updatedAt: new Date() })
-              .where(and(
-                eq(bookingsTable.driverId, driver.id),
-                gt(bookingsTable.pickupAt, now),
-                or(eq(bookingsTable.status, "confirmed"), eq(bookingsTable.status, "pending")),
-              ));
-          }
-
-          try {
-            await sendComplianceLockoutAdmin({
-              driverName: driver.name, driverEmail: driver.email,
-              docType: label, expiryDate: expiry,
-              ridesUnassigned: futureBookings.length,
-            });
-          } catch (emailErr) {
-            logger.error({ emailErr, driverId: driver.id }, "Failed to send compliance lockout admin alert (non-fatal)");
-          }
+      // 30 days or less before expiry: one reminder per document and expiry
+      // date, so the driver hears once and again only after a new date.
+      for (const doc of docs.filter(d => d.state === "expiring")) {
+        try {
+          await withMailScope(`compliance:expiring:${driver.id}:${doc.label}:${doc.expiry}`, () =>
+            sendComplianceReminder({
+              to: driver.email, driverName: driver.name,
+              docType: doc.label, expiryDate: doc.expiry, daysRemaining: doc.daysRemaining,
+            }));
+        } catch (emailErr) {
+          logger.error({ emailErr, driverId: driver.id }, "Failed to send compliance reminder (non-fatal)");
         }
+      }
+
+      // Expired: hold the driver. The old check skipped anyone with any
+      // approved document of that type on file, even one whose own expiry had
+      // passed, so a driver who once uploaded insurance was never held again.
+      // Approving a renewal writes its expiry onto the driver row, so the row's
+      // dates are the whole answer.
+      const expired = docs.filter(d => d.state === "expired");
+      if (expired.length === 0) continue;
+
+      for (const doc of expired) {
+        try {
+          await withMailScope(`compliance:expired:${driver.id}:${doc.label}:${doc.expiry}`, () =>
+            sendComplianceReminder({
+              to: driver.email, driverName: driver.name,
+              docType: doc.label, expiryDate: doc.expiry, daysRemaining: doc.daysRemaining,
+            }));
+        } catch (emailErr) {
+          logger.error({ emailErr, driverId: driver.id }, "Failed to send expired-document notice (non-fatal)");
+        }
+      }
+
+      if (driver.complianceHold) continue;
+
+      const [held] = await db.update(driversTable).set({ complianceHold: true })
+        .where(and(eq(driversTable.id, driver.id), eq(driversTable.complianceHold, false)))
+        .returning({ id: driversTable.id });
+      if (!held) continue; // a concurrent run got there first
+      logger.info({ driverId: driver.id, docs: expired.map(d => d.label) }, "Driver placed on compliance_hold");
+
+      const futureBookings = await db.select({ id: bookingsTable.id })
+        .from(bookingsTable)
+        .where(and(
+          eq(bookingsTable.driverId, driver.id),
+          gt(bookingsTable.pickupAt, now),
+          or(eq(bookingsTable.status, "confirmed"), eq(bookingsTable.status, "pending")),
+        ));
+
+      if (futureBookings.length > 0) {
+        await db.update(bookingsTable)
+          .set({ driverId: null, status: "pending", updatedAt: new Date() })
+          .where(and(
+            eq(bookingsTable.driverId, driver.id),
+            gt(bookingsTable.pickupAt, now),
+            or(eq(bookingsTable.status, "confirmed"), eq(bookingsTable.status, "pending")),
+          ));
+      }
+
+      try {
+        await withMailScope(`compliance:lockout:${driver.id}:${todayStr}`, () =>
+          sendComplianceLockoutAdmin({
+            driverName: driver.name, driverEmail: driver.email,
+            docType: expired.map(d => d.label).join(", "),
+            expiryDate: expired.map(d => d.expiry).join(", "),
+            ridesUnassigned: futureBookings.length,
+          }));
+      } catch (emailErr) {
+        logger.error({ emailErr, driverId: driver.id }, "Failed to send compliance lockout admin alert (non-fatal)");
       }
     }
   } catch (err) {
