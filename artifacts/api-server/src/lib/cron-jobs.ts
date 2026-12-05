@@ -1,6 +1,6 @@
 import { businessDate, businessMidnight, addBusinessDays } from "./businessTime.js";
 import { withMailScope } from "./mailOutbox.js";
-import { eq, and, gt, isNull, gte, or } from "drizzle-orm";
+import { eq, and, gt, isNull, gte, or, inArray } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 // `pool` went unused when the reminder body moved out to tripReminders.ts.
 // noUnusedLocals is off, so the build tolerated it — which is exactly why it
@@ -134,7 +134,7 @@ export async function runComplianceEnforcement(): Promise<void> {
     const now = new Date();
     const { driversTable, bookingsTable } = await import("@workspace/db");
     const { sendComplianceLockoutAdmin, sendComplianceReminder } = await import("./mailer.js");
-    const { evaluateCompliance } = await import("./compliance.js");
+    const { evaluateCompliance, COMPLIANCE_HOLD_KEEP_BOOKING_IDS } = await import("./compliance.js");
     const todayStr = now.toISOString().slice(0, 10);
 
     const drivers = await db.select({
@@ -190,17 +190,27 @@ export async function runComplianceEnforcement(): Promise<void> {
       if (!held) continue; // a concurrent run got there first
       logger.info({ driverId: driver.id, docs: expired.map(d => d.label) }, "Driver placed on compliance_hold");
 
-      // The hold stops the driver accepting new rides (driverBlockReason gates
-      // the pool and the accept route). Rides already accepted stay assigned:
-      // the owner chose this on 2026-12-05. The admin alert lists them so
-      // dispatch can reassign by hand when needed.
-      const keptBookings = await db.select({ id: bookingsTable.id })
+      // A held driver's upcoming rides go back to the dispatch pool so a
+      // driver with an expired document carries no passenger. The only
+      // exception is the owner's test booking (COMPLIANCE_HOLD_KEEP_BOOKING_IDS).
+      const upcoming = await db.select({ id: bookingsTable.id })
         .from(bookingsTable)
         .where(and(
           eq(bookingsTable.driverId, driver.id),
           gt(bookingsTable.pickupAt, now),
           or(eq(bookingsTable.status, "confirmed"), eq(bookingsTable.status, "pending")),
         ));
+      const keptBookings = upcoming.filter(b => COMPLIANCE_HOLD_KEEP_BOOKING_IDS.has(b.id));
+      const toRelease = upcoming.filter(b => !COMPLIANCE_HOLD_KEEP_BOOKING_IDS.has(b.id));
+
+      if (toRelease.length > 0) {
+        await db.update(bookingsTable)
+          .set({ driverId: null, status: "pending", updatedAt: new Date() })
+          .where(and(
+            eq(bookingsTable.driverId, driver.id),
+            inArray(bookingsTable.id, toRelease.map(b => b.id)),
+          ));
+      }
 
       try {
         await withMailScope(`compliance:lockout:${driver.id}:${todayStr}`, () =>
@@ -208,7 +218,7 @@ export async function runComplianceEnforcement(): Promise<void> {
             driverName: driver.name, driverEmail: driver.email,
             docType: expired.map(d => d.label).join(", "),
             expiryDate: expired.map(d => d.expiry).join(", "),
-            ridesUnassigned: 0,
+            ridesUnassigned: toRelease.length,
             ridesKept: keptBookings.map(b => b.id),
           }));
       } catch (emailErr) {

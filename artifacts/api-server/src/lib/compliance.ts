@@ -23,6 +23,15 @@ export const COMPLIANCE_HOLD_MESSAGE_ES =
 export const COMPLIANCE_HOLD_MESSAGE_EN =
   "You can't accept rides because you have documents pending upload.";
 
+/**
+ * Bookings a compliance hold must leave with their driver. A hold normally
+ * returns the held driver's upcoming rides to the dispatch pool. Booking 25 is
+ * the owner's own test ride (he is its driver), kept assigned on his word on
+ * 2026-12-05 so he can watch its reminders arrive. Remove 25 from this set
+ * once that test is over; an empty set restores the plain rule.
+ */
+export const COMPLIANCE_HOLD_KEEP_BOOKING_IDS: ReadonlySet<number> = new Set([25]);
+
 export type ComplianceExpiries = {
   licenseExpiry?: string | null;
   regExpiry?: string | null;

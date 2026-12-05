@@ -860,7 +860,7 @@ export async function sendComplianceLockoutAdmin(params: {
   docType: string;
   expiryDate: string;
   ridesUnassigned: number;
-  /** Upcoming rides that stay assigned to the held driver. */
+  /** Upcoming rides left with the held driver as a listed exception. */
   ridesKept?: number[];
 }) {
   const { driverName, driverEmail, docType, expiryDate, ridesUnassigned, ridesKept = [] } = params;
@@ -879,9 +879,10 @@ export async function sendComplianceLockoutAdmin(params: {
 <p style="color:#e5e7eb;font-size:14px;margin:0 0 16px">
   ${ridesUnassigned > 0
     ? `<strong style="color:#f97316">${ridesUnassigned} upcoming ride${ridesUnassigned !== 1 ? "s have" : " has"} been automatically moved back to the Unassigned Dispatch pool.</strong> Please reassign them immediately.`
-    : ridesKept.length > 0
-    ? `<strong style="color:#f97316">${ridesKept.length} upcoming ride${ridesKept.length !== 1 ? "s remain" : " remains"} assigned to this driver (${ridesKept.map(id => "#" + id).join(", ")}).</strong> The hold only blocks new rides; reassign these if the driver cannot cover them.`
-    : "No upcoming rides were affected."}
+    : ridesKept.length === 0 ? "No upcoming rides were affected." : ""}
+  ${ridesKept.length > 0
+    ? `<br/>Kept with this driver as an exception: ${ridesKept.map(id => "#" + id).join(", ")}.`
+    : ""}
 </p>
 <p style="color:#9ca3af;font-size:14px;margin:0 0 24px">
   The driver's account will automatically unlock once you approve their renewed ${escapeHtml(docType)} in the Fleet → Compliance tab.
