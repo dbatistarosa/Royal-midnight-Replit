@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { resolveSession } from "../lib/session.js";
+import { bearerSessionToken } from "../lib/bearer.js";
 
 export interface AuthUser {
   userId: number;
@@ -30,11 +31,10 @@ export function readSessionToken(req: Request): string | null {
   // Bearer first: the CSRF guard (lib/csrf.ts) waives the Origin check when an
   // Authorization header is present, so that header must be what authenticates
   // the request — never an ambient cookie riding along with it.
-  const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith("Bearer ")) {
-    const token = authHeader.slice(7).trim();
-    if (token) return token;
-  }
+  // A malformed value such as "Bearer null" is not a token: fall through to
+  // the cookie (see lib/bearer.ts).
+  const bearer = bearerSessionToken(req.headers.authorization);
+  if (bearer) return bearer;
 
   const cookies = req.cookies as Record<string, string> | undefined;
   const fromCookie = cookies?.[SESSION_COOKIE];

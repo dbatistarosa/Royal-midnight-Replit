@@ -6,6 +6,7 @@ import { RegisterBody, LoginBody, SendOtpBody, VerifyOtpBody } from "@workspace/
 import crypto from "crypto";
 import { z } from "zod";
 import { readSessionToken, requireAdmin, requireAuth, SESSION_COOKIE } from "../middleware/auth.js";
+import { bearerSessionToken } from "../lib/bearer.js";
 import { hashPassword, verifyPassword, isLegacyHash, burnPasswordCheck } from "../lib/hash.js";
 import { sendPasswordResetEmail, sendDriverApplicationReceived, sendNewDriverApplicationAdmin } from "../lib/mailer.js";
 import { sendOtpSms } from "../lib/sms.js";
@@ -295,7 +296,7 @@ router.post("/auth/logout", async (req, res): Promise<void> => {
   const authHeader = req.headers.authorization;
   const token =
     cookies?.[SESSION_COOKIE]?.trim() ||
-    (authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : "");
+    (bearerSessionToken(authHeader) ?? "");
 
   if (token) {
     await revokeSession(token);

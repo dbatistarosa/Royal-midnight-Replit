@@ -1,3 +1,5 @@
+import { bearerSessionToken } from "./bearer.js";
+
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 type HeaderValue = string | string[] | undefined;
@@ -45,8 +47,9 @@ export function isTrustedCookieMutationOrigin(input: {
   // rm_session cookie it received at login — without this, every driver
   // mutation (accept ride, status, location) failed with 403. readSessionToken
   // prefers the bearer header, so the cookie is ignored on these requests.
-  const authorization = firstHeaderValue(input.authorization);
-  if (authorization?.startsWith("Bearer ") && authorization.slice(7).trim()) {
+  // Same test readSessionToken uses, so a request it authenticates by cookie
+  // (e.g. one carrying "Bearer null") still gets the Origin check below.
+  if (bearerSessionToken(input.authorization)) {
     return true;
   }
 

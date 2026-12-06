@@ -20,14 +20,14 @@ describe("cookie mutation origin protection", () => {
       isTrustedCookieMutationOrigin({
         method: "POST",
         sessionCookie: "session",
-        authorization: "Bearer driver-token",
+        authorization: `Bearer ${"a".repeat(64)}`,
         allowedOrigins,
       }),
     ).toBe(true);
   });
 
   it("does not treat an empty or non-bearer Authorization header as trusted", () => {
-    for (const authorization of ["Bearer ", "Bearer    ", "Basic abc", ""]) {
+    for (const authorization of ["Bearer ", "Bearer    ", "Basic abc", "", "Bearer null", "Bearer undefined"]) {
       expect(
         isTrustedCookieMutationOrigin({
           method: "POST",
