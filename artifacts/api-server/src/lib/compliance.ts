@@ -25,12 +25,11 @@ export const COMPLIANCE_HOLD_MESSAGE_EN =
 
 /**
  * Bookings a compliance hold must leave with their driver. A hold normally
- * returns the held driver's upcoming rides to the dispatch pool. Booking 25 is
- * the owner's own test ride (he is its driver), kept assigned on his word on
- * 2026-12-05 so he can watch its reminders arrive. Remove 25 from this set
- * once that test is over; an empty set restores the plain rule.
+ * returns the held driver's upcoming rides to the dispatch pool. This held the
+ * owner's test booking 25 until its trip on 2026-12-09; it is empty again, so
+ * every held driver's upcoming rides are released with no exception.
  */
-export const COMPLIANCE_HOLD_KEEP_BOOKING_IDS: ReadonlySet<number> = new Set([25]);
+export const COMPLIANCE_HOLD_KEEP_BOOKING_IDS: ReadonlySet<number> = new Set<number>();
 
 export type ComplianceExpiries = {
   licenseExpiry?: string | null;
