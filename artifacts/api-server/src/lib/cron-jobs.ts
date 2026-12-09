@@ -191,8 +191,8 @@ export async function runComplianceEnforcement(): Promise<void> {
       logger.info({ driverId: driver.id, docs: expired.map(d => d.label) }, "Driver placed on compliance_hold");
 
       // A held driver's upcoming rides go back to the dispatch pool so a
-      // driver with an expired document carries no passenger. The only
-      // exception is the owner's test booking (COMPLIANCE_HOLD_KEEP_BOOKING_IDS).
+      // driver with an expired document carries no passenger, unless the
+      // booking is listed in COMPLIANCE_HOLD_KEEP_BOOKING_IDS (empty today).
       const upcoming = await db.select({ id: bookingsTable.id })
         .from(bookingsTable)
         .where(and(
