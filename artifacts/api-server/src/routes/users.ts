@@ -454,8 +454,21 @@ router.post("/users/:id/managed-travelers", requireAuth, async (req, res): Promi
   const [traveler] = await db.select().from(usersTable).where(eq(usersTable.email, normalized));
   const isAdmin = caller.role === "admin";
 
+  // Bound how many open requests an assistant can have, so the endpoint
+  // cannot be used to spam travelers with notifications (N-4).
+  if (!isAdmin) {
+    const [{ pending }] = await db
+      .select({ pending: sql<number>`count(*)::int` })
+      .from(managedTravelersTable)
+      .where(and(eq(managedTravelersTable.eaUserId, eaUserId), eq(managedTravelersTable.status, "pending")));
+    if (pending >= 10) {
+      res.status(429).json({ error: "You have too many pending requests. Wait for travelers to respond first." });
+      return;
+    }
+  }
+
   if (traveler && traveler.id !== eaUserId) {
-    const [ea] = await db.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, eaUserId));
+    const [ea] = await db.select({ email: usersTable.email }).from(usersTable).where(eq(usersTable.id, eaUserId));
     const inserted = await db.insert(managedTravelersTable).values({
       eaUserId,
       travelerId: traveler.id,
@@ -469,7 +482,9 @@ router.post("/users/:id/managed-travelers", requireAuth, async (req, res): Promi
       await db.insert(notificationsTable).values({
         userId: traveler.id,
         title: "Booking access request",
-        message: `${ea?.name ?? "Another user"} asked to book rides on your behalf. Review the request in your profile.`,
+        // The account email, not a self-chosen display name, so a request
+        // cannot pose as "Royal Midnight Support" (N-4).
+        message: `The account ${ea?.email ?? "another user"} asked to book rides on your behalf. Only approve it if you know this person. Review it in your profile.`,
         type: "system",
       });
     }

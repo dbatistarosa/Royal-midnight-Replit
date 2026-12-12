@@ -3182,7 +3182,7 @@ router.post(
       rating?: number;
       comment?: string;
     };
-    if (!rating || rating < 1 || rating > 5) {
+    if (typeof rating !== "number" || !Number.isInteger(rating) || rating < 1 || rating > 5) {
       res.status(400).json({ error: "Rating must be between 1 and 5" });
       return;
     }
@@ -3246,7 +3246,7 @@ router.post(
         driverId: booking.driverId,
         userId: caller.userId,
         rating,
-        comment: comment ?? null,
+        comment: typeof comment === "string" ? comment.slice(0, 2000) : null,
       })
       .returning();
 
