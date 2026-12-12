@@ -14,7 +14,7 @@ import {
 } from "@workspace/db";
 import { requireAdmin, requireAuth, optionalAuth } from "../middleware/auth.js";
 import { signedObjectDownloadPath } from "../lib/signedUrl.js";
-import { revokeAllSessionsForUser } from "../lib/session.js";
+import { hashSessionToken, revokeAllSessionsForUser } from "../lib/session.js";
 import { createDriverVehicle, syncLegacyDriverColumns, syncFleetVehicle } from "../lib/driverVehicles.js";
 import {
   encryptField,
@@ -178,7 +178,7 @@ router.post("/drivers", requireAdmin, async (req, res): Promise<void> => {
     .insert(passwordResetTokensTable)
     .values({
       userId: driver.userId!,
-      token: setupToken,
+      token: hashSessionToken(setupToken), // stored hashed (CN-004)
       expiresAt: setupExpiresAt,
     });
 

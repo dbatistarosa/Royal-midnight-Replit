@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import rateLimit from "express-rate-limit";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { db, usersTable, driversTable, passwordResetTokensTable, corporateAccountsTable, objectOwnersTable } from "@workspace/db";
 import { RegisterBody, LoginBody, SendOtpBody, VerifyOtpBody } from "@workspace/api-zod";
 import crypto from "crypto";
@@ -10,7 +10,7 @@ import { hashPassword, verifyPassword, isLegacyHash } from "../lib/hash.js";
 import { sendPasswordResetEmail, sendDriverApplicationReceived, sendNewDriverApplicationAdmin } from "../lib/mailer.js";
 import { sendOtpSms } from "../lib/sms.js";
 import { storeOtp, verifyOtp } from "../lib/otpStore.js";
-import { createSession, revokeSession, revokeAllSessionsForUser, SESSION_TTL_MS } from "../lib/session.js";
+import { createSession, revokeSession, revokeAllSessionsForUser, hashSessionToken, SESSION_TTL_MS } from "../lib/session.js";
 import { validatePassword } from "../lib/passwordPolicy.js";
 import { recordAcceptances } from "../lib/legalAcceptance.js";
 import { ensureUniqueReferralCode, issueRefereeWelcomePromo } from "../lib/referrals.js";
@@ -683,7 +683,8 @@ router.post("/auth/forgot-password", credentialLimiter, async (req, res): Promis
   const token = crypto.randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
 
-  await db.insert(passwordResetTokensTable).values({ userId: user.id, token, expiresAt });
+  // Only the hash is stored (CN-004): a database read must not yield a usable link.
+  await db.insert(passwordResetTokensTable).values({ userId: user.id, token: hashSessionToken(token), expiresAt });
 
   const APP_URL = process.env.APP_URL ?? "https://royalmidnight.com";
   const resetLink = `${APP_URL}/auth/reset-password?token=${token}`;
@@ -710,41 +711,41 @@ router.post("/auth/reset-password", credentialLimiter, async (req, res): Promise
     return;
   }
 
-  const [resetToken] = await db
-    .select()
-    .from(passwordResetTokensTable)
-    .where(eq(passwordResetTokensTable.token, token));
+  // Consume the token in one statement (CN-004): the old select-then-update
+  // let two concurrent requests both redeem the same link.
+  const now = new Date();
+  const userId = await db.transaction(async (tx) => {
+    const [consumed] = await tx
+      .update(passwordResetTokensTable)
+      .set({ usedAt: now })
+      .where(and(
+        eq(passwordResetTokensTable.token, hashSessionToken(token)),
+        isNull(passwordResetTokensTable.usedAt),
+        gt(passwordResetTokensTable.expiresAt, now),
+      ))
+      .returning({ userId: passwordResetTokensTable.userId });
+    if (!consumed) return null;
+    await tx
+      .update(usersTable)
+      .set({ passwordHash: hashPassword(password) })
+      .where(eq(usersTable.id, consumed.userId));
+    // Any other outstanding link for this account dies with this reset.
+    await tx
+      .update(passwordResetTokensTable)
+      .set({ usedAt: now })
+      .where(and(eq(passwordResetTokensTable.userId, consumed.userId), isNull(passwordResetTokensTable.usedAt)));
+    return consumed.userId;
+  });
 
-  if (!resetToken) {
+  if (userId == null) {
     res.status(400).json({ error: "Invalid or expired reset token" });
     return;
   }
 
-  if (resetToken.usedAt) {
-    res.status(400).json({ error: "Reset token has already been used" });
-    return;
-  }
-
-  if (new Date() > resetToken.expiresAt) {
-    res.status(400).json({ error: "Reset token has expired" });
-    return;
-  }
-
-  await db.transaction(async (tx) => {
-    await tx
-      .update(usersTable)
-      .set({ passwordHash: hashPassword(password) })
-      .where(eq(usersTable.id, resetToken.userId));
-    await tx
-      .update(passwordResetTokensTable)
-      .set({ usedAt: new Date() })
-      .where(eq(passwordResetTokensTable.id, resetToken.id));
-  });
-
   // Recovering an account has to mean the attacker loses it. Without this, a
   // session they opened before the reset stays valid for the rest of its
   // 30-day TTL and the victim has no way to end it.
-  await revokeAllSessionsForUser(resetToken.userId);
+  await revokeAllSessionsForUser(userId);
 
   res.json({ message: "Password updated successfully. You can now sign in." });
 });
