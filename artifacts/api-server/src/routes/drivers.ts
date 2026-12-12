@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, sql, desc, and, or, inArray, type SQL } from "drizzle-orm";
+import { eq, sql, desc, and, or, inArray, isNull, type SQL } from "drizzle-orm";
 import crypto from "crypto";
 import {
   db,
@@ -124,7 +124,7 @@ router.post("/drivers", requireAdmin, async (req, res): Promise<void> => {
   const [existingUser] = await db
     .select({ id: usersTable.id, role: usersTable.role })
     .from(usersTable)
-    .where(eq(usersTable.email, email));
+    .where(sql`lower(trim(${usersTable.email})) = ${email.trim().toLowerCase()}`); // CN-015: case-insensitive
   if (existingUser) {
     const msg =
       existingUser.role === "driver"
@@ -136,7 +136,7 @@ router.post("/drivers", requireAdmin, async (req, res): Promise<void> => {
   const [existingDriverRecord] = await db
     .select({ id: driversTable.id })
     .from(driversTable)
-    .where(eq(driversTable.email, email));
+    .where(sql`lower(trim(${driversTable.email})) = ${email.trim().toLowerCase()}`);
   if (existingDriverRecord) {
     res
       .status(400)
@@ -262,10 +262,10 @@ router.get(
       if (caller) {
         ownership.push(eq(bookingsTable.userId, caller.userId));
         const [callerUser] = await db
-          .select({ email: usersTable.email })
+          .select({ email: usersTable.email, emailVerifiedAt: usersTable.emailVerifiedAt })
           .from(usersTable)
           .where(eq(usersTable.id, caller.userId));
-        if (callerUser?.email)
+        if (callerUser?.email && callerUser.emailVerifiedAt)
           ownership.push(eq(bookingsTable.passengerEmail, callerUser.email));
       }
       if (ownership.length === 0) {
@@ -498,15 +498,20 @@ router.get(
     // Fallback: match by email for drivers whose userId link was never set
     if (!driver) {
       const [callerUser] = await db
-        .select({ email: usersTable.email })
+        .select({ email: usersTable.email, emailVerifiedAt: usersTable.emailVerifiedAt })
         .from(usersTable)
         .where(eq(usersTable.id, userId));
-      if (callerUser?.email) {
+      // CN-015: only a verified email may claim a driver record, and only one
+      // that is not already linked to another account.
+      if (callerUser?.email && callerUser.emailVerifiedAt) {
         // Pick the record with the most rides if multiple email-matched records exist
         const byEmail = await db
           .select()
           .from(driversTable)
-          .where(eq(driversTable.email, callerUser.email))
+          .where(and(
+            sql`lower(trim(${driversTable.email})) = ${callerUser.email.trim().toLowerCase()}`,
+            isNull(driversTable.userId),
+          ))
           .orderBy(desc(driversTable.totalRides));
         driver = byEmail[0];
         // Retroactively link userId so future lookups use the fast path
@@ -1328,11 +1333,13 @@ router.get(
     const caller = req.currentUser!;
     if (caller.role !== "admin") {
       const [callerUser] = await db
-        .select({ email: usersTable.email })
+        .select({ email: usersTable.email, emailVerifiedAt: usersTable.emailVerifiedAt })
         .from(usersTable)
         .where(eq(usersTable.id, caller.userId));
+      // CN-015: an email match only counts once the caller has proven they own it.
       const emailMatch =
-        callerUser?.email?.toLowerCase() === driver.email.toLowerCase();
+        !!callerUser?.emailVerifiedAt &&
+        callerUser.email?.toLowerCase() === driver.email.toLowerCase();
       if (driver.userId !== caller.userId && !emailMatch) {
         req.log.warn(
           {
@@ -1402,11 +1409,13 @@ router.post(
     const caller = req.currentUser!;
     if (caller.role !== "admin") {
       const [callerUser] = await db
-        .select({ email: usersTable.email })
+        .select({ email: usersTable.email, emailVerifiedAt: usersTable.emailVerifiedAt })
         .from(usersTable)
         .where(eq(usersTable.id, caller.userId));
+      // CN-015: an email match only counts once the caller has proven they own it.
       const emailMatch =
-        callerUser?.email?.toLowerCase() === driver.email.toLowerCase();
+        !!callerUser?.emailVerifiedAt &&
+        callerUser.email?.toLowerCase() === driver.email.toLowerCase();
       if (driver.userId !== caller.userId && !emailMatch) {
         req.log.warn(
           {
