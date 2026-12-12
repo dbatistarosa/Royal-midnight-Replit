@@ -19,7 +19,9 @@ Branch: `claude/gifted-sagan-gmotol`. One commit per finding.
 | CN-010 | low | done | Preview CORS allows only VERCEL_URL / VERCEL_BRANCH_URL of the running deployment. |
 | CN-011 | low | done | optionalAuth/requireAuth now run before paymentLimiter so it keys per user. |
 | CN-016 | low | done | save-payment-method requires intent.customer == caller customer or metadata.paymentAccountUserId == caller. |
-| CN-012..022 | low | todo | See audit report (016 done) |
+| CN-012 | low | done | Migration 20261212234000 revokes default + existing privileges on SEQUENCES and FUNCTIONS from anon/authenticated/PUBLIC. |
+| CN-013 | low | done | post-merge.sh no longer calls a nonexistent `db push`; runs db:check. supabase/migrations is the single source of truth (Drizzle SQL files are historical). |
+| CN-014..022 | low | todo | See audit report (016 done) |
 | CN-023..026 | info | todo | |
 
 ## Requires owner action (not fixable in code)
