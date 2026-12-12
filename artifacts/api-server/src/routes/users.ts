@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, ne, desc, or, and, isNull, isNotNull, inArray, sql } from "drizzle-orm";
-import { db, usersTable, bookingsTable, userFavoriteDriversTable, driversTable, managedTravelersTable } from "@workspace/db";
+import { db, usersTable, bookingsTable, userFavoriteDriversTable, driversTable, managedTravelersTable, notificationsTable } from "@workspace/db";
 import { requireAdmin, requireAuth } from "../middleware/auth.js";
 import { ensureUniqueReferralCode, fetchReferralCreditAmount } from "../lib/referrals.js";
 import { serializeBooking } from "../lib/serializeBooking.js";
@@ -411,8 +411,12 @@ router.delete("/users/:id/favorite-drivers/:driverId", requireAuth, async (req, 
 });
 
 // ── Delegate / EA managed traveler routes ────────────────────────────────────
+// CN-001: an assistant can only *request* a link. It grants booking rights
+// once the traveler accepts it from their own profile; admins can create
+// accepted links directly. The request endpoint answers the same way whether
+// or not the email has an account, so it cannot be used to enumerate users.
 
-// GET /users/:id/managed-travelers — list travelers this EA can book for
+// GET /users/:id/managed-travelers — accepted travelers this EA can book for
 router.get("/users/:id/managed-travelers", requireAuth, async (req, res): Promise<void> => {
   const eaUserId = parseInt(String(req.params["id"] ?? ""), 10);
   if (isNaN(eaUserId)) { res.status(400).json({ error: "Invalid id" }); return; }
@@ -423,12 +427,12 @@ router.get("/users/:id/managed-travelers", requireAuth, async (req, res): Promis
   }
 
   const rows = await db.select().from(managedTravelersTable)
-    .where(eq(managedTravelersTable.eaUserId, eaUserId));
+    .where(and(eq(managedTravelersTable.eaUserId, eaUserId), eq(managedTravelersTable.status, "accepted")));
 
   res.json(rows);
 });
 
-// POST /users/:id/managed-travelers — add a traveler by email
+// POST /users/:id/managed-travelers — request access to a traveler by email
 router.post("/users/:id/managed-travelers", requireAuth, async (req, res): Promise<void> => {
   const eaUserId = parseInt(String(req.params["id"] ?? ""), 10);
   if (isNaN(eaUserId)) { res.status(400).json({ error: "Invalid id" }); return; }
@@ -439,20 +443,38 @@ router.post("/users/:id/managed-travelers", requireAuth, async (req, res): Promi
   }
 
   const { email } = req.body as { email?: string };
-  if (!email?.trim()) { res.status(400).json({ error: "email is required" }); return; }
+  if (typeof email !== "string" || !email.trim()) { res.status(400).json({ error: "email is required" }); return; }
 
-  const [traveler] = await db.select().from(usersTable).where(eq(usersTable.email, email.trim().toLowerCase()));
-  if (!traveler) { res.status(404).json({ error: "No account found with that email" }); return; }
-  if (traveler.id === eaUserId) { res.status(400).json({ error: "Cannot add yourself as a traveler" }); return; }
+  const normalized = email.trim().toLowerCase();
+  const [traveler] = await db.select().from(usersTable).where(eq(usersTable.email, normalized));
+  const isAdmin = caller.role === "admin";
 
-  await db.insert(managedTravelersTable).values({
-    eaUserId,
-    travelerId: traveler.id,
-    travelerName: traveler.name,
-    travelerEmail: traveler.email,
-  }).onConflictDoNothing();
+  if (traveler && traveler.id !== eaUserId) {
+    const [ea] = await db.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, eaUserId));
+    const inserted = await db.insert(managedTravelersTable).values({
+      eaUserId,
+      travelerId: traveler.id,
+      travelerName: isAdmin ? traveler.name : null,
+      travelerEmail: traveler.email,
+      status: isAdmin ? "accepted" : "pending",
+      acceptedAt: isAdmin ? new Date() : null,
+    }).onConflictDoNothing().returning({ travelerId: managedTravelersTable.travelerId });
 
-  res.status(201).json({ eaUserId, travelerId: traveler.id, travelerName: traveler.name, travelerEmail: traveler.email });
+    if (inserted.length && !isAdmin) {
+      await db.insert(notificationsTable).values({
+        userId: traveler.id,
+        title: "Booking access request",
+        message: `${ea?.name ?? "Another user"} asked to book rides on your behalf. Review the request in your profile.`,
+        type: "system",
+      });
+    }
+  }
+
+  if (isAdmin && traveler) {
+    res.status(201).json({ eaUserId, travelerId: traveler.id, travelerName: traveler.name, travelerEmail: traveler.email, status: "accepted" });
+    return;
+  }
+  res.status(202).json({ ok: true, status: "pending", message: "If an account exists for that email, the traveler will be asked to approve access." });
 });
 
 // DELETE /users/:id/managed-travelers/:travelerId — remove a traveler link
@@ -463,6 +485,73 @@ router.delete("/users/:id/managed-travelers/:travelerId", requireAuth, async (re
 
   const caller = req.currentUser!;
   if (caller.role !== "admin" && caller.userId !== eaUserId) {
+    res.status(403).json({ error: "Access denied" }); return;
+  }
+
+  await db.delete(managedTravelersTable)
+    .where(and(eq(managedTravelersTable.eaUserId, eaUserId), eq(managedTravelersTable.travelerId, travelerId)));
+
+  res.json({ ok: true });
+});
+
+// GET /users/:id/travel-arrangers — people who asked for / have access to book for this user
+router.get("/users/:id/travel-arrangers", requireAuth, async (req, res): Promise<void> => {
+  const travelerId = parseInt(String(req.params["id"] ?? ""), 10);
+  if (isNaN(travelerId)) { res.status(400).json({ error: "Invalid id" }); return; }
+
+  const caller = req.currentUser!;
+  if (caller.role !== "admin" && caller.userId !== travelerId) {
+    res.status(403).json({ error: "Access denied" }); return;
+  }
+
+  const rows = await db
+    .select({
+      eaUserId: managedTravelersTable.eaUserId,
+      name: usersTable.name,
+      email: usersTable.email,
+      status: managedTravelersTable.status,
+      createdAt: managedTravelersTable.createdAt,
+    })
+    .from(managedTravelersTable)
+    .innerJoin(usersTable, eq(usersTable.id, managedTravelersTable.eaUserId))
+    .where(eq(managedTravelersTable.travelerId, travelerId));
+
+  res.json(rows);
+});
+
+// POST /users/:id/travel-arrangers/:eaUserId/accept — traveler approves a request
+router.post("/users/:id/travel-arrangers/:eaUserId/accept", requireAuth, async (req, res): Promise<void> => {
+  const travelerId = parseInt(String(req.params["id"] ?? ""), 10);
+  const eaUserId = parseInt(String(req.params["eaUserId"] ?? ""), 10);
+  if (isNaN(travelerId) || isNaN(eaUserId)) { res.status(400).json({ error: "Invalid id" }); return; }
+
+  const caller = req.currentUser!;
+  if (caller.userId !== travelerId) {
+    res.status(403).json({ error: "Only the traveler can accept this request" }); return;
+  }
+
+  const [me] = await db.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, travelerId));
+  const updated = await db.update(managedTravelersTable)
+    .set({ status: "accepted", acceptedAt: new Date(), travelerName: me?.name ?? null })
+    .where(and(
+      eq(managedTravelersTable.eaUserId, eaUserId),
+      eq(managedTravelersTable.travelerId, travelerId),
+      eq(managedTravelersTable.status, "pending"),
+    ))
+    .returning({ eaUserId: managedTravelersTable.eaUserId });
+
+  if (!updated.length) { res.status(404).json({ error: "No pending request" }); return; }
+  res.json({ ok: true, status: "accepted" });
+});
+
+// DELETE /users/:id/travel-arrangers/:eaUserId — traveler declines or revokes access
+router.delete("/users/:id/travel-arrangers/:eaUserId", requireAuth, async (req, res): Promise<void> => {
+  const travelerId = parseInt(String(req.params["id"] ?? ""), 10);
+  const eaUserId = parseInt(String(req.params["eaUserId"] ?? ""), 10);
+  if (isNaN(travelerId) || isNaN(eaUserId)) { res.status(400).json({ error: "Invalid id" }); return; }
+
+  const caller = req.currentUser!;
+  if (caller.role !== "admin" && caller.userId !== travelerId) {
     res.status(403).json({ error: "Access denied" }); return;
   }
 

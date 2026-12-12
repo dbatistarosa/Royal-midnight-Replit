@@ -1,0 +1,22 @@
+# Cyber Neo remediation progress
+
+Source audit: Cyber Neo 0.1.0, 2026-12-12 (initial score 45/100, medium risk).
+Branch: `claude/gifted-sagan-gmotol`. One commit per finding.
+
+**Before deploying:** run `pnpm run db:migrate` (applies `supabase/migrations/*`). Several fixes add columns the new code reads.
+
+| ID | Sev | Status | Notes |
+|---|---|---|---|
+| CN-001 | high | done | Managed-traveler links need traveler approval; pricing uses payer; corporate bookings same-company only. Existing links grandfathered as accepted (migration 20261212230000). |
+| CN-002 | med | todo | Field encryption fail-closed in production |
+| CN-003 | med | todo | Aviationstack over HTTPS |
+| CN-004 | med | todo | Hash reset/setup tokens, atomic consume |
+| CN-005 | med | todo | Reviews: server-side driverId, rating 1-5, one per booking |
+| CN-006 | med | todo | Object path ownership on driver-supplied paths |
+| CN-007 | med | todo | Bucket size/MIME limits |
+| CN-008 | med | todo | Prod-reachable dependency bumps |
+| CN-009..022 | low | todo | See audit report |
+| CN-023..026 | info | todo | |
+
+## Requires owner action (not fixable in code)
+- Confirm `FIELD_ENCRYPTION_KEY`, `SESSION_SECRET` set; `DB_TLS_INSECURE`, `ALLOW_INSECURE_CRON` NOT set in Vercel/Railway.

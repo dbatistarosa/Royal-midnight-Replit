@@ -3,7 +3,8 @@ import { pgTable, integer, text, timestamp, primaryKey } from "drizzle-orm/pg-co
 /**
  * Executive Assistants (EAs) and their linked travelers.
  * An EA user can book, track, and cancel on behalf of linked travelers.
- * Admin creates these relationships; travelers can also grant access from their profile.
+ * An EA requests a link by email; it stays "pending" until the traveler
+ * accepts it from their profile. Only "accepted" links let the EA book for them.
  */
 export const managedTravelersTable = pgTable(
   "managed_travelers",
@@ -14,6 +15,9 @@ export const managedTravelersTable = pgTable(
     travelerName: text("traveler_name"),
     /** Email cached for display — kept in sync when traveler profile updates */
     travelerEmail: text("traveler_email"),
+    /** "pending" until the traveler accepts; only "accepted" links grant booking rights */
+    status: text("status").notNull().default("pending"),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.eaUserId, t.travelerId] })]

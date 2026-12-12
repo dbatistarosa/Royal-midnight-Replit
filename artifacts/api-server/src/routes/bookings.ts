@@ -920,9 +920,25 @@ router.post("/bookings", bookingLimiter(), optionalAuth, async (req, res): Promi
           and(
             eq(managedTravelersTable.eaUserId, caller.userId),
             eq(managedTravelersTable.travelerId, requestedUserId),
+            eq(managedTravelersTable.status, "accepted"),
           ),
         );
       if (managed) bookingUserId = requestedUserId;
+    }
+  }
+
+  // A corporate-account booking is invoiced to bookings.userId's company, so a
+  // non-admin may only put it on an account inside their own company (CN-001).
+  if (isCorporate && caller && caller.role !== "admin" && bookingUserId !== caller.userId) {
+    const people = await db
+      .select({ id: usersTable.id, corporateAccountId: usersTable.corporateAccountId })
+      .from(usersTable)
+      .where(inArray(usersTable.id, [caller.userId, bookingUserId ?? -1]));
+    const payerAccount = people.find((p) => p.id === caller.userId)?.corporateAccountId ?? null;
+    const travelerAccount = people.find((p) => p.id === bookingUserId)?.corporateAccountId ?? null;
+    if (payerAccount == null || travelerAccount !== payerAccount) {
+      res.status(403).json({ error: "Corporate account bookings can only be made for travelers in your company" });
+      return;
     }
   }
 
@@ -988,10 +1004,13 @@ router.post("/bookings", bookingLimiter(), optionalAuth, async (req, res): Promi
     charterMode: ext.charterMode,
     charterHours: ext.charterHours,
     extrasTotal,
+    // Discounts follow the payer, never the traveler (CN-001): an assistant
+    // booking for someone else must not inherit that person's corporate rate.
+    // Only admins price on the customer's behalf.
     userId:
-      isCorporate && caller?.role === "corporate"
-        ? caller.userId
-        : (bookingUserId ?? undefined),
+      caller?.role === "admin"
+        ? (bookingUserId ?? undefined)
+        : (caller?.userId ?? undefined),
     // Admins take phone bookings for trips that may be imminent, and may agree
     // a charter block shorter than the published minimum.
     skipLeadTimeCheck: caller?.role === "admin",

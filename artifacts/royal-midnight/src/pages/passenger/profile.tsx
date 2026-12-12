@@ -82,10 +82,14 @@ function ManagedTravelersPanel({ userId, token }: { userId: number; token: strin
         const err = await res.json() as { error?: string };
         toast({ title: err.error || "Could not add traveler", variant: "destructive" }); return;
       }
-      const t = await res.json() as ManagedTraveler;
-      setTravelers(prev => [...prev, t]);
+      const body = await res.json() as Partial<ManagedTraveler> & { status?: string };
+      if (res.status === 201 && body.status === "accepted" && body.travelerId != null) {
+        setTravelers(prev => [...prev, body as ManagedTraveler]);
+        toast({ title: "Traveler linked" });
+      } else {
+        toast({ title: "Request sent", description: "If that email has an account, the traveler will be asked to approve. They'll appear here once they accept." });
+      }
       setAddEmail("");
-      toast({ title: "Traveler linked" });
     } catch {
       toast({ title: "Error adding traveler", variant: "destructive" });
     } finally {
@@ -159,10 +163,81 @@ function ManagedTravelersPanel({ userId, token }: { userId: number; token: strin
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            The traveler must have an existing Royal Midnight account. Enter their exact login email.
+            The traveler must have a Royal Midnight account and approve your request from their profile before you can book for them.
           </p>
         </>
       )}
+    </div>
+  );
+}
+
+type TravelArranger = { eaUserId: number; name: string | null; email: string | null; status: "pending" | "accepted" };
+
+function TravelArrangersPanel({ userId, token }: { userId: number; token: string | null }) {
+  const { toast } = useToast();
+  const [arrangers, setArrangers] = useState<TravelArranger[]>([]);
+  const [busy, setBusy] = useState<number | null>(null);
+
+  useEffect(() => {
+    fetch(`${API_BASE}/users/${userId}/travel-arrangers`, { headers: authHeaders(token) })
+      .then(r => r.ok ? r.json() as Promise<TravelArranger[]> : Promise.resolve([]))
+      .then(setArrangers)
+      .catch(() => {});
+  }, [userId, token]);
+
+  const accept = async (eaUserId: number) => {
+    setBusy(eaUserId);
+    try {
+      const res = await fetch(`${API_BASE}/users/${userId}/travel-arrangers/${eaUserId}/accept`, { method: "POST", headers: authHeaders(token) });
+      if (!res.ok) { toast({ title: "Could not accept request", variant: "destructive" }); return; }
+      setArrangers(prev => prev.map(a => a.eaUserId === eaUserId ? { ...a, status: "accepted" } : a));
+      toast({ title: "Access granted" });
+    } finally { setBusy(null); }
+  };
+
+  const revoke = async (eaUserId: number) => {
+    setBusy(eaUserId);
+    try {
+      const res = await fetch(`${API_BASE}/users/${userId}/travel-arrangers/${eaUserId}`, { method: "DELETE", headers: authHeaders(token) });
+      if (!res.ok) { toast({ title: "Could not remove access", variant: "destructive" }); return; }
+      setArrangers(prev => prev.filter(a => a.eaUserId !== eaUserId));
+      toast({ title: "Access removed" });
+    } finally { setBusy(null); }
+  };
+
+  if (arrangers.length === 0) return null;
+
+  return (
+    <div className="bg-card border border-border p-5 sm:p-7 space-y-4">
+      <div className="flex items-start gap-3 mb-2">
+        <div className="w-8 h-8 bg-primary/10 border border-primary/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+          <Users className="w-4 h-4 text-primary" />
+        </div>
+        <div>
+          <p className="text-sm font-medium text-white">Who can book for you</p>
+          <p className="text-xs text-muted-foreground mt-0.5">People you approve can book rides in your name. Only approve people you know.</p>
+        </div>
+      </div>
+      <div className="space-y-0 divide-y divide-white/5">
+        {arrangers.map(a => (
+          <div key={a.eaUserId} className="flex items-center justify-between gap-3 py-2.5">
+            <div>
+              <p className="text-sm text-white">{a.name ?? "—"}</p>
+              <p className="text-xs text-muted-foreground">{a.email ?? ""}{a.status === "pending" ? " · waiting for your approval" : ""}</p>
+            </div>
+            <div className="flex gap-2">
+              {a.status === "pending" && (
+                <Button onClick={() => void accept(a.eaUserId)} disabled={busy === a.eaUserId} className="rounded-none bg-primary text-black hover:bg-primary/90 text-xs uppercase tracking-widest px-3 h-8">
+                  Approve
+                </Button>
+              )}
+              <Button onClick={() => void revoke(a.eaUserId)} disabled={busy === a.eaUserId} variant="outline" className="rounded-none text-xs uppercase tracking-widest px-3 h-8">
+                {a.status === "pending" ? "Decline" : "Remove"}
+              </Button>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -422,7 +497,10 @@ function PassengerProfileInner() {
           used to require `token` as well, so the whole panel vanished after a
           reload even though the session cookie was still valid. */}
       {authUser && (
-        <ManagedTravelersPanel userId={authUser.id} token={token} />
+        <>
+          <ManagedTravelersPanel userId={authUser.id} token={token} />
+          <TravelArrangersPanel userId={authUser.id} token={token} />
+        </>
       )}
     </PortalLayout>
   );
