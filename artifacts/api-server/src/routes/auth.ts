@@ -1,6 +1,6 @@
 import { Router, type IRouter, type RequestHandler } from "express";
 import rateLimit from "express-rate-limit";
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, usersTable, driversTable, passwordResetTokensTable, corporateAccountsTable, objectOwnersTable } from "@workspace/db";
 import { RegisterBody, LoginBody, SendOtpBody, VerifyOtpBody } from "@workspace/api-zod";
 import crypto from "crypto";
@@ -345,15 +345,21 @@ router.post("/auth/verify-otp", otpLimiter, otpPhoneLimiter("otp-verify", 15), a
     return;
   }
 
-  // CN-019: a phone number can be set on a profile without verification, so
-  // two accounts may share one. Never pick between them arbitrarily.
-  const phoneMatches = await db.select().from(usersTable).where(eq(usersTable.phone, phone)).limit(2);
-  if (phoneMatches.length > 1) {
-    req.log.warn({ userIds: phoneMatches.map((u) => u.id) }, "otp_login_refused_ambiguous_phone");
+  // Only a phone proven by an earlier OTP identifies an account. An unverified
+  // number on a profile neither grants access to that account (it may be a
+  // typo of this caller's number) nor blocks this login (anyone can type
+  // anyone's number into a form).
+  const verifiedMatches = await db
+    .select()
+    .from(usersTable)
+    .where(and(eq(usersTable.phone, phone), isNotNull(usersTable.phoneVerifiedAt)))
+    .limit(2);
+  if (verifiedMatches.length > 1) {
+    req.log.warn({ userIds: verifiedMatches.map((u) => u.id) }, "otp_login_refused_ambiguous_phone");
     res.status(409).json({ error: "This phone number is linked to more than one account. Please sign in with your email and password." });
     return;
   }
-  let [user] = phoneMatches;
+  let [user] = verifiedMatches;
 
   // An SMS code is a weaker factor than a password, and phone numbers get
   // recycled or SIM-swapped. Privileged accounts must use the password flow.
@@ -366,7 +372,7 @@ router.post("/auth/verify-otp", otpLimiter, otpPhoneLimiter("otp-verify", 15), a
   if (!user) {
     const [newUser] = await db
       .insert(usersTable)
-      .values({ name: "Royal Midnight User", email: `${phone.replace(/\D/g, "")}@royalmidnight.temp`, phone, role: "passenger" })
+      .values({ name: "Royal Midnight User", email: `${phone.replace(/\D/g, "")}@royalmidnight.temp`, phone, phoneVerifiedAt: new Date(), role: "passenger" })
       .returning();
     user = newUser;
   }

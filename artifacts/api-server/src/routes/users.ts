@@ -98,7 +98,11 @@ router.patch("/users/:id", requireAuth, async (req, res): Promise<void> => {
 
   const updateData: Record<string, unknown> = {};
   if (parsed.data.name != null) updateData.name = parsed.data.name;
-  if (parsed.data.phone !== undefined) updateData.phone = parsed.data.phone;
+  if (parsed.data.phone !== undefined) {
+    updateData.phone = parsed.data.phone;
+    // A different number is unproven until an OTP to it is verified.
+    updateData.phoneVerifiedAt = sql`CASE WHEN ${usersTable.phone} IS NOT DISTINCT FROM ${parsed.data.phone ?? null} THEN ${usersTable.phoneVerifiedAt} ELSE NULL END`;
+  }
   // Cabin preference fields — all optional, nulls explicitly allowed to clear them
   const body = req.body as Record<string, unknown>;
 
