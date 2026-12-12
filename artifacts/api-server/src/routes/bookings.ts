@@ -505,7 +505,8 @@ router.get("/bookings", requireAuth, async (req, res): Promise<void> => {
 
       // Verify caller owns this driver record (by userId or by email match)
       let authorized = targetDriver.userId === caller.userId;
-      if (!authorized && targetDriver.email) {
+      // Email match only for a record no account owns yet (CN-015 / N-2).
+      if (!authorized && targetDriver.email && !targetDriver.userId) {
         const [callerUser] = await db
           .select({ email: sql<string | null>`CASE WHEN email_verified_at IS NOT NULL THEN ${usersTable.email} ELSE NULL END` })
           .from(usersTable)
@@ -578,7 +579,10 @@ router.get("/bookings", requireAuth, async (req, res): Promise<void> => {
           const found = await db
             .select(driverPoolColumns)
             .from(driversTable)
-            .where(eq(driversTable.email, callerUser.email))
+            .where(and(
+              sql`lower(trim(${driversTable.email})) = ${callerUser.email.trim().toLowerCase()}`,
+              isNull(driversTable.userId), // never re-link another account's record
+            ))
             .orderBy(desc(driversTable.totalRides));
           driverRow = found[0];
           if (driverRow) {

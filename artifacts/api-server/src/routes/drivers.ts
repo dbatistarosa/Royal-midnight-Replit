@@ -1341,7 +1341,8 @@ router.get(
       const emailMatch =
         !!callerUser?.emailVerifiedAt &&
         callerUser.email?.toLowerCase() === driver.email.toLowerCase();
-      if (driver.userId !== caller.userId && !emailMatch) {
+      // An email match only counts for a record no account owns yet (N-2).
+      if (driver.userId !== caller.userId && !(emailMatch && driver.userId == null)) {
         req.log.warn(
           {
             ip: req.ip,
@@ -1417,7 +1418,8 @@ router.post(
       const emailMatch =
         !!callerUser?.emailVerifiedAt &&
         callerUser.email?.toLowerCase() === driver.email.toLowerCase();
-      if (driver.userId !== caller.userId && !emailMatch) {
+      // An email match only counts for a record no account owns yet (N-2).
+      if (driver.userId !== caller.userId && !(emailMatch && driver.userId == null)) {
         req.log.warn(
           {
             ip: req.ip,
