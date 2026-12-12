@@ -279,8 +279,16 @@ router.post('/payments/create-intent',optionalAuth,paymentLimiter(),async(req,re
    // The person who pays owns the reusable card. For an executive assistant
    // booking for a managed traveler that is booked_by_user_id; for the normal
    // and just-created-account paths it remains the passenger account.
-   const paymentAccountUserId=caller && booking.bookedByUserId===caller.userId
-    ? caller.userId : booking.userId;
+   // N-3: the card is saved for off-session charges, so it may only go to the
+   // account of the person actually paying. An admin charging over the phone
+   // pays for the passenger; a signed-out payer is only trusted to be the
+   // passenger when nobody else booked the ride for them.
+   const paymentAccountUserId:number|null=
+    caller?.role==='admin' ? (booking.userId??null)
+    : caller && booking.bookedByUserId===caller.userId ? caller.userId
+    : caller && booking.userId===caller.userId ? caller.userId
+    : !caller && (booking.bookedByUserId==null || booking.bookedByUserId===booking.userId) ? (booking.userId??null)
+    : null;
    let customerId:string|undefined;
    if(paymentAccountUserId){
     const [user]=await tx.select().from(usersTable).where(eq(usersTable.id,paymentAccountUserId));
@@ -978,7 +986,8 @@ router.post("/webhook/stripe", async (req, res): Promise<void> => {
             .select({ id: usersTable.id })
             .from(usersTable)
             .where(eq(usersTable.stripeCustomerId, customerId));
-          if (user) {
+          // Only when the intent says this user is the payer (N-3).
+          if (user && intent.metadata?.paymentAccountUserId === String(user.id)) {
             await db
               .update(usersTable)
               .set({ defaultPaymentMethodId: pmId })
