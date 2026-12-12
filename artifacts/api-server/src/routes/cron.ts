@@ -11,8 +11,17 @@ import { logger } from "../lib/logger";
 
 const router = Router();
 
-function verifyCronRequest(req: import("express").Request, res: import("express").Response): boolean {
-  const cronSecrets = [process.env.CRON_SECRET, process.env.CRON_WORKER_SECRET].filter((value): value is string => !!value);
+/** Jobs the external workers (GitHub Actions, pg_cron) may trigger with
+ *  CRON_WORKER_SECRET. Everything else — weekly payouts, which email decrypted
+ *  bank details, and compliance enforcement — needs the master CRON_SECRET
+ *  that only Vercel Cron holds (CN-009). */
+const WORKER_JOBS = new Set(["trip-reminders", "social-publish", "mail-outbox", "booking-jobs"]);
+
+function verifyCronRequest(req: import("express").Request, res: import("express").Response, name: string): boolean {
+  const cronSecrets = [
+    process.env.CRON_SECRET,
+    WORKER_JOBS.has(name) ? process.env.CRON_WORKER_SECRET : undefined,
+  ].filter((value): value is string => !!value);
 
   if (!cronSecrets.length) {
     // Fail closed. This used to key on VERCEL_ENV === "production", but that
@@ -61,7 +70,7 @@ function verifyCronRequest(req: import("express").Request, res: import("express"
 // response is sent, so work started after res.json() is not guaranteed to run.
 function registerCron(path: string, name: string, job: () => Promise<void>): void {
   const handler: RequestHandler = async (req, res) => {
-    if (!verifyCronRequest(req, res)) return;
+    if (!verifyCronRequest(req, res, name)) return;
     logger.info(`Cron: ${name} triggered`);
     try {
       await db.execute(sql`INSERT INTO cron_runs(name,status,started_at) VALUES(${name},'running',now()) ON CONFLICT(name) DO UPDATE SET status='running',started_at=now(),last_error=NULL`);

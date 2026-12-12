@@ -15,8 +15,10 @@ Branch: `claude/gifted-sagan-gmotol`. One commit per finding.
 | CN-006 | med | done | Contact photo + compliance docs require an object_owners row owned by caller; driver-register only claims paths with an HMAC claim issued by the registration upload route (24h). |
 | CN-007 | med | done | Migration 20261212233000 sets file_size_limit + allowed_mime_types on both buckets (enforced by Supabase on PUT). |
 | CN-008 | med | partial | nodemailer 10.6.6, overrides body-parser>=2.4.0, qs>=6.16.1, ip-address>=10.7.4, dompurify>=3.5.0, proxy-addr>=2.0.8. DEFERRED: zod 4 (major; breaks type inference across the API — needs its own migration; exposure bounded by 100 kB body limit). Expo toolchain advisories deferred to next APK rebuild. |
-| CN-009..022 | low | todo | See audit report |
+| CN-009 | low | done | CRON_WORKER_SECRET only accepted on worker jobs; workflows prefer secrets.CRON_WORKER_SECRET (fallback CRON_SECRET). OWNER: create CRON_WORKER_SECRET in GitHub + Vercel, then rotate CRON_SECRET. |
+| CN-010..022 | low | todo | See audit report |
 | CN-023..026 | info | todo | |
 
 ## Requires owner action (not fixable in code)
 - Confirm `FIELD_ENCRYPTION_KEY`, `SESSION_SECRET` set; `DB_TLS_INSECURE`, `ALLOW_INSECURE_CRON` NOT set in Vercel/Railway.
+- Create `CRON_WORKER_SECRET` (GitHub repo secret + Vercel env), then rotate `CRON_SECRET` so GitHub no longer holds it (CN-009).

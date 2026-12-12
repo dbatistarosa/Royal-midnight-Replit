@@ -26,7 +26,8 @@ jobs:
           # Passed through the environment rather than interpolated into the
           # script body, so the value never appears in the runner's process list
           # or in the generated script on disk.
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          # CN-009: the scoped worker secret; falls back to CRON_SECRET until it is created.
+          CRON_SECRET: ${{ secrets.CRON_WORKER_SECRET || secrets.CRON_SECRET }}
         run: |
           if [ -z "$CRON_SECRET" ]; then
             echo "::error title=CRON_SECRET not configured::Skipping trip reminders."
