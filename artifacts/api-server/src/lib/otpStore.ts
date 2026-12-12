@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { deriveServerKey } from "./signedUrl.js";
 import { and, eq, lt, sql } from "drizzle-orm";
 import { db, otpCodesTable } from "@workspace/db";
 import { hasPgErrorCode, UNDEFINED_COLUMN, UNDEFINED_TABLE } from "./pgError.js";
@@ -31,8 +32,10 @@ export type OtpVerdict = "ok" | "invalid" | "too_many_attempts";
 
 const memoryStore = new Map<string, { otpHash: string; expiresAt: number; attempts: number }>();
 
+/** HMAC, not a bare SHA-256 (CN-020): a 6-digit code has only a million
+ *  values, so an unkeyed hash is reversed instantly from a database read. */
 function hashOtp(otp: string): string {
-  return crypto.createHash("sha256").update(otp).digest("hex");
+  return crypto.createHmac("sha256", deriveServerKey("otp")).update(otp).digest("hex");
 }
 
 function constantTimeEquals(a: string, b: string): boolean {

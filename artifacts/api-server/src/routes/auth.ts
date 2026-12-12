@@ -345,7 +345,15 @@ router.post("/auth/verify-otp", otpLimiter, async (req, res): Promise<void> => {
     return;
   }
 
-  let [user] = await db.select().from(usersTable).where(eq(usersTable.phone, phone));
+  // CN-019: a phone number can be set on a profile without verification, so
+  // two accounts may share one. Never pick between them arbitrarily.
+  const phoneMatches = await db.select().from(usersTable).where(eq(usersTable.phone, phone)).limit(2);
+  if (phoneMatches.length > 1) {
+    req.log.warn({ userIds: phoneMatches.map((u) => u.id) }, "otp_login_refused_ambiguous_phone");
+    res.status(409).json({ error: "This phone number is linked to more than one account. Please sign in with your email and password." });
+    return;
+  }
+  let [user] = phoneMatches;
 
   // An SMS code is a weaker factor than a password, and phone numbers get
   // recycled or SIM-swapped. Privileged accounts must use the password flow.

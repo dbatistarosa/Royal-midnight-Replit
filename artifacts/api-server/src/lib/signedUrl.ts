@@ -34,6 +34,13 @@ function getSigningKey(): Buffer {
   return crypto.createHash("sha256").update(`rm:object-url:${fallbackMaterial}`).digest();
 }
 
+/** A server-only key for `purpose`, derived from the signing key so each use is
+ *  domain-separated. Used to HMAC values that must not be reversible from a
+ *  database read alone (e.g. OTP codes, CN-020). */
+export function deriveServerKey(purpose: string): Buffer {
+  return crypto.createHmac("sha256", getSigningKey()).update(`rm:derive:${purpose}`).digest();
+}
+
 function computeSignature(objectPath: string, exp: number): string {
   return crypto
     .createHmac("sha256", getSigningKey())

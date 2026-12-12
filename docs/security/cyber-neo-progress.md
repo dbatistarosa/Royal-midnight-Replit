@@ -26,9 +26,12 @@ Branch: `claude/gifted-sagan-gmotol`. One commit per finding.
 | CN-017 | low | partial | Login runs bcrypt against a dummy hash for unknown emails (no timing oracle); managed-travelers enumeration closed in CN-001. ACCEPTED: register says "Email already registered" (generic flow would break auto-login signup; rate-limited). |
 | CN-018 | low | done | Credential + OTP limiters paired with an in-memory limiter, so a Redis outage no longer means unthrottled. |
 | CN-022 | low | done | Failed-login log records userId, not email. |
-| CN-019..021 | low | todo | See audit report |
+| CN-019 | low | done | OTP login refuses (409) when a phone matches more than one account. |
+| CN-020 | low | partial | OTPs stored as HMAC with a server-derived key. OWNER DECISION: legacy unsalted SHA-256 password hashes still accepted (upgraded on login); forcing a reset would lock those users out until they reset. |
+| CN-021 | low | todo | See audit report |
 | CN-023..026 | info | todo | |
 
 ## Requires owner action (not fixable in code)
 - Confirm `FIELD_ENCRYPTION_KEY`, `SESSION_SECRET` set; `DB_TLS_INSECURE`, `ALLOW_INSECURE_CRON` NOT set in Vercel/Railway.
 - Create `CRON_WORKER_SECRET` (GitHub repo secret + Vercel env), then rotate `CRON_SECRET` so GitHub no longer holds it (CN-009).
+- CN-020: count legacy password hashes with `SELECT count(*) FROM users WHERE password_hash ~ '^[0-9a-f]{64}$';`. To force a reset for them: `UPDATE users SET password_hash = NULL WHERE password_hash ~ '^[0-9a-f]{64}$';` (they then use "Forgot password").
