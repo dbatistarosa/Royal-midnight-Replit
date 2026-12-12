@@ -1,12 +1,14 @@
 /**
  * Flight status lookup via Aviationstack API.
- * Requires AVIATIONSTACK_API_KEY env var (free tier: 100 calls/month, HTTP only).
+ * Requires AVIATIONSTACK_API_KEY env var and a plan that supports HTTPS.
  * https://aviationstack.com/documentation
  */
 
 const API_KEY = process.env.AVIATIONSTACK_API_KEY;
-// Free tier uses HTTP; paid tier supports HTTPS
-const BASE_URL = "http://api.aviationstack.com/v1";
+// HTTPS only (CN-003): the API key travels in the query string, so plain HTTP
+// exposed it — and passengers' flight numbers — to anyone on the network path.
+// The free tier is HTTP-only; on it, lookups fail and getFlightStatus returns null.
+const BASE_URL = "https://api.aviationstack.com/v1";
 
 export type FlightStatus = {
   flightNumber: string;
