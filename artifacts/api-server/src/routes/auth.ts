@@ -1,4 +1,4 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type RequestHandler } from "express";
 import rateLimit from "express-rate-limit";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { db, usersTable, driversTable, passwordResetTokensTable, corporateAccountsTable, objectOwnersTable } from "@workspace/db";
@@ -27,7 +27,7 @@ const router: IRouter = Router();
 // store: storeFor(...) — without it this resets per Vercel instance, which
 // on the login/register endpoints is the one place that matters most; see
 // the comment on storeFor() in lib/rateLimit.ts.
-const credentialLimiter = rateLimit({
+const credentialSharedLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
   standardHeaders: true,
@@ -39,7 +39,7 @@ const credentialLimiter = rateLimit({
 
 // Tighter limit for OTP send/verify — SMS has a real per-message cost and a 6-digit
 // code is brute-forceable within minutes without this.
-const otpLimiter = rateLimit({
+const otpSharedLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   limit: 5,
   standardHeaders: true,
@@ -48,6 +48,35 @@ const otpLimiter = rateLimit({
   store: storeFor("otp"),
   message: { error: "Too many OTP requests. Please try again later." },
 });
+
+// CN-018: the shared limiters pass requests through if the Redis store errors,
+// so login and OTP were unthrottled during a Redis outage. Failing closed would
+// lock every user out instead. Each shared limiter is paired with an in-memory
+// one with the same budget: with Redis healthy it never binds first, and
+// without Redis it still caps guessing per instance.
+const credentialLocalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: false,
+  legacyHeaders: false,
+  message: { error: "Too many attempts. Please try again later." },
+});
+const otpLocalLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 5,
+  standardHeaders: false,
+  legacyHeaders: false,
+  message: { error: "Too many OTP requests. Please try again later." },
+});
+function chain(first: RequestHandler, second: RequestHandler): RequestHandler {
+  return (req, res, next) => first(req, res, (err?: unknown) => (err ? next(err) : second(req, res, next)));
+}
+const credentialLimiter = chain(credentialSharedLimiter, credentialLocalLimiter);
+const otpLimiter = chain(otpSharedLimiter, otpLocalLimiter);
+
+/** A valid bcrypt hash (cost 12) of a throwaway string. Login compares against
+ *  it when the email is unknown so both outcomes take the same time (CN-017). */
+const TIMING_EQUALIZER_HASH = "$2b$12$Gh6PNHUhPWssMmJwpPqZyeEpHJ.on2QiLwmGSYXxej3.vZGcrPAZa";
 
 /** Issue the session as an HttpOnly cookie.
  *
@@ -162,12 +191,14 @@ router.post("/auth/login", credentialLimiter, async (req, res): Promise<void> =>
   const [user] = await db.select().from(usersTable).where(sql`lower(trim(${usersTable.email})) = ${email.trim().toLowerCase()}`);
 
   if (!user) {
+    verifyPassword(password, TIMING_EQUALIZER_HASH);
     res.status(401).json({ error: "Invalid credentials" });
     return;
   }
 
   if (!user.passwordHash || !verifyPassword(password, user.passwordHash)) {
-    req.log.warn({ ip: req.ip, email: user.email }, "authentication_failed");
+    // userId, not the email: logs must not collect PII (CN-022).
+    req.log.warn({ ip: req.ip, userId: user.id }, "authentication_failed");
     res.status(401).json({ error: "Invalid credentials" });
     return;
   }

@@ -23,7 +23,10 @@ Branch: `claude/gifted-sagan-gmotol`. One commit per finding.
 | CN-013 | low | done | post-merge.sh no longer calls a nonexistent `db push`; runs db:check. supabase/migrations is the single source of truth (Drizzle SQL files are historical). |
 | CN-014 | low | partial | Single CSP constant (lib/securityHeaders.ts) + drift test vs vercel.json; img-src restricted to used hosts; Railway now includes Supabase connect-src. ACCEPTED: style-src unsafe-inline (Mapbox/framer-motion). OWNER: optional report-to with Sentry CSP endpoint. |
 | CN-015 | low | done | Email-match fallbacks in driver routes require email_verified_at; by-user only links unlinked driver rows; POST /drivers duplicate check case-insensitive. |
-| CN-017..022 | low | todo | See audit report |
+| CN-017 | low | partial | Login runs bcrypt against a dummy hash for unknown emails (no timing oracle); managed-travelers enumeration closed in CN-001. ACCEPTED: register says "Email already registered" (generic flow would break auto-login signup; rate-limited). |
+| CN-018 | low | done | Credential + OTP limiters paired with an in-memory limiter, so a Redis outage no longer means unthrottled. |
+| CN-022 | low | done | Failed-login log records userId, not email. |
+| CN-019..021 | low | todo | See audit report |
 | CN-023..026 | info | todo | |
 
 ## Requires owner action (not fixable in code)
