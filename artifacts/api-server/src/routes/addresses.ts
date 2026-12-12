@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { formatZodError } from "../lib/zodError.js";
 import { and, eq } from "drizzle-orm";
 import { db, savedAddressesTable } from "@workspace/db";
 import {
@@ -14,7 +15,7 @@ const router: IRouter = Router();
 router.get("/addresses", requireAuth, async (req, res): Promise<void> => {
   const parsed = ListAddressesQueryParams.safeParse(req.query);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -39,7 +40,7 @@ router.get("/addresses", requireAuth, async (req, res): Promise<void> => {
 router.post("/addresses", requireAuth, async (req, res): Promise<void> => {
   const parsed = CreateAddressBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -100,7 +101,7 @@ router.patch("/addresses/:id", requireAuth, async (req, res): Promise<void> => {
 router.delete("/addresses/:id", requireAuth, async (req, res): Promise<void> => {
   const params = DeleteAddressParams.safeParse(req.params);
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+    res.status(400).json({ error: formatZodError(params.error) });
     return;
   }
 

@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { formatZodError } from "../lib/zodError.js";
 import { eq } from "drizzle-orm";
 import { db, pricingRulesTable } from "@workspace/db";
 import { requireAdmin } from "../middleware/auth.js";
@@ -39,7 +40,7 @@ router.get("/pricing", async (_req, res): Promise<void> => {
 router.post("/pricing", requireAdmin, async (req, res): Promise<void> => {
   const parsed = CreatePricingRuleBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -63,13 +64,13 @@ router.post("/pricing", requireAdmin, async (req, res): Promise<void> => {
 router.patch("/pricing/:id", requireAdmin, async (req, res): Promise<void> => {
   const params = UpdatePricingRuleParams.safeParse(req.params);
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+    res.status(400).json({ error: formatZodError(params.error) });
     return;
   }
 
   const parsed = UpdatePricingRuleBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -106,7 +107,7 @@ router.patch("/pricing/:id", requireAdmin, async (req, res): Promise<void> => {
 router.delete("/pricing/:id", requireAdmin, async (req, res): Promise<void> => {
   const params = DeletePricingRuleParams.safeParse(req.params);
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+    res.status(400).json({ error: formatZodError(params.error) });
     return;
   }
 

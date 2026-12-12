@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { formatZodError } from "../lib/zodError.js";
 import { eq } from "drizzle-orm";
 import { db, notificationsTable } from "@workspace/db";
 import { requireAuth } from "../middleware/auth.js";
@@ -14,7 +15,7 @@ const router: IRouter = Router();
 router.get("/notifications", requireAuth, async (req, res): Promise<void> => {
   const parsed = ListNotificationsQueryParams.safeParse(req.query);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -39,7 +40,7 @@ router.get("/notifications", requireAuth, async (req, res): Promise<void> => {
 router.patch("/notifications/:id/read", requireAuth, async (req, res): Promise<void> => {
   const params = MarkNotificationReadParams.safeParse(req.params);
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+    res.status(400).json({ error: formatZodError(params.error) });
     return;
   }
 

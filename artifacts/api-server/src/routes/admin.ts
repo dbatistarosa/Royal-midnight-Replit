@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { formatZodError } from "../lib/zodError.js";
 import { sql, desc, eq, and, isNull, or, gt, inArray } from "drizzle-orm";
 import {
   db,
@@ -140,7 +141,7 @@ router.get(
   async (req, res): Promise<void> => {
     const parsed = GetRecentBookingsQueryParams.safeParse(req.query);
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.message });
+      res.status(400).json({ error: formatZodError(parsed.error) });
       return;
     }
 
@@ -965,7 +966,9 @@ router.post(
       });
       res.json({ ok: true, provider: "resend", id: result.data?.id });
     } catch (err: any) {
-      res.status(500).json({ ok: false, error: err.message });
+      // CN-021: log the provider's detail, return a fixed message.
+      req.log.error({ err }, "admin_test_email_failed");
+      res.status(502).json({ ok: false, error: "The email provider rejected the request. Check the server logs for details." });
     }
   },
 );

@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { formatZodError } from "../lib/zodError.js";
 import { eq, and, asc } from "drizzle-orm";
 import { db, supportTicketsTable, ticketMessagesTable } from "@workspace/db";
 import { requireAuth, requireAdmin, optionalAuth } from "../middleware/auth.js";
@@ -25,7 +26,7 @@ function parseTicket(t: typeof supportTicketsTable.$inferSelect) {
 router.get("/support", requireAuth, async (req, res): Promise<void> => {
   const parsed = ListTicketsQueryParams.safeParse(req.query);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -53,7 +54,7 @@ router.get("/support", requireAuth, async (req, res): Promise<void> => {
 router.post("/support", optionalAuth, async (req, res): Promise<void> => {
   const parsed = CreateTicketBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -87,13 +88,13 @@ router.post("/support", optionalAuth, async (req, res): Promise<void> => {
 router.patch("/support/:id", requireAdmin, async (req, res): Promise<void> => {
   const params = UpdateTicketParams.safeParse(req.params);
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+    res.status(400).json({ error: formatZodError(params.error) });
     return;
   }
 
   const parsed = UpdateTicketBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 

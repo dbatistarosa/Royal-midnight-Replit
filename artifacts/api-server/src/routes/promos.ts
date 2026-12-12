@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { formatZodError } from "../lib/zodError.js";
 import { eq, and, ne, sql } from "drizzle-orm";
 import { db, promoCodesTable, bookingsTable } from "@workspace/db";
 import { requireAdmin, optionalAuth } from "../middleware/auth.js";
@@ -33,7 +34,7 @@ router.get("/promos", requireAdmin, async (_req, res): Promise<void> => {
 router.post("/promos", requireAdmin, async (req, res): Promise<void> => {
   const parsed = CreatePromoBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -184,7 +185,7 @@ export async function releasePromoUsage(
 router.post("/promos/validate", promoLimiter(), optionalAuth, async (req, res): Promise<void> => {
   const parsed = ValidatePromoBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -201,13 +202,13 @@ router.post("/promos/validate", promoLimiter(), optionalAuth, async (req, res): 
 router.patch("/promos/:id", requireAdmin, async (req, res): Promise<void> => {
   const params = UpdatePromoParams.safeParse(req.params);
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+    res.status(400).json({ error: formatZodError(params.error) });
     return;
   }
 
   const parsed = UpdatePromoBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -244,7 +245,7 @@ router.patch("/promos/:id", requireAdmin, async (req, res): Promise<void> => {
 router.delete("/promos/:id", requireAdmin, async (req, res): Promise<void> => {
   const params = DeletePromoParams.safeParse(req.params);
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+    res.status(400).json({ error: formatZodError(params.error) });
     return;
   }
 

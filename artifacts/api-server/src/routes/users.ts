@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { formatZodError } from "../lib/zodError.js";
 import { eq, ne, desc, or, and, isNull, isNotNull, inArray, sql } from "drizzle-orm";
 import { db, usersTable, bookingsTable, userFavoriteDriversTable, driversTable, managedTravelersTable, notificationsTable } from "@workspace/db";
 import { requireAdmin, requireAuth } from "../middleware/auth.js";
@@ -28,7 +29,7 @@ function parseUser(u: typeof usersTable.$inferSelect) {
 router.get("/users", requireAdmin, async (req, res): Promise<void> => {
   const parsed = ListUsersQueryParams.safeParse(req.query);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -44,7 +45,7 @@ router.get("/users", requireAdmin, async (req, res): Promise<void> => {
 router.post("/users", requireAdmin, async (req, res): Promise<void> => {
   const parsed = CreateUserBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -56,7 +57,7 @@ router.post("/users", requireAdmin, async (req, res): Promise<void> => {
 router.get("/users/:id", requireAuth, async (req, res): Promise<void> => {
   const params = GetUserParams.safeParse(req.params);
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+    res.status(400).json({ error: formatZodError(params.error) });
     return;
   }
 
@@ -79,7 +80,7 @@ router.get("/users/:id", requireAuth, async (req, res): Promise<void> => {
 router.patch("/users/:id", requireAuth, async (req, res): Promise<void> => {
   const params = UpdateUserParams.safeParse(req.params);
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+    res.status(400).json({ error: formatZodError(params.error) });
     return;
   }
 
@@ -91,7 +92,7 @@ router.patch("/users/:id", requireAuth, async (req, res): Promise<void> => {
 
   const parsed = UpdateUserBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -155,7 +156,7 @@ router.patch("/users/:id", requireAuth, async (req, res): Promise<void> => {
 router.get("/users/:id/bookings", requireAuth, async (req, res): Promise<void> => {
   const params = GetUserBookingsParams.safeParse(req.params);
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+    res.status(400).json({ error: formatZodError(params.error) });
     return;
   }
 

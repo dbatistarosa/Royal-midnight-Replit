@@ -1,4 +1,3 @@
-import type { ZodError } from "zod";
 
 /**
  * A message a person can act on, instead of `ZodError.message` — which is
@@ -9,9 +8,9 @@ import type { ZodError } from "zod";
  * characters." Takes the first issue, since that's what a client acts on
  * first anyway; the field path is prefixed when there is one.
  */
-export function formatZodError(error: ZodError): string {
+export function formatZodError(error: { issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; message: string }> }): string {
   const first = error.issues[0];
   if (!first) return "Invalid request.";
-  const path = first.path.join(".");
+  const path = first.path.map(String).join(".");
   return path ? `${path}: ${first.message}` : first.message;
 }

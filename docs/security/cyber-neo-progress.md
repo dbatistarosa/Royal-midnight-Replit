@@ -28,7 +28,7 @@ Branch: `claude/gifted-sagan-gmotol`. One commit per finding.
 | CN-022 | low | done | Failed-login log records userId, not email. |
 | CN-019 | low | done | OTP login refuses (409) when a phone matches more than one account. |
 | CN-020 | low | partial | OTPs stored as HMAC with a server-derived key. OWNER DECISION: legacy unsalted SHA-256 password hashes still accepted (upgraded on login); forcing a reset would lock those users out until they reset. |
-| CN-021 | low | todo | See audit report |
+| CN-021 | low | done | All 46 `parsed/params.error.message` responses use formatZodError; admin test-email returns a fixed 502 message. The global 409 message echo is intentional (business conflicts). |
 | CN-023..026 | info | todo | |
 
 ## Requires owner action (not fixable in code)

@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { formatZodError } from "../lib/zodError.js";
 import { eq, sql, desc, and, or, inArray, isNull, type SQL } from "drizzle-orm";
 import crypto from "crypto";
 import {
@@ -97,7 +98,7 @@ function parseDriver(d: typeof driversTable.$inferSelect) {
 router.get("/drivers", requireAdmin, async (req, res): Promise<void> => {
   const parsed = ListDriversQueryParams.safeParse(req.query);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -116,7 +117,7 @@ router.get("/drivers", requireAdmin, async (req, res): Promise<void> => {
 router.post("/drivers", requireAdmin, async (req, res): Promise<void> => {
   const parsed = CreateDriverBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -195,7 +196,7 @@ router.post("/drivers", requireAdmin, async (req, res): Promise<void> => {
 router.get("/drivers/:id", requireAuth, async (req, res): Promise<void> => {
   const params = GetDriverParams.safeParse(req.params);
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+    res.status(400).json({ error: formatZodError(params.error) });
     return;
   }
 
@@ -347,13 +348,13 @@ router.get(
 router.patch("/drivers/:id", requireAdmin, async (req, res): Promise<void> => {
   const params = UpdateDriverParams.safeParse(req.params);
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+    res.status(400).json({ error: formatZodError(params.error) });
     return;
   }
 
   const parsed = UpdateDriverBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -400,13 +401,13 @@ router.patch(
   async (req, res): Promise<void> => {
     const params = ToggleDriverAvailabilityParams.safeParse(req.params);
     if (!params.success) {
-      res.status(400).json({ error: params.error.message });
+      res.status(400).json({ error: formatZodError(params.error) });
       return;
     }
 
     const parsed = ToggleDriverAvailabilityBody.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.message });
+      res.status(400).json({ error: formatZodError(parsed.error) });
       return;
     }
 
@@ -1065,7 +1066,7 @@ router.get(
   async (req, res): Promise<void> => {
     const params = GetDriverEarningsParams.safeParse(req.params);
     if (!params.success) {
-      res.status(400).json({ error: params.error.message });
+      res.status(400).json({ error: formatZodError(params.error) });
       return;
     }
 

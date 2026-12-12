@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { formatZodError } from "../lib/zodError.js";
 import { eq, and, sql } from "drizzle-orm";
 import { db, reviewsTable, bookingsTable, driversTable } from "@workspace/db";
 import { requireAuth } from "../middleware/auth.js";
@@ -12,7 +13,7 @@ const router: IRouter = Router();
 router.get("/reviews", async (req, res): Promise<void> => {
   const parsed = ListReviewsQueryParams.safeParse(req.query);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -41,7 +42,7 @@ router.get("/reviews", async (req, res): Promise<void> => {
 router.post("/reviews", requireAuth, async (req, res): Promise<void> => {
   const parsed = CreateReviewBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 

@@ -1,4 +1,5 @@
 import { overtimeOperation, loadOvertimeOperation, settleOvertime } from "../lib/overtimePayment.js";
+import { formatZodError } from "../lib/zodError.js";
 import { addonRequestHash, loadAddonOperation, createAddonOperation } from "../lib/addonOperation.js";
 import { payAddonCard, invoiceAddon } from "../lib/addonPayment.js";
 import { withMailScope, withMailTransaction } from "../lib/mailOutbox.js";
@@ -413,7 +414,7 @@ function toDriverView<T extends { priceQuoted: number; fareSubtotal: number; com
 router.get("/bookings", requireAuth, async (req, res): Promise<void> => {
   const parsed = ListBookingsQueryParams.safeParse(req.query);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -864,7 +865,7 @@ router.post("/bookings", bookingLimiter(), optionalAuth, async (req, res): Promi
   // Corporate account paymentType is restricted: caller must be authenticated as role=corporate (or admin).
   const parsed = ValidatedBookingBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -1278,7 +1279,7 @@ router.get(
   async (req, res): Promise<void> => {
     const params = GetBookingParams.safeParse(req.params);
     if (!params.success) {
-      res.status(400).json({ error: params.error.message });
+      res.status(400).json({ error: formatZodError(params.error) });
       return;
     }
 
@@ -1442,7 +1443,7 @@ router.get(
 router.get("/bookings/:id", requireAuth, async (req, res): Promise<void> => {
   const params = GetBookingParams.safeParse(req.params);
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+    res.status(400).json({ error: formatZodError(params.error) });
     return;
   }
 
@@ -1743,13 +1744,13 @@ router.get(
 router.patch("/bookings/:id", requireAdmin, bookingAction(async (req, res): Promise<void> => {
   const params = UpdateBookingParams.safeParse(req.params);
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+    res.status(400).json({ error: formatZodError(params.error) });
     return;
   }
 
   const parsed = UpdateBookingBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 

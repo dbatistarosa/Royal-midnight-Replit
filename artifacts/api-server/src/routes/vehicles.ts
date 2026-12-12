@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { formatZodError } from "../lib/zodError.js";
 import { eq, and } from "drizzle-orm";
 import { db, vehiclesTable, vehicleCatalogTable } from "@workspace/db";
 import { requireAdmin } from "../middleware/auth.js";
@@ -20,7 +21,7 @@ const router: IRouter = Router();
 router.get("/vehicles", async (req, res): Promise<void> => {
   const parsed = ListVehiclesQueryParams.safeParse(req.query);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -46,7 +47,7 @@ router.get("/vehicles", async (req, res): Promise<void> => {
 router.post("/vehicles", requireAdmin, async (req, res): Promise<void> => {
   const parsed = CreateVehicleBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
@@ -57,7 +58,7 @@ router.post("/vehicles", requireAdmin, async (req, res): Promise<void> => {
 router.get("/vehicles/:id", async (req, res): Promise<void> => {
   const params = GetVehicleParams.safeParse(req.params);
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+    res.status(400).json({ error: formatZodError(params.error) });
     return;
   }
 
@@ -73,13 +74,13 @@ router.get("/vehicles/:id", async (req, res): Promise<void> => {
 router.patch("/vehicles/:id", requireAdmin, async (req, res): Promise<void> => {
   const params = UpdateVehicleParams.safeParse(req.params);
   if (!params.success) {
-    res.status(400).json({ error: params.error.message });
+    res.status(400).json({ error: formatZodError(params.error) });
     return;
   }
 
   const parsed = UpdateVehicleBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: formatZodError(parsed.error) });
     return;
   }
 
