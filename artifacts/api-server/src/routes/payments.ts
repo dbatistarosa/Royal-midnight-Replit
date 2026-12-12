@@ -239,7 +239,7 @@ router.get("/payments/config", async (_req, res): Promise<void> => {
   res.json({ publishableKey });
 });
 
-router.post('/payments/create-intent',paymentLimiter(),optionalAuth,async(req,res):Promise<void>=>{
+router.post('/payments/create-intent',optionalAuth,paymentLimiter(),async(req,res):Promise<void>=>{
  const bId=Number(req.body?.bookingId);
  if(!Number.isInteger(bId)||bId<=0){res.status(400).json({error:'Valid bookingId required'});return;}
  try{
@@ -396,7 +396,7 @@ router.get(
   },
 );
 
-router.post('/payments/confirm/:bookingId',paymentLimiter(),async(req,res):Promise<void>=>{
+router.post('/payments/confirm/:bookingId',optionalAuth,paymentLimiter(),async(req,res):Promise<void>=>{
  const bId=Number(req.params.bookingId),intentId=req.body?.paymentIntentId;
  if(!Number.isInteger(bId)||bId<1||typeof intentId!=='string'){res.status(400).json({error:'Valid booking and payment required'});return;}
  try{
@@ -1159,8 +1159,9 @@ router.delete(
 
 router.post(
   "/payments/tip/:bookingId",
-  paymentLimiter(),
+  // Auth first so the limiter keys on the account, not a shared IP (CN-011).
   requireAuth,
+  paymentLimiter(),
   async (req, res): Promise<void> => {
     const bId = parseInt(String(req.params["bookingId"] ?? ""), 10);
     if (!bId) {
@@ -1278,8 +1279,9 @@ router.post(
 
 router.post(
   "/payments/tip-checkout/:bookingId",
-  paymentLimiter(),
+  // Auth first so the limiter keys on the account, not a shared IP (CN-011).
   requireAuth,
+  paymentLimiter(),
   async (req, res): Promise<void> => {
     const bId = parseInt(String(req.params["bookingId"] ?? ""), 10);
     if (!bId) {
@@ -1349,8 +1351,9 @@ router.post(
 
 router.post(
   "/payments/tip-confirm/:bookingId",
-  paymentLimiter(),
+  // Auth first so the limiter keys on the account, not a shared IP (CN-011).
   requireAuth,
+  paymentLimiter(),
   async (req, res): Promise<void> => {
     const bId = parseInt(String(req.params["bookingId"] ?? ""), 10);
     if (!bId) {
@@ -1463,8 +1466,9 @@ router.post(
 
 router.post(
   "/payments/save-payment-method",
-  paymentLimiter(),
+  // Auth first so the limiter keys on the account, not a shared IP (CN-011).
   requireAuth,
+  paymentLimiter(),
   async (req, res): Promise<void> => {
     const { paymentIntentId } = req.body as { paymentIntentId?: string };
     if (!paymentIntentId) {

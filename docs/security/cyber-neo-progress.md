@@ -17,7 +17,8 @@ Branch: `claude/gifted-sagan-gmotol`. One commit per finding.
 | CN-008 | med | partial | nodemailer 10.6.6, overrides body-parser>=2.4.0, qs>=6.16.1, ip-address>=10.7.4, dompurify>=3.5.0, proxy-addr>=2.0.8. DEFERRED: zod 4 (major; breaks type inference across the API — needs its own migration; exposure bounded by 100 kB body limit). Expo toolchain advisories deferred to next APK rebuild. |
 | CN-009 | low | done | CRON_WORKER_SECRET only accepted on worker jobs; workflows prefer secrets.CRON_WORKER_SECRET (fallback CRON_SECRET). OWNER: create CRON_WORKER_SECRET in GitHub + Vercel, then rotate CRON_SECRET. |
 | CN-010 | low | done | Preview CORS allows only VERCEL_URL / VERCEL_BRANCH_URL of the running deployment. |
-| CN-011..022 | low | todo | See audit report |
+| CN-011 | low | done | optionalAuth/requireAuth now run before paymentLimiter so it keys per user. |
+| CN-012..022 | low | todo | See audit report |
 | CN-023..026 | info | todo | |
 
 ## Requires owner action (not fixable in code)
