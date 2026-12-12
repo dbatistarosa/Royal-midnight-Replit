@@ -29,7 +29,10 @@ Branch: `claude/gifted-sagan-gmotol`. One commit per finding.
 | CN-019 | low | done | OTP login refuses (409) when a phone matches more than one account. |
 | CN-020 | low | partial | OTPs stored as HMAC with a server-derived key. OWNER DECISION: legacy unsalted SHA-256 password hashes still accepted (upgraded on login); forcing a reset would lock those users out until they reset. |
 | CN-021 | low | done | All 46 `parsed/params.error.message` responses use formatZodError; admin test-email returns a fixed 502 message. The global 409 message echo is intentional (business conflicts). |
-| CN-023..026 | info | todo | |
+| CN-023 | info | partial | ALLOW_INSECURE_CRON ignored in production. OWNER: confirm DB_TLS_INSECURE unset and SESSION_SECRET set (DB_TLS_INSECURE kept as emergency hatch by design). |
+| CN-024 | info | done | .github/dependabot.yml for github-actions. |
+| CN-025 | info | done | minimumReleaseAgeExclude removed; unused root @replit/connectors-sdk dependency removed. |
+| CN-026 | info | n/a | preinstall script reviewed, harmless. |
 
 ## Requires owner action (not fixable in code)
 - Confirm `FIELD_ENCRYPTION_KEY`, `SESSION_SECRET` set; `DB_TLS_INSECURE`, `ALLOW_INSECURE_CRON` NOT set in Vercel/Railway.

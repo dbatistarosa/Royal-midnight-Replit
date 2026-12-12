@@ -31,7 +31,8 @@ function verifyCronRequest(req: import("express").Request, res: import("express"
     // approved driver, including decrypted bank details (CN-006).
     //
     // Local development opts out explicitly instead of being inferred.
-    if (process.env.ALLOW_INSECURE_CRON === "1") {
+    // Never in production (CN-023): the opt-out is for local development only.
+    if (process.env.ALLOW_INSECURE_CRON === "1" && process.env.NODE_ENV !== "production" && process.env.VERCEL_ENV !== "production") {
       logger.warn("CRON_SECRET unset and ALLOW_INSECURE_CRON=1 — cron endpoints are UNAUTHENTICATED");
       return true;
     }

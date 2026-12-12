@@ -1,0 +1,9 @@
+# CN-024: keeps the SHA-pinned actions in .github/workflows current. Dependabot
+# reads the version comment after each pinned SHA and opens a PR per update.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

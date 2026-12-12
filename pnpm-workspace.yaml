@@ -49,9 +49,8 @@ catalog:
 
 minimumReleaseAge: 1440
 
-minimumReleaseAgeExclude:
-  - '@replit/*'
-  - stripe-replit-sync
+# CN-025: no exclusions. Every dependency, including @replit/*, waits out the
+# 24-hour cooldown before a lockfile update can pick up a new release.
 
 onlyBuiltDependencies:
   - '@swc/core'
