@@ -50,7 +50,10 @@ Configuracion reproducible: `scripts/configure-worker-cron.sql`, exclusivamente
 en el proyecto de produccion `qpqmefenkleyzwnlleih`. Primero provisionar el mismo
 secreto en Vercel production `CRON_WORKER_SECRET` y Supabase Vault
 `royal_midnight_worker_secret`; desplegar Vercel para cargarlo y comprobar HTTP
-200 autenticado antes de aplicar el SQL. No cambiar `CRON_SECRET` de GitHub.
+200 autenticado antes de aplicar el SQL. GitHub Actions debe usar
+`CRON_WORKER_SECRET` (crear el secreto del repo con ese nombre); una vez creado,
+borrar `CRON_SECRET` de GitHub y rotarlo en Vercel, porque desbloquea
+`weekly-payouts` (CN-009).
 No guardar secretos en el SQL ni en `cron.job.command`. La rotacion debe actualizar
 Vault y Vercel y terminar con otro despliegue y verificacion HTTP.
 
