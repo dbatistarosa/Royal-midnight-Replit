@@ -19,7 +19,7 @@ import { canonicalObjectPath } from "./storage.js";
 import { verifyRegistrationClaim } from "../lib/signedUrl.js";
 import { createDriverVehicle } from "../lib/driverVehicles.js";
 import { formatZodError } from "../lib/zodError.js";
-import { storeFor } from "../lib/rateLimit.js";
+import { storeFor, otpPhoneLimiter } from "../lib/rateLimit.js";
 
 const router: IRouter = Router();
 
@@ -297,7 +297,7 @@ router.post("/auth/logout", async (req, res): Promise<void> => {
   res.json({ message: "Signed out" });
 });
 
-router.post("/auth/send-otp", otpLimiter, async (req, res): Promise<void> => {
+router.post("/auth/send-otp", otpLimiter, otpPhoneLimiter("otp-send", 5), async (req, res): Promise<void> => {
   const parsed = SendOtpBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: formatZodError(parsed.error) });
@@ -322,7 +322,7 @@ router.post("/auth/send-otp", otpLimiter, async (req, res): Promise<void> => {
   res.json({ message: "OTP sent successfully" });
 });
 
-router.post("/auth/verify-otp", otpLimiter, async (req, res): Promise<void> => {
+router.post("/auth/verify-otp", otpLimiter, otpPhoneLimiter("otp-verify", 15), async (req, res): Promise<void> => {
   const parsed = VerifyOtpBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: formatZodError(parsed.error) });
@@ -731,7 +731,7 @@ router.post("/auth/forgot-password", credentialLimiter, async (req, res): Promis
   const [user] = await db.select().from(usersTable).where(sql`lower(trim(${usersTable.email})) = ${email.trim().toLowerCase()}`);
   if (!user) {
     // Return 200 to avoid user enumeration
-    res.json({ message: "If that email is registered, a reset link has been generated." });
+    res.json({ message: "If that email is registered, a password reset link has been sent." }); // same text both ways (CN-017b)
     return;
   }
 

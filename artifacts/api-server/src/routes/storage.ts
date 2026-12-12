@@ -432,6 +432,11 @@ router.get("/storage/public-objects/*filePath", async (req: Request, res: Respon
   try {
     const raw = req.params.filePath;
     const filePath = Array.isArray(raw) ? raw.join("/") : raw;
+    // Never let a public path climb into the private bucket (CN-022b).
+    if (!filePath || filePath.startsWith("/") || /(^|\/)\.\.(\/|$)/.test(filePath) || /%2e|%2f|\\/i.test(filePath)) {
+      res.status(404).json({ error: "File not found" });
+      return;
+    }
     const file = await objectStorageService.searchPublicObject(filePath);
     if (!file) {
       res.status(404).json({ error: "File not found" });

@@ -160,3 +160,19 @@ export function paymentLimiter(): RateLimitRequestHandler {
     },
   });
 }
+
+/** Per-phone OTP budget (CN-019b). The IP-keyed limiter alone lets an attacker
+ *  with many IPs send unlimited SMS to one number (SMS pumping) and keep
+ *  guessing. Keyed on the digits of the phone in the body; requests without a
+ *  phone fall through to validation, which rejects them. */
+export function otpPhoneLimiter(prefix: "otp-send" | "otp-verify", limit: number): RateLimitRequestHandler {
+  return rateLimit({
+    ...shared,
+    windowMs: 60 * 60 * 1000,
+    limit,
+    store: storeFor(prefix),
+    skip: (req) => typeof (req.body as { phone?: unknown } | undefined)?.phone !== "string",
+    keyGenerator: (req) => "phone:" + String((req.body as { phone: string }).phone).replace(/\D/g, ""),
+    message: { error: "Too many codes requested for this number. Please try again later." },
+  });
+}

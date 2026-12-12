@@ -872,7 +872,10 @@ router.post("/webhook/stripe", async (req, res): Promise<void> => {
     }
     event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
   } catch (err: any) {
-    res.status(400).send(`Webhook Error: ${err.message}`);
+    // Fixed text only: this route is public, and config/DB failures (e.g. an
+    // undecryptable stored secret) must not describe the server (CN-021b).
+    req.log.warn({ err }, "stripe_webhook_rejected");
+    res.status(400).json({ error: "Invalid webhook signature" });
     return;
   }
 

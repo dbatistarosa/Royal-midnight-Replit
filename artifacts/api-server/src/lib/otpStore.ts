@@ -53,8 +53,8 @@ function isSchemaMissing(err: unknown): boolean {
   return hasPgErrorCode(err, UNDEFINED_TABLE) || hasPgErrorCode(err, UNDEFINED_COLUMN);
 }
 
-/** Issue a code for this phone, replacing any previous one and resetting the
- *  attempt counter. */
+/** Issue a code for this phone, replacing any previous one. The attempt
+ *  counter carries over while the previous code was still live. */
 export async function storeOtp(phone: string, otp: string): Promise<void> {
   const otpHash = hashOtp(otp);
   const expiresAt = new Date(Date.now() + TTL_MS);
@@ -65,7 +65,14 @@ export async function storeOtp(phone: string, otp: string): Promise<void> {
       .values({ phone, otpHash, attempts: 0, expiresAt })
       .onConflictDoUpdate({
         target: otpCodesTable.phone,
-        set: { otpHash, attempts: 0, expiresAt, createdAt: new Date() },
+        // CN-019b: re-issuing within a live window keeps the guess count, so a
+        // resend does not hand out five fresh guesses against the number.
+        set: {
+          otpHash,
+          attempts: sql`CASE WHEN ${otpCodesTable.expiresAt} > now() THEN ${otpCodesTable.attempts} ELSE 0 END`,
+          expiresAt,
+          createdAt: new Date(),
+        },
       });
 
     // Replaces the old setInterval purge, which never ran reliably on a
@@ -77,7 +84,9 @@ export async function storeOtp(phone: string, otp: string): Promise<void> {
     console.error("[auth] otp_codes is missing its new shape — run migration 0007_otp_codes_shared_store.sql");
   }
 
-  memoryStore.set(phone, { otpHash, expiresAt: Date.now() + TTL_MS, attempts: 0 });
+  const prev = memoryStore.get(phone);
+  const attempts = prev && prev.expiresAt > Date.now() ? prev.attempts : 0;
+  memoryStore.set(phone, { otpHash, expiresAt: Date.now() + TTL_MS, attempts });
 }
 
 /**
