@@ -96,3 +96,31 @@ export function verifyObjectSignature(objectPath: string, rawExp: unknown, rawSi
     return false;
   }
 }
+
+/**
+ * Registration upload claims (CN-006).
+ *
+ * POST /storage/registration/uploads/request-url runs before the applicant has
+ * an account, so the object it issues has no owner yet. driver-register used
+ * to claim *any* unowned path it was handed, which let someone who learned
+ * another applicant's path take ownership of that document. The upload route
+ * now returns a claim bound to the exact path, and driver-register only claims
+ * paths that come with a valid one.
+ */
+const CLAIM_TTL_SECONDS = 24 * 60 * 60;
+
+export function signRegistrationClaim(objectPath: string): string {
+  const exp = Math.floor(Date.now() / 1000) + CLAIM_TTL_SECONDS;
+  return `${exp}.${computeSignature(`registration-claim:${objectPath}`, exp)}`;
+}
+
+export function verifyRegistrationClaim(objectPath: string, claim: unknown): boolean {
+  if (typeof claim !== "string") return false;
+  const [rawExp, sig] = claim.split(".");
+  const exp = Number(rawExp);
+  if (!sig || !Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) return false;
+  const expected = Buffer.from(computeSignature(`registration-claim:${objectPath}`, exp), "utf8");
+  const provided = Buffer.from(sig, "utf8");
+  if (provided.length !== expected.length) return false;
+  return crypto.timingSafeEqual(provided, expected);
+}

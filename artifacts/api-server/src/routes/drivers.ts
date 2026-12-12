@@ -14,6 +14,7 @@ import {
 } from "@workspace/db";
 import { requireAdmin, requireAuth, optionalAuth } from "../middleware/auth.js";
 import { signedObjectDownloadPath } from "../lib/signedUrl.js";
+import { userOwnsRegisteredObject } from "./storage.js";
 import { hashSessionToken, revokeAllSessionsForUser } from "../lib/session.js";
 import { createDriverVehicle, syncLegacyDriverColumns, syncFleetVehicle } from "../lib/driverVehicles.js";
 import {
@@ -586,6 +587,12 @@ router.patch(
         !profilePicture.startsWith("/")
       ) {
         res.status(400).json({ error: "Invalid profile picture path" });
+        return;
+      }
+      // CN-006: the photo is later signed for passengers, so it must be an
+      // object this driver uploaded — not someone else's document path.
+      if (caller.role !== "admin" && !(await userOwnsRegisteredObject(caller.userId, profilePicture))) {
+        res.status(400).json({ error: "Upload the photo again before saving it." });
         return;
       }
       updates.profilePicture = profilePicture;
@@ -1440,6 +1447,12 @@ router.post(
       res
         .status(400)
         .json({ error: "fileUrl must be an uploaded object path" });
+      return;
+    }
+    // CN-006: ownership by reference trusts this column, so only the
+    // uploader's own registered object may be submitted.
+    if (caller.role !== "admin" && !(await userOwnsRegisteredObject(caller.userId, fileUrl))) {
+      res.status(400).json({ error: "Upload the document again before submitting it." });
       return;
     }
 

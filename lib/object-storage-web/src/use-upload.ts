@@ -11,6 +11,8 @@ interface UploadResponse {
   uploadURL: string;
   objectPath: string;
   metadata: UploadMetadata;
+  /** Registration uploads only: proof this client uploaded objectPath. */
+  claim?: string;
 }
 
 interface UseUploadOptions {

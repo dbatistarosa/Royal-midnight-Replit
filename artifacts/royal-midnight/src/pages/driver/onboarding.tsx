@@ -33,6 +33,10 @@ type DocUploadFieldProps = {
   onChange: (path: string | null) => void;
 };
 
+/** objectPath -> claim from the registration upload route. driver-register
+ *  only takes ownership of documents sent with their claim. */
+const registrationUploadClaims = new Map<string, string>();
+
 function DocUploadField({ label, hint, accept = "image/*,.pdf", objectPath, onChange }: DocUploadFieldProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -45,6 +49,7 @@ function DocUploadField({ label, hint, accept = "image/*,.pdf", objectPath, onCh
     // reachable without auth.
     basePath: `${API_BASE}/storage/registration`,
     onSuccess: (res) => {
+      if (res.claim) registrationUploadClaims.set(res.objectPath, res.claim);
       onChange(res.objectPath);
     },
     onError: (err) => {
@@ -304,6 +309,11 @@ export default function DriverOnboarding() {
         // Sent as part of the same request that creates the account so an
         // approved chauffeur can never exist without a matching acceptance.
         agreementAccepted: true,
+        uploadClaims: Object.fromEntries(
+          [licenseDocPath, regDocPath, insuranceDocPath, profilePicPath]
+            .filter((p): p is string => !!p && registrationUploadClaims.has(p))
+            .map((p) => [p, registrationUploadClaims.get(p)!]),
+        ),
       };
 
       const res = await fetch(`${API_BASE}/auth/driver-register`, {

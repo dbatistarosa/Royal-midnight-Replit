@@ -16,6 +16,7 @@ import { recordAcceptances } from "../lib/legalAcceptance.js";
 import { ensureUniqueReferralCode, issueRefereeWelcomePromo } from "../lib/referrals.js";
 import { hasPgErrorCode, UNDEFINED_TABLE } from "../lib/pgError.js";
 import { canonicalObjectPath } from "./storage.js";
+import { verifyRegistrationClaim } from "../lib/signedUrl.js";
 import { createDriverVehicle } from "../lib/driverVehicles.js";
 import { formatZodError } from "../lib/zodError.js";
 import { storeFor } from "../lib/rateLimit.js";
@@ -376,6 +377,8 @@ const DriverRegisterBody = z.object({
   insuranceExpiry: z.string().optional(),
   insuranceDoc: z.string().optional(),
   profilePicture: z.string().optional(),
+  /** objectPath -> claim issued by POST /storage/registration/uploads/request-url (CN-006). */
+  uploadClaims: z.record(z.string(), z.string()).optional(),
   /** Ticked on the final onboarding step. Required: a chauffeur who never
    *  accepted the agreement must not be able to reach the approval queue. */
   agreementAccepted: z.literal(true, {
@@ -396,7 +399,20 @@ router.post("/auth/driver-register", credentialLimiter, async (req, res): Promis
     return;
   }
 
-  const { name, email, phone, password, agreementAccepted: _accepted, ...driverFields } = parsed.data;
+  const { name, email, phone, password, agreementAccepted: _accepted, uploadClaims = {}, ...driverFields } = parsed.data;
+
+  // Only claim documents this applicant actually uploaded (CN-006). Each path
+  // must be a storage key with the claim the registration upload route issued
+  // for it; anything else would let a leaked path be taken over.
+  for (const raw of [driverFields.licenseDoc, driverFields.regDoc, driverFields.insuranceDoc, driverFields.profilePicture]) {
+    if (raw == null || raw === "") continue;
+    const objectPath = canonicalObjectPath(raw);
+    const claim = uploadClaims[raw] ?? (objectPath ? uploadClaims[objectPath] : undefined);
+    if (!objectPath || !verifyRegistrationClaim(objectPath, claim)) {
+      res.status(400).json({ error: "One of your document uploads has expired or is invalid. Please upload it again." });
+      return;
+    }
+  }
 
   const [existingUser] = await db.select({ id: usersTable.id, role: usersTable.role }).from(usersTable).where(sql`lower(trim(${usersTable.email})) = ${email.trim().toLowerCase()}`);
   if (existingUser) {

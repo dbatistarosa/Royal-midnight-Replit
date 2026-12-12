@@ -9,7 +9,7 @@ import { db, objectOwnersTable, driversTable, complianceDocumentsTable } from "@
 import { ObjectStorageService, ObjectNotFoundError } from "../lib/objectStorage";
 import { hasPgErrorCode, UNDEFINED_TABLE } from "../lib/pgError.js";
 import { requireAuth, requireAdmin, type AuthUser } from "../middleware/auth.js";
-import { signObjectPath, verifyObjectSignature } from "../lib/signedUrl.js";
+import { signObjectPath, signRegistrationClaim, verifyObjectSignature } from "../lib/signedUrl.js";
 import { registrationUploadLimiter } from "../lib/rateLimit.js";
 
 const router: IRouter = Router();
@@ -79,6 +79,20 @@ export function canonicalObjectPath(raw: string | null | undefined): string | nu
   const key = raw.replace(/^\/?objects\//, "").replace(/^\/+/, "");
   if (!key || key.includes("..")) return null;
   return `/objects/${key}`;
+}
+
+/** Does the object registry say this user owns this path? Used before a
+ *  client-supplied path is saved onto a record the server will later sign
+ *  (CN-006): without it, a driver could point their profile at someone else's
+ *  document and have the server mint a download URL for it. */
+export async function userOwnsRegisteredObject(userId: number, raw: string | null | undefined): Promise<boolean> {
+  const objectPath = canonicalObjectPath(raw);
+  if (!objectPath) return false;
+  const [row] = await db
+    .select({ ownerUserId: objectOwnersTable.ownerUserId })
+    .from(objectOwnersTable)
+    .where(eq(objectOwnersTable.objectPath, objectPath));
+  return row?.ownerUserId === userId;
 }
 
 /** Is this object referenced by the caller's own driver record or one of their
@@ -304,13 +318,13 @@ router.post("/storage/registration/uploads/request-url", registrationUploadLimit
     const uploadURL = await objectStorageService.getObjectEntityUploadURL();
     const objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
 
-    res.json(
-      RequestUploadUrlResponse.parse({
-        uploadURL,
-        objectPath,
-        metadata: { name, size, contentType },
-      }),
-    );
+    const body = RequestUploadUrlResponse.parse({
+      uploadURL,
+      objectPath,
+      metadata: { name, size, contentType },
+    });
+    const canonical = canonicalObjectPath(body.objectPath);
+    res.json({ ...body, claim: canonical ? signRegistrationClaim(canonical) : undefined });
   } catch (error) {
     req.log.error({ err: error }, "Error generating registration upload URL");
     res.status(500).json({ error: "Failed to generate upload URL" });
