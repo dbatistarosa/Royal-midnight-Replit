@@ -24,7 +24,7 @@ import {
 import { sendBookingConfirmationSms } from "../lib/sms.js";
 import { sendNewRideOfferPush } from "../lib/push.js";
 import { requireAdmin, requireAuth, optionalAuth } from "../middleware/auth.js";
-import { encryptField, safeDecryptField } from "../lib/encrypt.js";
+import { encryptField, safeDecryptField, isFieldEncryptionConfigError } from "../lib/encrypt.js";
 import { sendStripeError } from "../lib/stripeError.js";
 import {
   isMissingCustomerError,
@@ -656,15 +656,28 @@ router.post(
       // whole by the admin panel, and this value is what authenticates Stripe's
       // callbacks. GET /admin/settings redacts it; this stops it being readable
       // from a database dump too.
+      // Without FIELD_ENCRYPTION_KEY in production the secret is not persisted
+      // (CN-002: never store it in plaintext); the admin gets it once in this
+      // response and must set STRIPE_WEBHOOK_SECRET instead.
+      let persisted = false;
       if (webhook.secret) {
-        const stored = encryptField(webhook.secret);
-        await db
-          .insert(settingsTable)
-          .values({ key: "stripe_webhook_secret", value: stored })
-          .onConflictDoUpdate({
-            target: settingsTable.key,
-            set: { value: stored },
-          });
+        let stored: string | null = null;
+        try {
+          stored = encryptField(webhook.secret);
+        } catch (err) {
+          if (!isFieldEncryptionConfigError(err)) throw err;
+          req.log.warn("stripe_webhook_secret_not_persisted_missing_encryption_key");
+        }
+        if (stored) {
+          await db
+            .insert(settingsTable)
+            .values({ key: "stripe_webhook_secret", value: stored })
+            .onConflictDoUpdate({
+              target: settingsTable.key,
+              set: { value: stored },
+            });
+          persisted = true;
+        }
       }
 
       res.json({
@@ -672,8 +685,9 @@ router.post(
         webhookId: webhook.id,
         url: webhook.url,
         signingSecret: webhook.secret,
-        message:
-          "Webhook registered successfully. The signing secret has been saved and is active. Optionally set it as STRIPE_WEBHOOK_SECRET in your environment for extra security.",
+        message: persisted
+          ? "Webhook registered successfully. The signing secret has been saved and is active. Optionally set it as STRIPE_WEBHOOK_SECRET in your environment for extra security."
+          : "Webhook registered, but the signing secret could not be saved because FIELD_ENCRYPTION_KEY is not set. Set STRIPE_WEBHOOK_SECRET to the secret shown here now; it will not be shown again.",
       });
     } catch (err: any) {
       sendStripeError(req, res, err);

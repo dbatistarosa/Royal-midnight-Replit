@@ -7,6 +7,7 @@ import {
   lastN,
   getFieldEncryptionStatus,
   isFieldEncryptionConfigError,
+  FieldEncryptionConfigError,
 } from "./encrypt";
 
 const KEY_ENV = "FIELD_ENCRYPTION_KEY";
@@ -53,8 +54,18 @@ describe("no key configured", () => {
     delete process.env[KEY_ENV];
   });
 
-  it("stores plaintext rather than failing, for backwards compatibility", () => {
+  it("stores plaintext rather than failing outside production", () => {
     expect(encryptField("021000021")).toBe("021000021");
+  });
+
+  it("refuses to store plaintext in production (CN-002)", () => {
+    const prev = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      expect(() => encryptField("021000021")).toThrow(FieldEncryptionConfigError);
+    } finally {
+      process.env.NODE_ENV = prev;
+    }
   });
 
   it("passes plaintext through the decrypt helpers", () => {

@@ -8,7 +8,7 @@ Branch: `claude/gifted-sagan-gmotol`. One commit per finding.
 | ID | Sev | Status | Notes |
 |---|---|---|---|
 | CN-001 | high | done | Managed-traveler links need traveler approval; pricing uses payer; corporate bookings same-company only. Existing links grandfathered as accepted (migration 20261212230000). |
-| CN-002 | med | todo | Field encryption fail-closed in production |
+| CN-002 | med | done | encryptField throws in production without FIELD_ENCRYPTION_KEY (routes answer 503); Stripe webhook secret not persisted unencrypted. Existing plaintext rows still need re-encryption if key was ever missing. |
 | CN-003 | med | todo | Aviationstack over HTTPS |
 | CN-004 | med | todo | Hash reset/setup tokens, atomic consume |
 | CN-005 | med | todo | Reviews: server-side driverId, rating 1-5, one per booking |

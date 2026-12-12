@@ -54,7 +54,7 @@ function getKey(): Buffer | null {
       // eslint-disable-next-line no-console
       console.warn(
         `[security] ${KEY_ENV} is not set. Sensitive driver fields (SSN, routing, account) ` +
-        `will be stored as plaintext. Set a 64-hex-char key to enable encryption.`
+        `will be stored as plaintext outside production and rejected in production. Set a 64-hex-char key.`
       );
     }
     return null;
@@ -78,11 +78,23 @@ export function getFieldEncryptionStatus(): { state: "enabled" | "disabled" | "m
 /**
  * Encrypt a plaintext string with AES-256-GCM.
  * Returns a portable "enc:<iv>:<authTag>:<ciphertext>" string.
- * If FIELD_ENCRYPTION_KEY is not set, returns the plaintext unchanged (with a startup warning).
+ * If FIELD_ENCRYPTION_KEY is not set: throws FieldEncryptionConfigError in production,
+ * otherwise returns the plaintext unchanged (with a one-time warning).
  */
 export function encryptField(plaintext: string): string {
   const key = getKey();
-  if (!key) return plaintext;
+  if (!key) {
+    // CN-002: in production a missing key must never silently store SSNs and
+    // bank numbers as plaintext. Fail with the typed error so the route answers
+    // 503 and the operator sees which variable to set. Outside production the
+    // plaintext fallback stays for local development and tests.
+    if (process.env.NODE_ENV === "production") {
+      throw new FieldEncryptionConfigError(
+        `${KEY_ENV} is not set. Refusing to store sensitive driver fields without encryption.`,
+      );
+    }
+    return plaintext;
+  }
 
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
