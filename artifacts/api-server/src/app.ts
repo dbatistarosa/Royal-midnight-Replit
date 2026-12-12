@@ -95,13 +95,16 @@ const ALLOWED_ORIGINS = new Set(
     .filter(Boolean),
 );
 
-// Vercel Preview Deployments get a dynamic, per-deploy URL
-// (royal-midnight-git-<branch>-<team>.vercel.app) that can't be listed in
-// ALLOWED_ORIGINS ahead of time — scoped narrowly to this project's own
-// preview URL pattern, not all of *.vercel.app, so other Vercel projects
-// aren't accidentally allowed.
-const PREVIEW_ORIGIN_PATTERN =
-  /^https:\/\/royal-midnight-[a-z0-9-]+\.vercel\.app$/;
+// Vercel Preview Deployments get a dynamic, per-deploy URL that can't be
+// listed in ALLOWED_ORIGINS ahead of time. Vercel tells the function its own
+// hostnames, so only *this* deployment's URLs are allowed. The previous
+// pattern (royal-midnight-*.vercel.app) also matched projects anyone else
+// could create with that prefix, with credentials allowed (CN-010).
+const PREVIEW_ORIGINS = new Set(
+  [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]
+    .filter((h): h is string => !!h)
+    .map((h) => `https://${h.replace(/^https?:\/\//, "")}`),
+);
 
 app.use(
   cors({
@@ -110,7 +113,7 @@ app.use(
       const isAllowedPreview =
         process.env.VERCEL_ENV === "preview" &&
         !!requestOrigin &&
-        PREVIEW_ORIGIN_PATTERN.test(requestOrigin);
+        PREVIEW_ORIGINS.has(requestOrigin);
       if (
         !requestOrigin ||
         ALLOWED_ORIGINS.has(requestOrigin) ||
