@@ -73,11 +73,15 @@ overrides:
   # in lib/object-storage-web; ip-address under express-rate-limit, which parses
   # a partly client-influenced X-Forwarded-For because app.ts trusts one proxy
   # hop; qs and body-parser under express.
-  dompurify: '>=3.4.13'
+  dompurify: '>=3.5.0'
   nanoid: '>=5.1.16'
-  qs: '>=6.16.0 <7'
-  ip-address: '>=10.3.1'
-  body-parser: '>=2.3.0'
+  qs: '>=6.16.1 <7'
+  ip-address: '>=10.7.4'
+  body-parser: '>=2.4.0'
+  # GHSA-jqcg-44mw-7w3h: IPv4-mapped IPv6 trust-subnet spoofing, under express.
+  # app.ts trusts a hop count, not a subnet, so it was not exploitable here,
+  # but the patch is same-major.
+  proxy-addr: '>=2.0.8 <3'
   fast-xml-parser: '>=5.7.0'
   # uuid: GHSA-w5hq-g745-h8pq (missing buffer bounds check), arrives via
   # svix under resend in api-server's production dependencies.

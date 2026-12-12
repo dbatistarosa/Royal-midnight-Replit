@@ -14,7 +14,7 @@ Branch: `claude/gifted-sagan-gmotol`. One commit per finding.
 | CN-005 | med | done | driverId from booking, rating int 1-5, one review per booking (409). Migration 20261212232000 DELETES duplicate reviews (keeps earliest), clamps ratings, adds unique index + CHECK, recomputes driver averages. |
 | CN-006 | med | done | Contact photo + compliance docs require an object_owners row owned by caller; driver-register only claims paths with an HMAC claim issued by the registration upload route (24h). |
 | CN-007 | med | done | Migration 20261212233000 sets file_size_limit + allowed_mime_types on both buckets (enforced by Supabase on PUT). |
-| CN-008 | med | todo | Prod-reachable dependency bumps |
+| CN-008 | med | partial | nodemailer 10.6.6, overrides body-parser>=2.4.0, qs>=6.16.1, ip-address>=10.7.4, dompurify>=3.5.0, proxy-addr>=2.0.8. DEFERRED: zod 4 (major; breaks type inference across the API — needs its own migration; exposure bounded by 100 kB body limit). Expo toolchain advisories deferred to next APK rebuild. |
 | CN-009..022 | low | todo | See audit report |
 | CN-023..026 | info | todo | |
 
