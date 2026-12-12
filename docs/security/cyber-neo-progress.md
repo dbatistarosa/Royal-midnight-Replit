@@ -18,7 +18,8 @@ Branch: `claude/gifted-sagan-gmotol`. One commit per finding.
 | CN-009 | low | done | CRON_WORKER_SECRET only accepted on worker jobs; workflows prefer secrets.CRON_WORKER_SECRET (fallback CRON_SECRET). OWNER: create CRON_WORKER_SECRET in GitHub + Vercel, then rotate CRON_SECRET. |
 | CN-010 | low | done | Preview CORS allows only VERCEL_URL / VERCEL_BRANCH_URL of the running deployment. |
 | CN-011 | low | done | optionalAuth/requireAuth now run before paymentLimiter so it keys per user. |
-| CN-012..022 | low | todo | See audit report |
+| CN-016 | low | done | save-payment-method requires intent.customer == caller customer or metadata.paymentAccountUserId == caller. |
+| CN-012..022 | low | todo | See audit report (016 done) |
 | CN-023..026 | info | todo | |
 
 ## Requires owner action (not fixable in code)

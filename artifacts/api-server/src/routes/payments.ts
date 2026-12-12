@@ -1502,6 +1502,17 @@ router.post(
         return;
       }
 
+      // CN-016: only the card from the caller's own payment can become their
+      // default — it is later charged off-session for tips and extensions.
+      const intentCustomer = typeof intent.customer === "string" ? intent.customer : intent.customer?.id;
+      const ownsIntent =
+        intentCustomer === user.stripeCustomerId ||
+        intent.metadata?.paymentAccountUserId === String(caller.userId);
+      if (!ownsIntent) {
+        res.status(403).json({ error: "This payment does not belong to your account" });
+        return;
+      }
+
       const pm = intent.payment_method as Stripe.PaymentMethod | null;
       if (!pm?.id) {
         res.json({ saved: false, reason: "No payment method on intent" });
