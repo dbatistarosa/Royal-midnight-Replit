@@ -38,3 +38,25 @@ Branch: `claude/gifted-sagan-gmotol`. One commit per finding.
 - Confirm `FIELD_ENCRYPTION_KEY`, `SESSION_SECRET` set; `DB_TLS_INSECURE`, `ALLOW_INSECURE_CRON` NOT set in Vercel/Railway.
 - Create `CRON_WORKER_SECRET` (GitHub repo secret + Vercel env), then rotate `CRON_SECRET` so GitHub no longer holds it (CN-009).
 - CN-020: count legacy password hashes with `SELECT count(*) FROM users WHERE password_hash ~ '^[0-9a-f]{64}$';`. To force a reset for them: `UPDATE users SET password_hash = NULL WHERE password_hash ~ '^[0-9a-f]{64}$';` (they then use "Forgot password").
+
+## Re-audit (2026-12-12, second Cyber Neo run)
+
+Fix verification: all CN items VERIFIED except CN-012 and CN-015 (incomplete, now fixed) and CN-019 (its fix enabled a lockout, now fixed). New findings and their status:
+
+| ID | Sev | Status | Notes |
+|---|---|---|---|
+| N-1 | med | done | OTP login matches only phones with `phone_verified_at` (migration 20261213000000); a phone change clears it. Fixes the lockout CN-019 introduced. |
+| N-2 | low | done | Email-match fallbacks in bookings.ts and driver documents only apply to unlinked driver rows. |
+| N-3 | low | done | Saved card goes only to the paying account (admin payments → passenger; signed-out payer only when nobody else booked); webhook default card requires matching metadata. |
+| N-4 | low | done | Pre-existing traveler links stay accepted only within the same corporate account; others back to pending. Max 10 pending requests per assistant; notice shows requester email. |
+| R-1 | low | done | CN-012 global `ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC` (+ supabase_admin where permitted). |
+| R-2 | info | done | Override upper bounds for dompurify, ip-address, body-parser. |
+| R-3 | low | done | forgot-password returns identical text either way. |
+| R-4 | low | done | Per-phone OTP send/verify budget; resend keeps the attempt count. |
+| R-5 | info | done | Stripe webhook returns a fixed error. |
+| R-6 | info | done | Public-objects route rejects traversal. |
+| R-7 | low | owner | GitHub still holds CRON_SECRET until CRON_WORKER_SECRET is created (CN-009). docs/OPERATIONS.md updated. |
+
+Remaining accepted/deferred: zod 3 advisory (CN-008), register enumeration (CN-017), style-src 'unsafe-inline' (CN-014), legacy SHA-256 passwords (CN-020), Expo build-toolchain advisories (not in the APK), declined-request cooldown for traveler links.
+
+Score: 45/100 (medium) → 7/100 (low): 1 medium deferred (zod) ×3 + 4 low accepted/owner ×1.
