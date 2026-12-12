@@ -1,4 +1,5 @@
 import express, { type Express } from "express";
+import { CONTENT_SECURITY_POLICY } from "./lib/securityHeaders.js";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
@@ -171,18 +172,7 @@ if (process.env.NODE_ENV === "production") {
   );
   if (existsSync(frontendDist)) {
     app.use((_req, res, next) => {
-      res.setHeader(
-        "Content-Security-Policy",
-        "default-src 'self'; script-src 'self' https://js.stripe.com https://m.stripe.network; " +
-          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-          "font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; " +
-          "worker-src 'self' blob:; child-src 'self' blob:; " +
-          "connect-src 'self' https://api.mapbox.com https://events.mapbox.com https://api.stripe.com " +
-          "https://maps.stripe.com https://merchant-ui-api.stripe.com https://m.stripe.network " +
-          "https://r.stripe.com https://q.stripe.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io; " +
-          "frame-src https://js.stripe.com https://hooks.stripe.com https://m.stripe.network; " +
-          "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
-      );
+      res.setHeader("Content-Security-Policy", CONTENT_SECURITY_POLICY);
       res.setHeader("X-Frame-Options", "DENY");
       res.setHeader(
         "Permissions-Policy",

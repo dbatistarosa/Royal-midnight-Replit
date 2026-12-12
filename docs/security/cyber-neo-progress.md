@@ -21,7 +21,8 @@ Branch: `claude/gifted-sagan-gmotol`. One commit per finding.
 | CN-016 | low | done | save-payment-method requires intent.customer == caller customer or metadata.paymentAccountUserId == caller. |
 | CN-012 | low | done | Migration 20261212234000 revokes default + existing privileges on SEQUENCES and FUNCTIONS from anon/authenticated/PUBLIC. |
 | CN-013 | low | done | post-merge.sh no longer calls a nonexistent `db push`; runs db:check. supabase/migrations is the single source of truth (Drizzle SQL files are historical). |
-| CN-014..022 | low | todo | See audit report (016 done) |
+| CN-014 | low | partial | Single CSP constant (lib/securityHeaders.ts) + drift test vs vercel.json; img-src restricted to used hosts; Railway now includes Supabase connect-src. ACCEPTED: style-src unsafe-inline (Mapbox/framer-motion). OWNER: optional report-to with Sentry CSP endpoint. |
+| CN-015, CN-017..022 | low | todo | See audit report |
 | CN-023..026 | info | todo | |
 
 ## Requires owner action (not fixable in code)
