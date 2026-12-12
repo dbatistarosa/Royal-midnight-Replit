@@ -60,7 +60,35 @@ router.post("/reviews", requireAuth, async (req, res): Promise<void> => {
     return;
   }
 
-  const [review] = await db.insert(reviewsTable).values({ ...parsed.data, userId: req.currentUser!.userId }).returning();
+  // CN-005: the driver comes from the booking, never the body; the rating is a
+  // 1-5 integer; and a booking gets one review (the unique index on
+  // reviews.booking_id backs this up against concurrent submissions).
+  if (!booking.driverId) {
+    res.status(400).json({ error: "This ride has no chauffeur to review" });
+    return;
+  }
+  const rating = parsed.data.rating;
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    res.status(400).json({ error: "rating must be a whole number from 1 to 5" });
+    return;
+  }
+  const comment = typeof parsed.data.comment === "string" ? parsed.data.comment.slice(0, 2000) : null;
+
+  const [existing] = await db.select({ id: reviewsTable.id }).from(reviewsTable).where(eq(reviewsTable.bookingId, booking.id));
+  if (existing) {
+    res.status(409).json({ error: "This ride has already been reviewed" });
+    return;
+  }
+
+  const [review] = await db
+    .insert(reviewsTable)
+    .values({ bookingId: booking.id, driverId: booking.driverId, userId: req.currentUser!.userId, rating, comment })
+    .onConflictDoNothing()
+    .returning();
+  if (!review) {
+    res.status(409).json({ error: "This ride has already been reviewed" });
+    return;
+  }
 
   // Recalculate avg rating for the driver and update the drivers table
   if (booking.driverId) {

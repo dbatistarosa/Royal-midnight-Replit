@@ -11,7 +11,7 @@ Branch: `claude/gifted-sagan-gmotol`. One commit per finding.
 | CN-002 | med | done | encryptField throws in production without FIELD_ENCRYPTION_KEY (routes answer 503); Stripe webhook secret not persisted unencrypted. Existing plaintext rows still need re-encryption if key was ever missing. |
 | CN-003 | med | done | HTTPS only. Requires a paid Aviationstack plan; on free tier lookups return null. Rotate AVIATIONSTACK_API_KEY (it was sent in cleartext). |
 | CN-004 | med | done | Tokens stored as sha256; single UPDATE...RETURNING consume; other outstanding tokens invalidated. Migration 20261212231000 hashes outstanding rows: run it together with the deploy (between the two, emailed links fail). |
-| CN-005 | med | todo | Reviews: server-side driverId, rating 1-5, one per booking |
+| CN-005 | med | done | driverId from booking, rating int 1-5, one review per booking (409). Migration 20261212232000 DELETES duplicate reviews (keeps earliest), clamps ratings, adds unique index + CHECK, recomputes driver averages. |
 | CN-006 | med | todo | Object path ownership on driver-supplied paths |
 | CN-007 | med | todo | Bucket size/MIME limits |
 | CN-008 | med | todo | Prod-reachable dependency bumps |
