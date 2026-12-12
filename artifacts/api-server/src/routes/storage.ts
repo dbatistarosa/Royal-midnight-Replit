@@ -185,6 +185,8 @@ const MAX_PUBLIC_UPLOAD_BYTES = 8 * 1024 * 1024;
 const DOCUMENT_UPLOAD_TYPES = new Set([
   "image/png", "image/jpeg", "image/gif", "image/webp", "image/avif", "application/pdf",
 ]);
+// Also enforced by Supabase Storage on the buckets themselves (migration
+// 20261212233000_storage_bucket_limits.sql, CN-007) — keep the two in step.
 const MAX_DOCUMENT_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 function setSafePublicHeaders(res: Response, sourceHeaders: Headers): void {
