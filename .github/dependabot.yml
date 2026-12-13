@@ -1,9 +1,23 @@
-# CN-024: keeps the SHA-pinned actions in .github/workflows current. Dependabot
-# reads the version comment after each pinned SHA and opens a PR per update.
+# CN-024 (2nd audit) / third audit info #16: keeps the SHA-pinned actions and
+# npm dependencies current. Dependabot reads the version comment after each
+# pinned SHA. The cooldowns give the community time to catch a compromised
+# release before a PR proposes it (matches pnpm's minimumReleaseAge spirit).
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]

@@ -1,3 +1,4 @@
+import { scrubErrorText } from "./scrubError.js";
 import * as Sentry from "@sentry/node";
 
 function isSentryConfigured(): boolean {
@@ -34,6 +35,14 @@ export function initSentry() {
     dsn: process.env.SENTRY_DSN,
     environment: process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? "development",
     tracesSampleRate: 0.1,
+    // CN-005: never ship query parameters (PII, hashes) to a third party.
+    beforeSend(event) {
+      for (const ex of event.exception?.values ?? []) {
+        if (ex.value) ex.value = scrubErrorText(ex.value);
+      }
+      if (event.message) event.message = scrubErrorText(event.message);
+      return event;
+    },
   });
 }
 

@@ -28,6 +28,7 @@ jobs:
       (github.event.deployment_status.state == 'success' &&
        github.event.deployment.environment == 'Production')
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Hit the real production domain and check the database answered
         run: |
@@ -40,7 +41,7 @@ jobs:
           # 500 = something in the deployed function is broken (bad import,
           # unreachable DB, TLS misconfigured) — the exact failure mode that
           # has taken this app down before, and the build never catches.
-          http_status=$(curl -sS --fail-with-body \
+          http_status=$(curl -sS --fail-with-body --max-time 30 \
             -o /tmp/smoke-response.txt -w '%{http_code}' \
             -X POST "https://www.royalmidnight.com/api/auth/login" \
             -H "Content-Type: application/json" \

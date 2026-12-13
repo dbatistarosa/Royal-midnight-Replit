@@ -8,6 +8,7 @@ import path from "path";
 import { existsSync } from "fs";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { scrubErrorText, scrubbedErrSerializer, scrubLoggedPath } from "./lib/scrubError";
 import { globalLimiter } from "./lib/rateLimit";
 
 /**
@@ -73,11 +74,12 @@ app.use(
   pinoHttp({
     logger,
     serializers: {
+      err: scrubbedErrSerializer,
       req(req) {
         return {
           id: req.id,
           method: req.method,
-          url: req.url?.split("?")[0],
+          url: scrubLoggedPath(req.url?.split("?")[0] ?? ""),
         };
       },
       res(res) {
@@ -213,15 +215,16 @@ app.use(
     res: import("express").Response,
     _next: import("express").NextFunction,
   ) => {
-    const message = err instanceof Error ? err.message : String(err);
+    // Scrubbed: a DrizzleQueryError's message carries the bound parameters.
+    const message = scrubErrorText(err instanceof Error ? err.message : String(err));
     const cause = (err as any)?.cause;
     const causeMsg =
       cause instanceof Error
-        ? cause.message
+        ? scrubErrorText(cause.message)
         : cause
-          ? String(cause)
+          ? scrubErrorText(String(cause))
           : undefined;
-    const stack = err instanceof Error ? err.stack : undefined;
+    const stack = err instanceof Error && err.stack ? scrubErrorText(err.stack) : undefined;
     logger.error(
       { err: { message, causeMsg, stack } },
       "Unhandled route error",

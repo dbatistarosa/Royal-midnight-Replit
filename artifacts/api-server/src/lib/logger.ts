@@ -1,4 +1,5 @@
 import pino from "pino";
+import { scrubbedErrSerializer } from "./scrubError.js";
 
 const isProduction = process.env.NODE_ENV === "production";
 
@@ -8,7 +9,12 @@ export const logger = pino({
     "req.headers.authorization",
     "req.headers.cookie",
     "res.headers['set-cookie']",
+    "*.password",
+    "*.token",
+    "*.otp",
+    "err.params",
   ],
+  serializers: { err: scrubbedErrSerializer },
   ...(isProduction
     ? {}
     : {

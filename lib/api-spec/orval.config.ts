@@ -33,6 +33,11 @@ export default defineConfig({
         fetch: {
           includeHttpResponseReturnType: false,
         },
+        // Explicit: newer orval cannot always detect it through the workspace
+        // and otherwise falls back to v4-style option types.
+        query: {
+          version: 5,
+        },
         mutator: {
           path: path.resolve(apiClientReactSrc, "custom-fetch.ts"),
           name: "customFetch",
@@ -57,6 +62,10 @@ export default defineConfig({
       prettier: true,
       override: {
         zod: {
+          // Pinned, not 'auto': zod 3.25 also ships a zod/v4 entry, and newer
+          // orval read that as "generate zod 4" (zod.url(), zod.int()), which
+          // the zod 3 root import used here does not have.
+          version: 3,
           coerce: {
             query: ['boolean', 'number', 'string'],
             param: ['boolean', 'number', 'string'],

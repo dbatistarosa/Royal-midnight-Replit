@@ -17,27 +17,36 @@ on:
 # Least privilege: this job only calls an external URL, it never touches the repo.
 permissions: {}
 
+# Delayed schedules must not overlap; the endpoint is idempotent but a pile-up
+# wastes runner minutes.
+concurrency:
+  group: trip-reminders
+  cancel-in-progress: false
+
 jobs:
   trigger:
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     steps:
       - name: Call trip-reminders endpoint
         env:
           # Passed through the environment rather than interpolated into the
-          # script body, so the value never appears in the runner's process list
-          # or in the generated script on disk.
-          # CN-009: the scoped worker secret; falls back to CRON_SECRET until it is created.
-          CRON_SECRET: ${{ secrets.CRON_WORKER_SECRET || secrets.CRON_SECRET }}
+          # script body, so it is not written into the generated script; the
+          # header is then fed to curl on stdin so it is not a process argument.
+          # Only the scoped worker secret (CN-009 / third audit CN-006). The
+          # master CRON_SECRET also unlocks weekly-payouts, which emails bank
+          # details, so it must never be stored in GitHub.
+          CRON_SECRET: ${{ secrets.CRON_WORKER_SECRET }}
         run: |
           if [ -z "$CRON_SECRET" ]; then
-            echo "::error title=CRON_SECRET not configured::Skipping trip reminders."
+            echo "::error title=CRON_WORKER_SECRET not configured::Skipping trip reminders."
             echo ""
-            echo "The repository secret CRON_SECRET is empty or missing, so this job"
+            echo "The repository secret CRON_WORKER_SECRET is empty or missing, so this job"
             echo "cannot authenticate against /api/cron/trip-reminders."
             echo ""
-            echo "To fix: copy the CRON_SECRET value from Vercel"
-            echo "  (Project -> Settings -> Environment Variables -> CRON_SECRET)"
-            echo "into GitHub"
+            echo "To fix: copy the CRON_WORKER_SECRET value from Vercel"
+            echo "  (Project -> Settings -> Environment Variables -> CRON_WORKER_SECRET)"
+            echo "into GitHub. Never store the master CRON_SECRET in GitHub"
             echo "  (Repo -> Settings -> Secrets and variables -> Actions -> New repository secret)."
             echo ""
             exit 1
@@ -45,10 +54,10 @@ jobs:
 
           # --fail-with-body so a non-2xx still prints what the server said,
           # instead of curl exiting silently and leaving nothing to debug.
-          http_status=$(curl -sS --fail-with-body \
+          http_status=$(printf 'Authorization: Bearer %s\n' "$CRON_SECRET" | curl -sS --fail-with-body --max-time 45 \
             -o /tmp/cron-response.txt -w '%{http_code}' \
             -X POST "https://www.royalmidnight.com/api/cron/trip-reminders" \
-            -H "Authorization: Bearer $CRON_SECRET" \
+            -H @- \
             -H "Content-Length: 0") || true
 
           echo "HTTP $http_status"
@@ -60,11 +69,11 @@ jobs:
               ;;
             401)
               echo "::error title=Cron auth rejected::The API rejected this secret (401)."
-              echo "The CRON_SECRET in GitHub does not match the one set in Vercel."
+              echo "The CRON_WORKER_SECRET in GitHub does not match the one set in Vercel."
               exit 1
               ;;
             503)
-              echo "::error title=Cron secret missing on the server::The API has no CRON_SECRET configured (503)."
+              echo "::error title=Cron secret missing on the server::The API has no cron secret configured (503)."
               exit 1
               ;;
             *)

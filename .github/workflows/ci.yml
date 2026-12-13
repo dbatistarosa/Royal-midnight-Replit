@@ -14,16 +14,21 @@ permissions:
 jobs:
   typecheck-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       # Pinned to commit SHAs, not tags. A tag is a mutable ref: whoever
       # controls the action's repository can repoint v4 at different code,
       # which would then run with this repository checked out. The trailing
       # comment is what Dependabot reads to keep the pins current.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
-          version: 11
+          # Do not leave GITHUB_TOKEN in .git/config while dependency install
+          # scripts run; nothing later in this job pushes.
+          persist-credentials: false
+
+      # No `version:`: the action reads package.json#packageManager, so CI,
+      # Vercel and Railway install with the same pnpm (third audit CN-026).
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:

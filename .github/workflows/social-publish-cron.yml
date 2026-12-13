@@ -14,24 +14,33 @@ on:
 # Least privilege: this job only calls an external URL, it never touches the repo.
 permissions: {}
 
+# Delayed schedules must not overlap; the endpoint is idempotent but a pile-up
+# wastes runner minutes.
+concurrency:
+  group: social-publish
+  cancel-in-progress: false
+
 jobs:
   trigger:
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     steps:
       - name: Call social-publish endpoint
         env:
-          # CN-009: the scoped worker secret; falls back to CRON_SECRET until it is created.
-          CRON_SECRET: ${{ secrets.CRON_WORKER_SECRET || secrets.CRON_SECRET }}
+          # Only the scoped worker secret (CN-009 / third audit CN-006). The
+          # master CRON_SECRET also unlocks weekly-payouts, which emails bank
+          # details, so it must never be stored in GitHub.
+          CRON_SECRET: ${{ secrets.CRON_WORKER_SECRET }}
         run: |
           if [ -z "$CRON_SECRET" ]; then
-            echo "::error title=CRON_SECRET not configured::Skipping social publish."
+            echo "::error title=CRON_WORKER_SECRET not configured::Skipping social publish."
             exit 1
           fi
 
-          http_status=$(curl -sS --fail-with-body \
+          http_status=$(printf 'Authorization: Bearer %s\n' "$CRON_SECRET" | curl -sS --fail-with-body --max-time 45 \
             -o /tmp/cron-response.txt -w '%{http_code}' \
             -X POST "https://www.royalmidnight.com/api/cron/social-publish" \
-            -H "Authorization: Bearer $CRON_SECRET" \
+            -H @- \
             -H "Content-Length: 0") || true
 
           echo "HTTP $http_status"
@@ -42,11 +51,11 @@ jobs:
               echo "Social publish dispatched."
               ;;
             401)
-              echo "::error title=Cron auth rejected::The API rejected this secret (401). The CRON_SECRET in GitHub does not match the one set in Vercel."
+              echo "::error title=Cron auth rejected::The API rejected this secret (401). The CRON_WORKER_SECRET in GitHub does not match the one set in Vercel."
               exit 1
               ;;
             503)
-              echo "::error title=Cron secret missing on the server::The API has no CRON_SECRET configured (503)."
+              echo "::error title=Cron secret missing on the server::The API has no cron secret configured (503)."
               exit 1
               ;;
             *)

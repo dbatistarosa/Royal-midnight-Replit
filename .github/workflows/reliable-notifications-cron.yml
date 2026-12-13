@@ -3,8 +3,8 @@ on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
-permissions:
-  contents: read
+# Calls an external URL only; it never checks out the repository.
+permissions: {}
 concurrency:
   group: reliable-notifications
   cancel-in-progress: false
@@ -15,15 +15,20 @@ jobs:
     steps:
       - name: Process reservation jobs and queued email
         env:
-          # CN-009: the scoped worker secret; falls back to CRON_SECRET until it is created.
-          CRON_SECRET: ${{ secrets.CRON_WORKER_SECRET || secrets.CRON_SECRET }}
+          # Only the scoped worker secret (CN-009 / third audit CN-006). The
+          # master CRON_SECRET also unlocks weekly-payouts, which emails bank
+          # details, so it must never be stored in GitHub.
+          CRON_SECRET: ${{ secrets.CRON_WORKER_SECRET }}
         run: |
           if [ -z "$CRON_SECRET" ]; then
-            echo "::error::CRON_SECRET is missing. Notifications cannot be delivered."
+            echo "::error::CRON_WORKER_SECRET is missing. Notifications cannot be delivered."
             exit 1
           fi
           for job in booking-jobs mail-outbox; do
-            curl --fail-with-body --silent --show-error --max-time 45 --retry 2 --retry-delay 2 \
-              -X POST "https://www.royalmidnight.com/api/cron/$job" \
-              -H "Authorization: Bearer $CRON_SECRET" -H 'Content-Length: 0'
+            # Header read from stdin so the secret is not a curl argument
+            # (arguments are visible to every process on the runner via ps).
+            printf 'Authorization: Bearer %s\n' "$CRON_SECRET" | \
+              curl --fail-with-body --silent --show-error --max-time 45 --retry 2 --retry-delay 2 \
+                -X POST "https://www.royalmidnight.com/api/cron/$job" \
+                -H @- -H 'Content-Length: 0'
           done
