@@ -1049,12 +1049,13 @@ router.patch(
     }
 
     // A suspension (tripReminders' three-warning rule, or an admin) is stored
-    // in this same `status` column. Letting the driver overwrite it with
-    // "available" would lift their own suspension, so only an admin may move a
-    // blocked driver. Compliance holds block too: going "available" would put
-    // them back in the broadcast pool.
+    // in this same `status` column, so ANY write by the driver would lift it:
+    // only an admin may move a suspended driver. A compliance hold lives in
+    // its own column, so going off duty is harmless; only "available" (back
+    // into the broadcast pool) is refused.
     const block = driverBlockReason(driver);
-    if (caller.role !== "admin" && block) {
+    const refused = block === "suspended" || (!!block && newStatus === "available");
+    if (caller.role !== "admin" && block && refused) {
       req.log.warn(
         { ip: req.ip, path: req.path, userId: caller.userId, role: caller.role, block },
         "authorization_failed",

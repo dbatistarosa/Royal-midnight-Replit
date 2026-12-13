@@ -60,3 +60,62 @@ Fix verification: all CN items VERIFIED except CN-012 and CN-015 (incomplete, no
 Remaining accepted/deferred: zod 3 advisory (CN-008), register enumeration (CN-017), style-src 'unsafe-inline' (CN-014), legacy SHA-256 passwords (CN-020), Expo build-toolchain advisories (not in the APK), declined-request cooldown for traveler links.
 
 Score: 45/100 (medium) → 7/100 (low): 1 medium deferred (zod) ×3 + 4 low accepted/owner ×1.
+
+## Third audit (2026-12-13, third Cyber Neo run)
+
+Scored **58/100 (High)**. The run went route by route through business logic,
+which the first two runs did not, and it also caught dependency advisories
+published since the second run. The earlier "7/100" was an estimate, not a
+full audit. The full report lives outside the repo (session scratchpad).
+
+### Fixed in code
+
+| ID | Finding | Fix |
+|---|---|---|
+| CN-001 (high) | Suspended driver could set themselves `available` | Suspended drivers cannot change status; held drivers cannot go available; trip-progress routes refuse suspended drivers |
+| CN-002 | Driver views carried trackingToken, Stripe ids, user ids | Stripped in `toDriverView` |
+| CN-003 | Unbounded waypoints (Mapbox cost) | Max 10 stops, 300 chars each, on /quote and /bookings; UI capped |
+| CN-004 | Referral welcome credits farmable | Issued once after email verification; codes bound to their owner (`promo_codes.owner_user_id`) |
+| CN-005 | Query params (PII) in logs and Sentry | Error scrubbing in pino, global handler and Sentry `beforeSend` |
+| CN-006 | Cron workflows fell back to master CRON_SECRET | Workflows use only `CRON_WORKER_SECRET` |
+| CN-008 | decode-uri-component in the APK | 0.5.1 decoder backported via `pnpm patch` (0.5.x is ESM-only) |
+| CN-009 | orval codegen RCE advisories | orval 8.22.0; zod v3 / react-query v5 pinned in orval config |
+| CN-010 | find-booking accepted a PI id as proof | Needs the PI client secret (or admin) + limiter |
+| CN-011 | Tip could be charged twice | Stripe idempotency key + guarded update |
+| CN-012 | Support tickets unthrottled | Limiter, field caps, owned bookingId only |
+| CN-013 | Sync bcrypt | Async |
+| CN-014 | Self-register as driver | Always passenger |
+| CN-015 | 30-day admin sessions | 12 h, enforced on read |
+| CN-016 | Payout details changeable with a session alone | Current password needed to replace details on file; account email notified |
+| CN-017 | vipNotes shown to passenger | Hidden for non-admins |
+| CN-018 | Sent emails kept plaintext reset links | Body cleared on delivery + migration |
+| CN-019 | Verification shared the booking limiter | Own limiter |
+| CN-020 | DB_TLS_INSECURE honoured in prod | Needs `DB_TLS_INSECURE_UNTIL` (≤7 days) |
+| CN-021 | CSRF relied on SameSite only | `__Host-` cookie, Origin check, no urlencoded parser |
+| CN-022 | Tracking token in request logs | Masked |
+| CN-023 | Limiters fail open on Redis outage | In-memory fallback behind every shared limiter |
+| CN-024..026 | Workflow hygiene, pnpm unpinned | stdin header, timeouts, concurrency, `packageManager`, `strictDepBuilds` |
+| CN-027..029 | Stale override floors, dev tooling | Raised and bounded; pnpm audit 86 → 14 |
+| CN-031 | Stripe test event dump committed | Pasted files removed and ignored |
+
+### Not fixed, and why
+
+| ID | Why | Who |
+|---|---|---|
+| CN-006 (finish) | GitHub must have `CRON_WORKER_SECRET`, and `CRON_SECRET` must be deleted there and rotated. **Until `CRON_WORKER_SECRET` exists in GitHub, the cron workflows fail once this branch is merged.** | Owner |
+| CN-007 | zod 3 → 4 is a cross-cutting migration | Separate project |
+| CN-008 (css-what) | Fix is ESM-only; the driver app renders no untrusted SVG, so it is unreachable | Accepted |
+| CN-009 (codegen) | Generated code was **not** regenerated: it carries hand edits (for example `email()` on RegisterBody) and the OpenAPI spec is out of sync with it. Running codegen today silently drops those validations. | Separate task: sync the spec first |
+| CN-015 (body token) | The web app still sends the session as a bearer header in places, so the token stays in the login response | Accepted until the web app is cookie-only |
+| CN-028 (glob 14, minimatch 11) | Major versions inside Expo CLI (dev only) | Wait for Expo |
+| CN-030 | Full history (594 commits) scanned: no keys; `.env.example` placeholders only. The owner's personal email is in old public commits | Owner: decide on `git filter-repo` |
+| CN-032 | Forcing a reset of legacy hashes locks those users out until they reset | Owner |
+| CN-033 | Generic sign-up message breaks auto-login after sign-up | Accepted (conversion) |
+
+### Deploy notes
+- Run `pnpm run db:migrate` with the deploy: 3 new migrations
+  (`20261213100000_referral_credit_binding`, `20261213101000_mail_outbox_scrub_sent`,
+  `20261213102000_private_bucket_not_public`).
+- Web users with the old `rm_session` cookie stay signed in; their next sign-in
+  moves them to `__Host-rm_session`.
+- Admins are signed out after 12 hours.
