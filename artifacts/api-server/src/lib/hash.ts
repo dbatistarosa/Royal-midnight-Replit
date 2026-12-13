@@ -12,8 +12,10 @@ const ROUNDS = 12;
 const OLD_SALT = "royal_midnight_salt";
 const LEGACY_HASH_PATTERN = /^[0-9a-f]{64}$/;
 
-export function hashPassword(password: string): string {
-  return bcrypt.hashSync(password, ROUNDS);
+/** Async (third audit CN-013): cost-12 bcrypt takes ~250 ms, and the Sync
+ *  variants blocked the event loop for every other request on the instance. */
+export function hashPassword(password: string): Promise<string> {
+  return bcrypt.hash(password, ROUNDS);
 }
 
 /** True when the stored hash still uses the deprecated SHA-256 scheme. */
@@ -21,15 +23,15 @@ export function isLegacyHash(hash: string): boolean {
   return LEGACY_HASH_PATTERN.test(hash);
 }
 
-export function verifyPassword(password: string, hash: string): boolean {
+export async function verifyPassword(password: string, hash: string): Promise<boolean> {
   if (isLegacyHash(hash)) {
     // Constant-time compare — a plain === on the hex digest leaks the matching
-    // prefix length through timing. bcrypt.compareSync is already constant-time.
+    // prefix length through timing. bcrypt.compare is already constant-time.
     const computed = crypto.createHash("sha256").update(password + OLD_SALT).digest();
     const stored = Buffer.from(hash, "hex");
     return computed.length === stored.length && crypto.timingSafeEqual(computed, stored);
   }
-  return bcrypt.compareSync(password, hash);
+  return bcrypt.compare(password, hash);
 }
 
 /**

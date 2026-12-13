@@ -3285,7 +3285,14 @@ router.post(
         rating,
         comment: typeof comment === "string" ? comment.slice(0, 2000) : null,
       })
+      // A concurrent second submit hits reviews_booking_id_unique; answer 409
+      // like the pre-check instead of a 500.
+      .onConflictDoNothing()
       .returning();
+    if (!review) {
+      res.status(409).json({ error: "You have already rated this trip" });
+      return;
+    }
 
     res.json({ success: true, reviewId: review.id });
 

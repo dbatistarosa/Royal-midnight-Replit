@@ -10,6 +10,7 @@ import router from "./routes";
 import { logger } from "./lib/logger";
 import { scrubErrorText, scrubbedErrSerializer, scrubLoggedPath } from "./lib/scrubError";
 import { globalLimiter } from "./lib/rateLimit";
+import { hasSessionCookie } from "./middleware/auth";
 
 /**
  * Error monitoring.
@@ -148,11 +149,39 @@ app.use(
 app.use("/api/webhook/stripe", express.raw({ type: "application/json" }));
 
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// No express.urlencoded(): nothing posts forms to this API, and accepting
+// form bodies is what let a plain cross-site/sibling-subdomain HTML <form>
+// reach JSON handlers with the session cookie attached (third audit CN-021).
 
 // Reads the HttpOnly session cookie the web app authenticates with (CN-014).
 // The package was already a dependency but had never been mounted.
 app.use(cookieParser());
+
+// CSRF defence in depth (third audit CN-021). SameSite=Lax stops cross-site
+// POSTs, but not same-site ones (any *.royalmidnight.com subdomain). A
+// state-changing request that authenticates with the session cookie must come
+// from an allowed origin, or from this host itself. Bearer-token callers (the
+// driver app) and server-to-server calls send no cookie and are unaffected.
+const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+app.use("/api", (req, res, next) => {
+  if (!UNSAFE_METHODS.has(req.method) || !hasSessionCookie(req)) return next();
+  if (req.originalUrl.startsWith("/api/webhook/")) return next();
+  const origin = req.get("origin");
+  if (!origin) return next(); // non-browser client; browsers always send Origin on unsafe requests
+  let sameHost = false;
+  try {
+    sameHost = new URL(origin).hostname === req.hostname;
+  } catch {
+    sameHost = false;
+  }
+  const allowed =
+    sameHost ||
+    ALLOWED_ORIGINS.has(origin) ||
+    (process.env.VERCEL_ENV === "preview" && PREVIEW_ORIGINS.has(origin));
+  if (allowed) return next();
+  logger.warn({ origin, path: req.path }, "csrf_origin_rejected");
+  res.status(403).json({ error: "Request origin not allowed" });
+});
 
 // Baseline throttle for the whole API. Rate limiting previously covered only
 // /auth/*, leaving the Mapbox-backed endpoints — which cost real money per

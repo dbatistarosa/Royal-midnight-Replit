@@ -111,8 +111,12 @@ export async function drainMailOutbox() {
           transport.close();
         }
       }
+      // The body is cleared once delivered (third audit CN-018): it holds
+      // plaintext reset, setup and verification links, which are stored hashed
+      // everywhere else precisely so a database read cannot yield a usable
+      // link. Recipient, subject and kind stay for the audit trail.
       await db.execute(
-        sql`UPDATE mail_outbox SET status='sent',sent_at=now(),lease_until=NULL,last_error=NULL,provider_id=${providerId} WHERE id=${mail.id}::uuid`,
+        sql`UPDATE mail_outbox SET status='sent',sent_at=now(),lease_until=NULL,last_error=NULL,provider_id=${providerId},html='' WHERE id=${mail.id}::uuid`,
       );
       await db
         .execute(

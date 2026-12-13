@@ -66,6 +66,8 @@ export default function BookingConfirmation() {
     if (confirmed3DS.current) return;
     const urlParams = new URLSearchParams(window.location.search);
     const pi = urlParams.get("payment_intent");
+    // Proves this browser is the payer to /payments/find-booking (CN-010).
+    const piSecret = urlParams.get("payment_intent_client_secret") ?? "";
     const redirectStatus = urlParams.get("redirect_status");
 
     if (!pi || !["succeeded", "requires_capture"].includes(redirectStatus ?? "")) return;
@@ -80,7 +82,7 @@ export default function BookingConfirmation() {
     // is itself unguessable and only the payer has it.
     void (async () => {
       try {
-        const lookup = await fetch(`${API_BASE}/payments/find-booking?paymentIntentId=${encodeURIComponent(pi)}`);
+        const lookup = await fetch(`${API_BASE}/payments/find-booking?paymentIntentId=${encodeURIComponent(pi)}&clientSecret=${encodeURIComponent(piSecret)}`);
         if (!lookup.ok) return;
         const { bookingId, trackingToken } = await lookup.json() as { bookingId?: number; trackingToken?: string | null };
         if (trackingToken) setRecoveredToken(trackingToken);

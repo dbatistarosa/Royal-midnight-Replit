@@ -66,6 +66,7 @@ export default function DriverPayout() {
   const [ssn, setSsn] = useState("");
   const [routingNumber, setRoutingNumber] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
 
   const driverId = driverRecord?.id;
 
@@ -123,6 +124,9 @@ export default function DriverPayout() {
       if (ssn) body.payoutSsn = ssn;
       if (routingNumber) body.payoutRoutingNumber = routingNumber;
       if (accountNumber) body.payoutAccountNumber = accountNumber;
+      // Replacing bank details already on file needs the account password, so
+      // a stolen session alone cannot redirect payouts.
+      if (currentPassword) body.currentPassword = currentPassword;
 
       const res = await fetch(`${API_BASE}/drivers/${driverId}/payout`, {
         method: "PATCH",
@@ -139,6 +143,7 @@ export default function DriverPayout() {
       setSsn("");
       setRoutingNumber("");
       setAccountNumber("");
+      setCurrentPassword("");
       toast({ title: "Payout details saved", description: "Your banking information has been updated." });
     } catch (err) {
       toast({
@@ -263,6 +268,22 @@ export default function DriverPayout() {
               />
               <StoredHint has={!!info?.hasSsn} last4={info?.ssnLast4 ?? null} noun="SSN" />
             </div>
+            {(info?.hasRoutingNumber || info?.hasAccountNumber || !!info?.payoutEmail) && (
+              <div>
+                <label className={labelClass}>Current Password</label>
+                <Input
+                  type="password"
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={e => setCurrentPassword(e.target.value)}
+                  className={inputClass}
+                  placeholder="Required to change bank details or payout email"
+                />
+                <p className="text-xs text-muted-foreground mt-1.5">
+                  We ask for it only when you replace details already on file, and email you when they change.
+                </p>
+              </div>
+            )}
           </div>
         </div>
 

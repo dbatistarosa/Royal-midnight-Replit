@@ -28,14 +28,39 @@ if (!process.env.DATABASE_URL) {
 // SUPABASE_CA_CERT holds the PEM from Supabase → Settings → Database → SSL
 // Configuration. Dashboard env vars mangle real newlines, so \n escapes are
 // accepted too.
+const IS_PRODUCTION = process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production";
+
+/**
+ * Third audit CN-020: in production DB_TLS_INSECURE only works together with
+ * DB_TLS_INSECURE_UNTIL, an ISO date at most 7 days ahead. An outage fix that
+ * disables certificate checks can then not be left on by accident; the
+ * permanent fix is SUPABASE_CA_CERT below.
+ */
+function insecureTlsAllowed(): boolean {
+  if (process.env.DB_TLS_INSECURE !== "1") return false;
+  if (!IS_PRODUCTION) return true;
+  const until = Date.parse(process.env.DB_TLS_INSECURE_UNTIL ?? "");
+  const maxAhead = Date.now() + 7 * 24 * 60 * 60 * 1000;
+  if (Number.isFinite(until) && until > Date.now() && until <= maxAhead) return true;
+  console.error(
+    "[db] DB_TLS_INSECURE=1 ignored in production: set DB_TLS_INSECURE_UNTIL to an ISO date within 7 days, or fix the CA with SUPABASE_CA_CERT.",
+  );
+  return false;
+}
+
 function buildSsl(): { rejectUnauthorized: boolean; ca?: string[] } | undefined {
-  if (!process.env.DATABASE_URL?.includes("supabase")) return undefined;
+  if (!process.env.DATABASE_URL?.includes("supabase")) {
+    if (IS_PRODUCTION && !/[?&]sslmode=(verify-full|verify-ca|require)\b/.test(process.env.DATABASE_URL ?? "")) {
+      console.error("[db] Non-Supabase DATABASE_URL in production without sslmode=verify-full; the connection may not be encrypted.");
+    }
+    return undefined;
+  }
 
   // DB_TLS_INSECURE=1 is the escape hatch. If Supabase ever rotates its root and
   // connections start failing with SELF_SIGNED_CERT_IN_CHAIN, setting this in
   // Vercel restores service in one redeploy without a code change. It is not the
   // default, because the default silently unverified is how this started.
-  if (process.env.DB_TLS_INSECURE === "1") {
+  if (insecureTlsAllowed()) {
     console.warn("[db] DB_TLS_INSECURE=1 — TLS certificate verification is DISABLED (CN-010).");
     return { rejectUnauthorized: false };
   }

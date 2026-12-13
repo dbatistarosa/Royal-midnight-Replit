@@ -31,6 +31,12 @@ import { db, sessionsTable, usersTable } from "@workspace/db";
 
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
+/** Admin sessions are short-lived (third audit CN-015): a stolen admin token
+ *  is the most valuable one, and an admin re-signing in twice a day is cheap.
+ *  Enforced on read as well, so a session issued before a promotion to admin
+ *  cannot carry admin rights for the full 30 days. */
+export const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+
 export function hashSessionToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
@@ -52,6 +58,7 @@ export async function resolveSession(token: string): Promise<ResolvedSession | n
     .select({
       userId: sessionsTable.userId,
       expiresAt: sessionsTable.expiresAt,
+      createdAt: sessionsTable.createdAt,
       currentRole: usersTable.role,
     })
     .from(sessionsTable)
@@ -60,6 +67,7 @@ export async function resolveSession(token: string): Promise<ResolvedSession | n
 
   if (!row) return null;
   if (row.expiresAt && row.expiresAt < new Date()) return null;
+  if (row.currentRole === "admin" && row.createdAt.getTime() + ADMIN_SESSION_TTL_MS < Date.now()) return null;
   return { userId: row.userId, role: row.currentRole, expiresAt: row.expiresAt };
 }
 
@@ -79,7 +87,7 @@ export async function createSession(
     userId,
     token: hashSessionToken(token),
     role,
-    expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+    expiresAt: new Date(Date.now() + (role === "admin" ? ADMIN_SESSION_TTL_MS : SESSION_TTL_MS)),
   });
   return token;
 }

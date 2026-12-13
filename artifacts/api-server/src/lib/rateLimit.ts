@@ -211,3 +211,17 @@ export function supportLimiter(): RequestHandler {
     message: { error: "Too many support requests. Please try again later or call us." },
   });
 }
+
+/** Travel-arranger requests: each one emails the traveler, so keyed by the
+ *  requesting account, 20 a day. */
+export function travelerRequestLimiter(): RequestHandler {
+  return limiter("traveler-request", {
+    windowMs: 24 * 60 * 60 * 1000,
+    limit: 20,
+    keyGenerator: (req) =>
+      req.currentUser?.userId != null
+        ? "user:" + req.currentUser.userId
+        : ipKeyGenerator(req.ip ?? "unknown"),
+    message: { error: "Too many traveler requests today. Please try again tomorrow." },
+  });
+}

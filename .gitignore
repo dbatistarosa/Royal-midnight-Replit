@@ -76,3 +76,7 @@ skills-lock.json
 # Local Supabase CLI metadata and agent scratch files
 supabase/.temp/
 .claude/
+
+# Third audit CN-031: Replit chat pastes (one held a raw Stripe event with a
+# client_secret). Never commit them.
+attached_assets/Pasted-*

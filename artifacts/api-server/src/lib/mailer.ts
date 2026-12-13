@@ -1265,3 +1265,16 @@ ${p.invoicePdfUrl ? `<p style="margin-top:16px;text-align:center"><a href="${p.i
 </p>`);
   await send(p.passengerEmail, `Invoice for added extras — Booking ${bookingRef} — Royal Midnight`, html, "addon_extras_invoice");
 }
+
+/** Third audit CN-016: a driver is told whenever the bank account or payout
+ *  email their earnings go to changes, so a hijacked session cannot redirect
+ *  payouts silently. Sent to the account address, never the payout email. */
+export async function sendPayoutDetailsChangedEmail(params: { name: string; email: string; byAdmin: boolean }) {
+  const { name, email, byAdmin } = params;
+  const html = wrap(`
+<h2 style="color:#c9a84c;font-size:20px;margin:0 0 8px">Your payout details were changed</h2>
+<p style="color:#888;font-size:13px;margin:0 0 20px">Hi ${escapeHtml(name.split(" ")[0] ?? "")}, the bank account or payout email for your Royal Midnight earnings was just updated${byAdmin ? " by our office" : ""}.</p>
+<p>If you made this change, no action is needed.</p>
+<p><strong>If you did not</strong>, reset your password right away and contact the office so we can hold your next payout.</p>`);
+  await send(email, "Your Royal Midnight payout details were changed", html, "payout_details_changed");
+}

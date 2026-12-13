@@ -5,7 +5,7 @@ import { db, usersTable, driversTable, passwordResetTokensTable, corporateAccoun
 import { RegisterBody, LoginBody, SendOtpBody, VerifyOtpBody } from "@workspace/api-zod";
 import crypto from "crypto";
 import { z } from "zod";
-import { requireAdmin, requireAuth, SESSION_COOKIE } from "../middleware/auth.js";
+import { requireAdmin, requireAuth, LEGACY_SESSION_COOKIE, SESSION_COOKIE_NAMES, sessionCookieName } from "../middleware/auth.js";
 import { hashPassword, verifyPassword, isLegacyHash } from "../lib/hash.js";
 import { sendPasswordResetEmail, sendDriverApplicationReceived, sendNewDriverApplicationAdmin } from "../lib/mailer.js";
 import { sendOtpSms } from "../lib/sms.js";
@@ -88,14 +88,21 @@ const TIMING_EQUALIZER_HASH = "$2b$12$Gh6PNHUhPWssMmJwpPqZyeEpHJ.on2QiLwmGSYXxej
  *
  *  SameSite=Lax is correct here: the SPA calls the API on its own origin via the
  *  Vercel /api rewrite, so the cookie is never a cross-site request. */
+function cookieIsSecure(): boolean {
+  return process.env.NODE_ENV === "production" || !!process.env.VERCEL_ENV;
+}
+
 function setSessionCookie(res: import("express").Response, token: string): void {
-  res.cookie(SESSION_COOKIE, token, {
+  const secure = cookieIsSecure();
+  res.cookie(sessionCookieName(secure), token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production" || !!process.env.VERCEL_ENV,
+    secure,
     sameSite: "lax",
     maxAge: SESSION_TTL_MS,
     path: "/",
   });
+  // Retire the pre-__Host- cookie so a browser never holds two sessions.
+  if (secure) res.clearCookie(LEGACY_SESSION_COOKIE, { path: "/" });
 }
 
 router.post("/auth/register", credentialLimiter, async (req, res): Promise<void> => {
@@ -111,7 +118,12 @@ router.post("/auth/register", credentialLimiter, async (req, res): Promise<void>
     return;
   }
 
-  const { name, password, phone, role } = parsed.data;
+  const { name, password, phone } = parsed.data;
+  // Always a passenger (third audit CN-014). RegisterBody still lists
+  // "driver", but a driver made here has no driver record, agreement or
+  // documents, and role-only checks would treat it as a chauffeur. Drivers
+  // sign up through /auth/driver-register.
+  const role = "passenger" as const;
   const email = parsed.data.email.trim().toLowerCase();
   // referralCode isn't part of the generated RegisterBody contract — read it loosely so
   // older/other clients that don't send it keep working unchanged.
@@ -125,7 +137,7 @@ router.post("/auth/register", credentialLimiter, async (req, res): Promise<void>
     return;
   }
   // Prevent a driver's email from being used to open a passenger/admin account
-  const [existingDriver] = await db.select({ id: driversTable.id }).from(driversTable).where(eq(driversTable.email, email));
+  const [existingDriver] = await db.select({ id: driversTable.id }).from(driversTable).where(sql`lower(trim(${driversTable.email})) = ${email}`);
   if (existingDriver) {
     res.status(400).json({ error: "This email is already associated with a driver account. Each email can only be used for one portal." });
     return;
@@ -146,7 +158,7 @@ router.post("/auth/register", credentialLimiter, async (req, res): Promise<void>
       email,
       phone: phone ?? null,
       role,
-      passwordHash: hashPassword(password),
+      passwordHash: await hashPassword(password),
       referralCode: newReferralCode,
       referredByUserId,
     })
@@ -189,12 +201,15 @@ router.post("/auth/login", credentialLimiter, async (req, res): Promise<void> =>
   const [user] = await db.select().from(usersTable).where(sql`lower(trim(${usersTable.email})) = ${email.trim().toLowerCase()}`);
 
   if (!user) {
-    verifyPassword(password, TIMING_EQUALIZER_HASH);
+    await verifyPassword(password, TIMING_EQUALIZER_HASH);
+    // Logged without the address (it may be a mistyped real one): enough to
+    // see credential stuffing against non-existent accounts (CWE-778).
+    req.log.warn({ ip: req.ip, reason: "unknown_account" }, "authentication_failed");
     res.status(401).json({ error: "Invalid credentials" });
     return;
   }
 
-  if (!user.passwordHash || !verifyPassword(password, user.passwordHash)) {
+  if (!user.passwordHash || !await verifyPassword(password, user.passwordHash)) {
     // userId, not the email: logs must not collect PII (CN-022).
     req.log.warn({ ip: req.ip, userId: user.id }, "authentication_failed");
     res.status(401).json({ error: "Invalid credentials" });
@@ -205,7 +220,7 @@ router.post("/auth/login", credentialLimiter, async (req, res): Promise<void> =>
   // moment the plaintext is available. Non-blocking: a write failure must not
   // stop a valid login, the account just gets upgraded on the next one (CN-012).
   if (isLegacyHash(user.passwordHash)) {
-    const upgraded = hashPassword(password);
+    const upgraded = await hashPassword(password);
     db.update(usersTable)
       .set({ passwordHash: upgraded })
       .where(eq(usersTable.id, user.id))
@@ -283,15 +298,23 @@ router.get("/auth/me", requireAuth, async (req, res): Promise<void> => {
 router.post("/auth/logout", async (req, res): Promise<void> => {
   const cookies = req.cookies as Record<string, string> | undefined;
   const authHeader = req.headers.authorization;
-  const token =
-    cookies?.[SESSION_COOKIE]?.trim() ||
-    (authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : "");
+  const tokens = new Set<string>();
+  for (const name of SESSION_COOKIE_NAMES) {
+    const t = cookies?.[name]?.trim();
+    if (t) tokens.add(t);
+  }
+  if (authHeader?.startsWith("Bearer ")) {
+    const t = authHeader.slice(7).trim();
+    if (t) tokens.add(t);
+  }
 
-  if (token) {
+  for (const token of tokens) {
     await revokeSession(token);
   }
 
-  res.clearCookie(SESSION_COOKIE, { path: "/" });
+  const secure = cookieIsSecure();
+  res.clearCookie(sessionCookieName(secure), { path: "/", secure, httpOnly: true, sameSite: "lax" });
+  res.clearCookie(LEGACY_SESSION_COOKIE, { path: "/" });
   res.json({ message: "Signed out" });
 });
 
@@ -465,7 +488,7 @@ router.post("/auth/driver-register", credentialLimiter, async (req, res): Promis
     res.status(400).json({ error: msg });
     return;
   }
-  const [existingDriverRecord] = await db.select({ id: driversTable.id }).from(driversTable).where(eq(driversTable.email, email));
+  const [existingDriverRecord] = await db.select({ id: driversTable.id }).from(driversTable).where(sql`lower(trim(${driversTable.email})) = ${email.trim().toLowerCase()}`);
   if (existingDriverRecord) {
     res.status(400).json({ error: "A driver record with this email already exists. Please contact support." });
     return;
@@ -474,7 +497,7 @@ router.post("/auth/driver-register", credentialLimiter, async (req, res): Promis
   const result = await db.transaction(async (tx) => {
     const [user] = await tx
       .insert(usersTable)
-      .values({ name, email, phone, role: "driver", passwordHash: hashPassword(password) })
+      .values({ name, email, phone, role: "driver", passwordHash: await hashPassword(password) })
       .returning();
 
     const [driver] = await tx
@@ -622,7 +645,7 @@ router.post("/auth/admin-register", requireAdmin, async (req, res): Promise<void
       email,
       phone: phone ?? null,
       role: "admin",
-      passwordHash: hashPassword(password),
+      passwordHash: await hashPassword(password),
     })
     .returning();
 
@@ -694,7 +717,7 @@ router.post("/auth/corporate-register", requireAdmin, async (req, res): Promise<
       email,
       phone: phone ?? null,
       role: "corporate",
-      passwordHash: hashPassword(password),
+      passwordHash: await hashPassword(password),
       corporateAccountId: account.id,
     })
     .returning();
@@ -786,7 +809,7 @@ router.post("/auth/reset-password", credentialLimiter, async (req, res): Promise
     if (!consumed) return null;
     await tx
       .update(usersTable)
-      .set({ passwordHash: hashPassword(password) })
+      .set({ passwordHash: await hashPassword(password) })
       .where(eq(usersTable.id, consumed.userId));
     // Any other outstanding link for this account dies with this reset.
     await tx

@@ -275,6 +275,8 @@ export default function Book() {
   // On mount: handle 3DS redirect return (payment_intent + redirect_status in URL)
   useEffect(() => {
     const pi = searchParams.get("payment_intent");
+    // Proves this browser is the payer to /payments/find-booking (CN-010).
+    const piSecret = searchParams.get("payment_intent_client_secret") ?? "";
     const status = searchParams.get("redirect_status");
 
     // Clear Stripe params from URL so a refresh doesn't reprocess them
@@ -306,7 +308,7 @@ export default function Book() {
       if (!bookingId || !bookingToken) {
         // Ask the server which booking this PI belongs to
         try {
-          const lookupRes = await fetch(`${API_BASE}/payments/find-booking?paymentIntentId=${encodeURIComponent(pi)}`);
+          const lookupRes = await fetch(`${API_BASE}/payments/find-booking?paymentIntentId=${encodeURIComponent(pi)}&clientSecret=${encodeURIComponent(piSecret)}`);
           if (lookupRes.ok) {
             const lookup = await lookupRes.json() as { bookingId?: number; trackingToken?: string | null };
             if (lookup.bookingId) bookingId = lookup.bookingId;

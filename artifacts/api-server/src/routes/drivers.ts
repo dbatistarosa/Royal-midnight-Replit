@@ -27,7 +27,7 @@ import {
 } from "../lib/encrypt.js";
 import { fetchCommissionPct } from "../lib/commission.js";
 import { loadDriverEarningRows } from "../lib/fareBreakdown.js";
-import { hashPassword } from "../lib/hash.js";
+import { hashPassword, verifyPassword } from "../lib/hash.js";
 import { sendDriverAccountSetupEmail } from "../lib/mailer.js";
 import {
   ListDriversQueryParams,
@@ -158,7 +158,7 @@ router.post("/drivers", requireAdmin, async (req, res): Promise<void> => {
         email,
         phone: parsed.data.phone,
         role: "driver",
-        passwordHash: hashPassword(crypto.randomBytes(32).toString("hex")),
+        passwordHash: await hashPassword(crypto.randomBytes(32).toString("hex")),
       })
       .returning();
 
@@ -694,6 +694,24 @@ router.patch(
       return;
     }
 
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const fieldNames = [
+      "payoutLegalName",
+      "payoutEmail",
+      "payoutSsn",
+      "payoutBankName",
+      "payoutRoutingNumber",
+      "payoutAccountNumber",
+      "currentPassword",
+    ] as const;
+    // A non-string here used to reach .trim() and come back as a 500.
+    for (const f of fieldNames) {
+      const v = body[f];
+      if (v !== undefined && v !== null && (typeof v !== "string" || v.length > 200)) {
+        res.status(400).json({ error: `${f} must be a string` });
+        return;
+      }
+    }
     const {
       payoutLegalName,
       payoutEmail,
@@ -701,7 +719,34 @@ router.patch(
       payoutBankName,
       payoutRoutingNumber,
       payoutAccountNumber,
-    } = req.body as Record<string, string | undefined>;
+      currentPassword,
+    } = body as Record<(typeof fieldNames)[number], string | undefined>;
+
+    // Third audit CN-016: replacing bank details or the payout email already
+    // on file needs the account password, so a stolen session alone cannot
+    // redirect a driver's payouts. First-time entry (nothing on file) does not.
+    const changesWhereMoneyGoes =
+      !!payoutRoutingNumber ||
+      !!payoutAccountNumber ||
+      (payoutEmail !== undefined && (payoutEmail.trim() || null) !== (driver.payoutEmail ?? null));
+    const hasDetailsOnFile = !!(driver.payoutRoutingNumber || driver.payoutAccountNumber || driver.payoutEmail);
+    if (caller.role !== "admin" && changesWhereMoneyGoes && hasDetailsOnFile) {
+      const [account] = await db
+        .select({ passwordHash: usersTable.passwordHash })
+        .from(usersTable)
+        .where(eq(usersTable.id, caller.userId));
+      const ok =
+        !!currentPassword && !!account?.passwordHash &&
+        (await verifyPassword(currentPassword, account.passwordHash));
+      if (!ok) {
+        req.log.warn({ userId: caller.userId, path: req.path }, "payout_change_password_rejected");
+        res.status(403).json({
+          error: "Enter your current password to change bank details already on file.",
+          code: "PASSWORD_REQUIRED",
+        });
+        return;
+      }
+    }
 
     const updates: Partial<typeof driversTable.$inferInsert> = {};
     if (payoutLegalName !== undefined)
@@ -762,6 +807,22 @@ router.patch(
       .set(updates)
       .where(eq(driversTable.id, id))
       .returning();
+
+    // Tell the driver, at the account address (not the payout email, which may
+    // be the thing that just changed), whenever money-routing details change.
+    if (changesWhereMoneyGoes && driver.userId) {
+      void (async () => {
+        const [account] = await db
+          .select({ email: usersTable.email, name: usersTable.name })
+          .from(usersTable)
+          .where(eq(usersTable.id, driver.userId!));
+        if (!account) return;
+        const { sendPayoutDetailsChangedEmail } = await import("../lib/mailer.js");
+        await sendPayoutDetailsChangedEmail({ name: account.name, email: account.email, byAdmin: caller.role === "admin" });
+      })().catch((err) =>
+        req.log.error({ err: err instanceof Error ? err.message : String(err) }, "payout_change_notice_failed"),
+      );
+    }
 
     res.json(payoutView(updated!, req.log));
   },

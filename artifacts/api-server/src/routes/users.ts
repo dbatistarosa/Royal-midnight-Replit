@@ -1,3 +1,4 @@
+import { travelerRequestLimiter } from "../lib/rateLimit.js";
 import { Router, type IRouter } from "express";
 import { formatZodError } from "../lib/zodError.js";
 import { eq, ne, desc, or, and, isNull, isNotNull, inArray, sql } from "drizzle-orm";
@@ -26,6 +27,15 @@ function parseUser(u: typeof usersTable.$inferSelect) {
 }
 
 // Admin-only: list all users (used by admin passengers/drivers pages)
+
+/** vipNotes are the office's internal notes about a passenger (third audit
+ *  CN-017): admins write and read them; the passenger never sees them. */
+function forCaller<T extends { vipNotes?: unknown }>(req: import("express").Request, body: T): T | Omit<T, "vipNotes"> {
+  if (req.currentUser?.role === "admin") return body;
+  const { vipNotes: _internal, ...rest } = body;
+  return rest;
+}
+
 router.get("/users", requireAdmin, async (req, res): Promise<void> => {
   const parsed = ListUsersQueryParams.safeParse(req.query);
   if (!parsed.success) {
@@ -50,7 +60,7 @@ router.post("/users", requireAdmin, async (req, res): Promise<void> => {
   }
 
   const [user] = await db.insert(usersTable).values(parsed.data).returning();
-  res.status(201).json(GetUserResponse.parse(parseUser(user)));
+  res.status(201).json(forCaller(req, GetUserResponse.parse(parseUser(user))));
 });
 
 // Auth: self or admin
@@ -73,7 +83,7 @@ router.get("/users/:id", requireAuth, async (req, res): Promise<void> => {
     return;
   }
 
-  res.json(GetUserResponse.parse(parseUser(user)));
+  res.json(forCaller(req, GetUserResponse.parse(parseUser(user))));
 });
 
 // Auth: self or admin; only name and phone can be updated (email is identity)
@@ -153,7 +163,7 @@ router.patch("/users/:id", requireAuth, async (req, res): Promise<void> => {
     return;
   }
 
-  res.json(UpdateUserResponse.parse(parseUser(user)));
+  res.json(forCaller(req, UpdateUserResponse.parse(parseUser(user))));
 });
 
 // Auth: self or admin
@@ -438,7 +448,9 @@ router.get("/users/:id/managed-travelers", requireAuth, async (req, res): Promis
 });
 
 // POST /users/:id/managed-travelers — request access to a traveler by email
-router.post("/users/:id/managed-travelers", requireAuth, async (req, res): Promise<void> => {
+// Each request notifies the traveler; the 10-pending cap alone could be
+// cycled (request, delete, request) to spam them (third audit info #13).
+router.post("/users/:id/managed-travelers", requireAuth, travelerRequestLimiter(), async (req, res): Promise<void> => {
   const eaUserId = parseInt(String(req.params["id"] ?? ""), 10);
   if (isNaN(eaUserId)) { res.status(400).json({ error: "Invalid id" }); return; }
 

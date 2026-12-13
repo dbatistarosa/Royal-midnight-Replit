@@ -13,7 +13,7 @@ import {
   settingsTable,
   usersTable,
 } from "@workspace/db/schema";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import {
   sendBookingConfirmationPassenger,
   sendNewBookingAdmin,
@@ -322,27 +322,44 @@ router.post('/payments/create-intent',optionalAuth,paymentLimiter(),async(req,re
 
 // Lookup which booking a PaymentIntent belongs to (via PI metadata) — used by
 // the frontend 3DS recovery path when sessionStorage is unavailable.
-router.get("/payments/find-booking", async (req, res): Promise<void> => {
-  const { paymentIntentId } = req.query as { paymentIntentId?: string };
-  if (!paymentIntentId) {
+//
+// Third audit CN-010: the PaymentIntent id alone used to be accepted as proof
+// of ownership, but PI ids are not secret (driver views, Referer headers,
+// receipts). The payer must now also present the PI's client secret, which
+// Stripe appends to the 3DS return URL as `payment_intent_client_secret`; an
+// admin may look up the booking id without it.
+router.get("/payments/find-booking", optionalAuth, paymentLimiter(), async (req, res): Promise<void> => {
+  const { paymentIntentId, clientSecret } = req.query as { paymentIntentId?: string; clientSecret?: string };
+  if (typeof paymentIntentId !== "string" || !/^pi_[A-Za-z0-9]+$/.test(paymentIntentId)) {
     res.status(400).json({ error: "paymentIntentId is required" });
     return;
   }
+  const notFound = () => {
+    res.status(404).json({ error: "No booking linked to this PaymentIntent" });
+  };
   try {
     const stripe = getStripe();
     const intent = await stripe.paymentIntents.retrieve(paymentIntentId);
+    const isAdmin = req.currentUser?.role === "admin";
+    const presented = typeof clientSecret === "string" ? Buffer.from(clientSecret) : null;
+    const expected = intent.client_secret ? Buffer.from(intent.client_secret) : null;
+    const secretMatches =
+      !!presented && !!expected && presented.length === expected.length &&
+      crypto.timingSafeEqual(presented, expected);
+    if (!secretMatches && !isAdmin) {
+      notFound();
+      return;
+    }
     const bId = parseInt(intent.metadata.bookingId || "0", 10);
     if (!bId) {
-      res
-        .status(404)
-        .json({ error: "No booking linked to this PaymentIntent" });
+      notFound();
       return;
     }
     // Hand back the tracking token too, so a 3DS return whose sessionStorage was
-    // wiped can still reach the confirmation page (CN-005). Safe here: the
-    // caller had to present the PaymentIntent id, which is itself unguessable
-    // and is only ever given to the person who started this payment.
+    // wiped can still reach the confirmation page (CN-005). Only for the payer:
+    // proven by the client secret above.
     let trackingToken: string | null = null;
+    if (secretMatches) {
     try {
       const [b] = await db
         .select({ trackingToken: bookings.trackingToken })
@@ -362,6 +379,7 @@ router.get("/payments/find-booking", async (req, res): Promise<void> => {
         cur = (cur as { cause?: unknown }).cause;
       }
       if (!undefinedColumn) throw lookupErr;
+    }
     }
     res.set("Cache-Control", "no-store");
     res.json({ bookingId: bId, trackingToken });
@@ -1181,8 +1199,8 @@ router.post(
       return;
     }
 
-    const { tipAmount } = req.body as { tipAmount?: number };
-    if (!tipAmount || tipAmount <= 0 || tipAmount > 500) {
+    const { tipAmount } = req.body as { tipAmount?: unknown };
+    if (typeof tipAmount !== "number" || !Number.isFinite(tipAmount) || tipAmount < 1 || tipAmount > 500) {
       res.status(400).json({ error: "Tip amount must be between $1 and $500" });
       return;
     }
@@ -1238,8 +1256,13 @@ router.post(
 
     try {
       const stripe = getStripe();
+      const cents = Math.round(tipAmount * 100);
+      // Third audit CN-011: two taps or a retry used to charge the card twice
+      // (check-then-charge with no lock). The idempotency key makes Stripe
+      // return the first PaymentIntent for a repeat of the same tip on the
+      // same card; a different card or amount is a genuinely new attempt.
       const intent = await stripe.paymentIntents.create({
-        amount: Math.round(tipAmount * 100),
+        amount: cents,
         currency: "usd",
         customer: user.stripeCustomerId,
         payment_method: user.defaultPaymentMethodId,
@@ -1247,7 +1270,7 @@ router.post(
         off_session: true,
         description: `Royal Midnight — Gratuity for Booking #RM-${String(bId).padStart(4, "0")}`,
         metadata: { bookingId: String(bId), type: "tip" },
-      });
+      }, { idempotencyKey: `tip-offsession-${bId}-${user.defaultPaymentMethodId}-${cents}` });
 
       if (intent.status !== "succeeded") {
         res
@@ -1258,6 +1281,8 @@ router.post(
         return;
       }
 
+      // Only the first recorded tip wins; a concurrent duplicate that got the
+      // same PaymentIntent back from Stripe finds the row already set.
       await db
         .update(bookings)
         .set({
@@ -1265,7 +1290,7 @@ router.post(
           tipPaymentIntentId: intent.id,
           updatedAt: new Date(),
         })
-        .where(eq(bookings.id, bId));
+        .where(and(eq(bookings.id, bId), isNull(bookings.tipAmount)));
 
       res.json({ success: true, tipAmount, paymentIntentId: intent.id });
     } catch (err: any) {
@@ -1301,8 +1326,8 @@ router.post(
       return;
     }
 
-    const { tipAmount } = req.body as { tipAmount?: number };
-    if (!tipAmount || tipAmount <= 0 || tipAmount > 500) {
+    const { tipAmount } = req.body as { tipAmount?: unknown };
+    if (typeof tipAmount !== "number" || !Number.isFinite(tipAmount) || tipAmount < 1 || tipAmount > 500) {
       res.status(400).json({ error: "Tip amount must be between $1 and $500" });
       return;
     }

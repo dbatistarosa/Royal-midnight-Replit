@@ -14,8 +14,25 @@ declare global {
   }
 }
 
-/** Name of the HttpOnly session cookie used by the web app. */
-export const SESSION_COOKIE = "rm_session";
+/** Name of the HttpOnly session cookie used by the web app.
+ *
+ *  Over HTTPS it carries the `__Host-` prefix (third audit CN-021): the
+ *  browser then refuses the cookie unless it is Secure, Path=/ and has no
+ *  Domain, so a sibling subdomain cannot set or overwrite it (cookie tossing /
+ *  session fixation). Plain-HTTP local development cannot use the prefix. */
+export const LEGACY_SESSION_COOKIE = "rm_session";
+export function sessionCookieName(secure: boolean): string {
+  return secure ? "__Host-rm_session" : LEGACY_SESSION_COOKIE;
+}
+/** Every name a session cookie may arrive under, newest first. The legacy
+ *  name is still read so sessions issued before the rename keep working. */
+export const SESSION_COOKIE_NAMES = ["__Host-rm_session", LEGACY_SESSION_COOKIE] as const;
+
+/** True when the request carries a session cookie (used by the CSRF check). */
+export function hasSessionCookie(req: Request): boolean {
+  const cookies = req.cookies as Record<string, string> | undefined;
+  return SESSION_COOKIE_NAMES.some((n) => !!cookies?.[n]?.trim());
+}
 
 /** Read the session token from the HttpOnly cookie, falling back to the
  *  Authorization header.
@@ -27,8 +44,10 @@ export const SESSION_COOKIE = "rm_session";
  *  header, and both paths are accepted here. */
 function readSessionToken(req: Request): string | null {
   const cookies = req.cookies as Record<string, string> | undefined;
-  const fromCookie = cookies?.[SESSION_COOKIE];
-  if (fromCookie && fromCookie.trim()) return fromCookie.trim();
+  for (const name of SESSION_COOKIE_NAMES) {
+    const fromCookie = cookies?.[name];
+    if (fromCookie && fromCookie.trim()) return fromCookie.trim();
+  }
 
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith("Bearer ")) {

@@ -1,7 +1,8 @@
 import { Router, type IRouter } from "express";
 import { formatZodError } from "../lib/zodError.js";
 import { eq, and, asc } from "drizzle-orm";
-import { db, supportTicketsTable, ticketMessagesTable } from "@workspace/db";
+import { db, supportTicketsTable, ticketMessagesTable, bookingsTable } from "@workspace/db";
+import { supportLimiter } from "../lib/rateLimit.js";
 import { requireAuth, requireAdmin, optionalAuth } from "../middleware/auth.js";
 import { notifyNewSupportTicket, notifySupportReply } from "../lib/mailer.js";
 import {
@@ -51,11 +52,34 @@ router.get("/support", requireAuth, async (req, res): Promise<void> => {
 });
 
 // optionalAuth: logged-in users get their ticket auto-linked; guests can still submit
-router.post("/support", optionalAuth, async (req, res): Promise<void> => {
+// supportLimiter: each ticket writes a row and emails the admin inbox, and
+// guests can submit, so the global limit alone let one caller flood both.
+router.post("/support", optionalAuth, supportLimiter(), async (req, res): Promise<void> => {
   const parsed = CreateTicketBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: formatZodError(parsed.error) });
     return;
+  }
+  const d = parsed.data as typeof parsed.data & { bookingId?: number | null };
+  if (
+    (d.name?.length ?? 0) > 200 ||
+    (d.email?.length ?? 0) > 254 ||
+    (d.subject?.length ?? 0) > 300 ||
+    (d.message?.length ?? 0) > 10_000
+  ) {
+    res.status(400).json({ error: "One of the fields is too long." });
+    return;
+  }
+
+  // A ticket may only be pinned to a booking the caller owns; otherwise the
+  // admin board would show a stranger's message attached to someone's trip.
+  let bookingId: number | null = null;
+  if (d.bookingId != null && req.currentUser) {
+    const [owned] = await db
+      .select({ id: bookingsTable.id })
+      .from(bookingsTable)
+      .where(and(eq(bookingsTable.id, d.bookingId), eq(bookingsTable.userId, req.currentUser.userId)));
+    bookingId = owned?.id ?? null;
   }
 
   // userId is never taken from the body.
@@ -66,7 +90,7 @@ router.post("/support", optionalAuth, async (req, res): Promise<void> => {
   // injected a ticket into that passenger's support list, under an
   // attacker-chosen name, email and message, which then rendered as theirs on
   // both the admin board and their own Support screen.
-  const insertData = { ...parsed.data, userId: req.currentUser?.userId ?? null };
+  const insertData = { ...parsed.data, bookingId, userId: req.currentUser?.userId ?? null };
 
   const [ticket] = await db.insert(supportTicketsTable).values(insertData).returning();
   res.status(201).json(parseTicket(ticket));

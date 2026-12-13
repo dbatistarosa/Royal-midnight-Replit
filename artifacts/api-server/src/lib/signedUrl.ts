@@ -19,12 +19,22 @@ const DEFAULT_TTL_SECONDS = 10 * 60;
  *  derived from DATABASE_URL so signing works without extra configuration.
  *  The fallback is high-entropy and already secret, but setting SESSION_SECRET
  *  is preferred so rotating the database password does not invalidate URLs. */
+let warnedFallback = false;
+
 function getSigningKey(): Buffer {
   const explicit = process.env.SESSION_SECRET;
   if (explicit && explicit.length >= 16 && !explicit.startsWith("change-me")) {
     return Buffer.from(explicit, "utf8");
   }
 
+  // Third audit info #11: in production this key signs driver-document
+  // download links and keys the OTP HMAC, so deriving it from DATABASE_URL
+  // ties both to the connection string. Loud, once, rather than failing every
+  // upload and OTP if SESSION_SECRET was never set.
+  if (process.env.NODE_ENV === "production" && !warnedFallback) {
+    warnedFallback = true;
+    console.error("[security] SESSION_SECRET is missing or weak in production; signing keys fall back to DATABASE_URL. Set a 32+ byte SESSION_SECRET.");
+  }
   const fallbackMaterial = process.env.DATABASE_URL;
   if (!fallbackMaterial) {
     throw new Error("Cannot sign object URLs: set SESSION_SECRET (or DATABASE_URL)");
