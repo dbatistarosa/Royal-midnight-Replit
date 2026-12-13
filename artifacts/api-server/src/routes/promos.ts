@@ -93,6 +93,11 @@ export async function evaluatePromoCode(
   if (!promo || !promo.isActive) return invalid("Invalid or expired promo code");
   if (promo.expiresAt && new Date(promo.expiresAt) < new Date()) return invalid("Promo code has expired");
   if (promo.maxUses && promo.usedCount >= promo.maxUses) return invalid("Promo code usage limit reached");
+  // A personal code (referral credits) only works for its owner. Same message
+  // as an unknown code, so guessing cannot tell "someone else's" from "none".
+  if (promo.ownerUserId != null && promo.ownerUserId !== userId) {
+    return invalid(userId == null ? "Sign in to use this promo code." : "Invalid or expired promo code");
+  }
 
   // Per-person cap. Counted from this passenger's own bookings carrying the
   // code — the booking row IS the record of a redemption, so a separate

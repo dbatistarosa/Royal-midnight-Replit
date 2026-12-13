@@ -1127,8 +1127,10 @@ export default function Book() {
                   <div className="flex flex-wrap items-center gap-3 pt-1">
                     <button
                       type="button"
-                      onClick={() => setWaypoints(prev => [...prev, ""])}
-                      className="flex items-center gap-1.5 text-xs text-primary border border-primary/30 px-3 py-1.5 hover:bg-primary/10 transition-colors"
+                      // Mirrors MAX_WAYPOINTS in the API's quote route.
+                      disabled={waypoints.length >= 10}
+                      onClick={() => setWaypoints(prev => prev.length >= 10 ? prev : [...prev, ""])}
+                      className="flex items-center gap-1.5 text-xs text-primary border border-primary/30 px-3 py-1.5 hover:bg-primary/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <Plus className="w-3.5 h-3.5" /> Add Stop
                     </button>

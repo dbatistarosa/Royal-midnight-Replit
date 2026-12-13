@@ -1,3 +1,4 @@
+import { driverBlockReason, driverBlockMessage } from "../lib/driverEligibility.js";
 import { Router, type IRouter } from "express";
 import { formatZodError } from "../lib/zodError.js";
 import { eq, sql, desc, and, or, inArray, isNull, type SQL } from "drizzle-orm";
@@ -983,6 +984,21 @@ router.patch(
       res
         .status(403)
         .json({ error: "Driver must be approved to change availability" });
+      return;
+    }
+
+    // A suspension (tripReminders' three-warning rule, or an admin) is stored
+    // in this same `status` column. Letting the driver overwrite it with
+    // "available" would lift their own suspension, so only an admin may move a
+    // blocked driver. Compliance holds block too: going "available" would put
+    // them back in the broadcast pool.
+    const block = driverBlockReason(driver);
+    if (caller.role !== "admin" && block) {
+      req.log.warn(
+        { ip: req.ip, path: req.path, userId: caller.userId, role: caller.role, block },
+        "authorization_failed",
+      );
+      res.status(403).json({ error: block, message: driverBlockMessage(block) });
       return;
     }
 

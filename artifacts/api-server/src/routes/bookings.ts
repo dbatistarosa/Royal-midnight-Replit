@@ -376,6 +376,16 @@ function maskPassengerName(raw: unknown): string {
  * Extras were previously absent from this entirely: they are not part of
  * fare_subtotal, so a chauffeur who fitted a car seat was paid nothing for it.
  */
+const DRIVER_HIDDEN_BOOKING_FIELDS = [
+  "trackingToken",
+  "stripePaymentIntentId",
+  "tipPaymentIntentId",
+  "userId",
+  "bookedByUserId",
+  "promoCode",
+  "cancellationNotes",
+] as const;
+
 function toDriverView<T extends { priceQuoted: number; fareSubtotal: number; commissionPct?:string|null }>(
   booking: T,
   commissionPct: number,
@@ -386,7 +396,15 @@ function toDriverView<T extends { priceQuoted: number; fareSubtotal: number; com
   driverExtrasEarnings: number;
   driverOvertimeEarnings: number;
 } {
-  const { priceQuoted, fareSubtotal, ...rest } = booking;
+  const { priceQuoted, fareSubtotal, ...withFare } = booking;
+  // The passenger's capability and payment identifiers never go to a driver.
+  // The open pool reaches every approved driver in the zone, and with
+  // trackingToken any of them could open the public tracking page and read the
+  // full passenger name the pool deliberately masks. Stripe ids let
+  // /payments/find-booking be used the same way. None of the driver clients
+  // read these fields.
+  const rest: Record<string, unknown> = { ...withFare };
+  for (const k of DRIVER_HIDDEN_BOOKING_FIELDS) delete rest[k];
   commissionPct=booking.commissionPct!=null?Number(booking.commissionPct):commissionPct;
   const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -399,7 +417,7 @@ function toDriverView<T extends { priceQuoted: number; fareSubtotal: number; com
   const driverExtrasEarnings = round2(opts.driverExtras ?? 0);
 
   return {
-    ...rest,
+    ...(rest as Omit<T, "priceQuoted" | "fareSubtotal">),
     // Broken out as well as totalled so the driver can see why they are paid
     // what they are paid, rather than one number they cannot check.
     driverFareEarnings,
@@ -954,6 +972,10 @@ router.post("/bookings", bookingLimiter(), optionalAuth, async (req, res): Promi
   // disagrees is logged and ignored, so a tampered request cannot produce a
   // free ride and an honest one is never rejected over rounding.
   const ext = readQuoteExtensions(req.body);
+  if (ext.invalid) {
+    res.status(400).json({ error: ext.invalid });
+    return;
+  }
   if (!(await vehicleClassFits(
     parsed.data.vehicleClass as string,
     parsed.data.passengers,
@@ -2232,7 +2254,12 @@ async function resolveAssignedDriver(
   // ORDER BY total_rides DESC so we always get the canonical (most-active) record
   // when a driver has multiple records linked to the same userId.
   const driverRows = await db
-    .select({ id: driversTable.id })
+    .select({
+      id: driversTable.id,
+      approvalStatus: driversTable.approvalStatus,
+      complianceHold: driversTable.complianceHold,
+      status: driversTable.status,
+    })
     .from(driversTable)
     .where(eq(driversTable.userId, caller.userId))
     .orderBy(desc(driversTable.totalRides));
@@ -2240,6 +2267,16 @@ async function resolveAssignedDriver(
 
   if (!driverRow) {
     res.status(403).json({ error: "Driver profile not found" });
+    return null;
+  }
+
+  // A suspended or un-approved driver must not keep working trips that were
+  // assigned before the suspension. A compliance hold (an expired document)
+  // only stops NEW work: refusing here would strand a passenger mid-trip, so
+  // the office reassigns held drivers' upcoming trips instead.
+  const block = driverBlockReason(driverRow);
+  if (block && block !== "compliance_hold") {
+    res.status(403).json({ error: block, message: driverBlockMessage(block) });
     return null;
   }
 

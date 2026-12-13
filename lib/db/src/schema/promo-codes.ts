@@ -16,6 +16,10 @@ export const promoCodesTable = pgTable("promo_codes", {
    *  Counted from the passenger's own bookings carrying the code, so a code
    *  with this set can only be honoured for a signed-in passenger. */
   maxUsesPerUser: integer("max_uses_per_user"),
+  /** When set, only this account may redeem the code. Referral credits are
+   *  bound to the person they were issued to so they cannot be farmed by
+   *  creating accounts and handing the codes to someone else. */
+  ownerUserId: integer("owner_user_id"),
   usedCount: integer("used_count").notNull().default(0),
   isActive: boolean("is_active").notNull().default(true),
   expiresAt: timestamp("expires_at", { withTimezone: true }),

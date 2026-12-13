@@ -13,7 +13,7 @@ import { storeOtp, verifyOtp } from "../lib/otpStore.js";
 import { createSession, revokeSession, revokeAllSessionsForUser, hashSessionToken, SESSION_TTL_MS } from "../lib/session.js";
 import { validatePassword } from "../lib/passwordPolicy.js";
 import { recordAcceptances } from "../lib/legalAcceptance.js";
-import { ensureUniqueReferralCode, issueRefereeWelcomePromo } from "../lib/referrals.js";
+import { ensureUniqueReferralCode } from "../lib/referrals.js";
 import { hasPgErrorCode, UNDEFINED_TABLE } from "../lib/pgError.js";
 import { canonicalObjectPath } from "./storage.js";
 import { verifyRegistrationClaim } from "../lib/signedUrl.js";
@@ -156,13 +156,11 @@ router.post("/auth/register", credentialLimiter, async (req, res): Promise<void>
   setSessionCookie(res, token);
 
   if (referredByUserId) {
-    issueRefereeWelcomePromo(user.name)
-      .then(({ code, amount }) => {
-        import("../lib/mailer.js").then(({ sendReferralWelcomeEmail }) =>
-          sendReferralWelcomeEmail({ name: user.name, email: user.email, promoCode: code, amount }),
-        );
-      })
-      .catch(err => console.error("[auth] referral welcome promo failed (non-fatal):", err));
+    // The welcome credit is released by /auth/verify-email (CN-004); send the
+    // link now so a referred customer is not left waiting for it.
+    import("./emailVerification.js")
+      .then(({ queueEmailVerification }) => queueEmailVerification(user.id))
+      .catch(err => req.log.error({ err: err instanceof Error ? err.message : String(err) }, "referral verification email failed"));
   }
 
   res.status(201).json({

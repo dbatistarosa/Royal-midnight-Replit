@@ -5,7 +5,8 @@ import { sql, eq, and, isNull } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth.js";
 import { rows, withLock } from "../lib/durability.js";
 import { enqueueMail } from "../lib/mailOutbox.js";
-import { bookingLimiter } from "../lib/rateLimit.js";
+import { verifyEmailLimiter } from "../lib/rateLimit.js";
+import { issueRefereeWelcomePromoOnce } from "../lib/referrals.js";
 
 const router = Router();
 router.get("/auth/email-verification", requireAuth, async (req, res) => {
@@ -16,20 +17,18 @@ router.get("/auth/email-verification", requireAuth, async (req, res) => {
   );
   res.json({ verified: !!user?.verified });
 });
-router.post(
-  "/auth/email-verification",
-  requireAuth,
-  bookingLimiter(),
-  async (req, res) => {
-    const userId = req.currentUser!.userId;
+/**
+ * Issues (or re-issues) a verification link and queues its email. Shared by
+ * the request route and registration: a referred sign-up gets the link
+ * straight away, since its welcome credit is only released once the address
+ * is verified (CN-004 in the third audit).
+ */
+export async function queueEmailVerification(userId: number): Promise<"queued" | "not_found"> {
     const [user] = await db
       .select({ email: usersTable.email })
       .from(usersTable)
       .where(eq(usersTable.id, userId));
-    if (!user) {
-      res.status(404).json({ error: "Account not found" });
-      return;
-    }
+    if (!user) return "not_found";
     const token = crypto.randomBytes(32).toString("hex");
     const hash = crypto.createHash("sha256").update(token).digest("hex");
     const expires = new Date(Date.now() + 30 * 60_000);
@@ -49,8 +48,20 @@ router.post(
       url.hash = token;
       // Outbox insert uses this transaction so issuing a token cannot lose its email.
       await tx.execute(sql`INSERT INTO mail_outbox(recipient,subject,html,kind) VALUES(${JSON.stringify([user.email])}::jsonb,
-     'Verify your Royal Midnight email',${`<p>Verify your email to securely recover your previous reservations.</p><p><a href="${url.toString()}">Verify email</a></p><p>This link expires in 30 minutes.</p>`},'email_verification')`);
+     'Verify your Royal Midnight email',${`<p>Verify your email to secure your account, recover your previous reservations and unlock any welcome credit.</p><p><a href="${url.toString()}">Verify email</a></p><p>This link expires in 30 minutes.</p>`},'email_verification')`);
     });
+    return "queued";
+}
+
+router.post(
+  "/auth/email-verification",
+  requireAuth,
+  verifyEmailLimiter(),
+  async (req, res) => {
+    if ((await queueEmailVerification(req.currentUser!.userId)) === "not_found") {
+      res.status(404).json({ error: "Account not found" });
+      return;
+    }
     res.json({
       ok: true,
       message: "Verification email queued. Check your inbox shortly.",
@@ -60,7 +71,7 @@ router.post(
 router.post(
   "/auth/verify-email",
   requireAuth,
-  bookingLimiter(),
+  verifyEmailLimiter(),
   async (req, res) => {
     const token = typeof req.body?.token === "string" ? req.body.token : "";
     if (!/^[a-f0-9]{64}$/.test(token)) {
@@ -92,6 +103,13 @@ router.post(
         return true;
       },
     );
+    if (ok) {
+      // Releases a referral welcome credit, at most once per account. Failure
+      // here must not undo a verification that already committed.
+      issueRefereeWelcomePromoOnce(req.currentUser!.userId).catch((err) =>
+        req.log.error({ err: err instanceof Error ? err.message : String(err) }, "referral welcome promo failed"),
+      );
+    }
     res
       .status(ok ? 200 : 400)
       .json(

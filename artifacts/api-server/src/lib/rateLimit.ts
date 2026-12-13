@@ -1,4 +1,5 @@
-import rateLimit, { ipKeyGenerator, type RateLimitRequestHandler } from "express-rate-limit";
+import rateLimit, { ipKeyGenerator, type Options } from "express-rate-limit";
+import type { RequestHandler } from "express";
 import { getRedis } from "./redis.js";
 import { RedisRateLimitStore } from "./redisRateLimitStore.js";
 import {cacheNamespace} from './cacheNamespace.js';
@@ -39,6 +40,30 @@ const shared = {
 };
 
 /**
+ * Builds a limiter that keeps working when Redis does not.
+ *
+ * With Redis configured, the shared store gives one budget across every
+ * instance, but `passOnStoreError` means a Redis outage turned each of these
+ * into no limit at all — including the per-phone OTP budget that stops SMS
+ * pumping. A second, in-memory limiter with the same settings runs behind it,
+ * so an outage degrades to per-instance limits instead of none (the same
+ * pairing auth.ts uses for credentials). Without Redis only the in-memory one
+ * exists, exactly as before.
+ */
+function limiter(prefix: string, opts: Partial<Options>): RequestHandler {
+  const local = rateLimit({ ...shared, ...opts });
+  const store = storeFor(prefix);
+  if (!store) return local;
+  const sharedLimiter = rateLimit({ ...shared, ...opts, store });
+  return (req, res, next) => {
+    sharedLimiter(req, res, (err?: unknown) => {
+      if (err) return next(err);
+      local(req, res, next);
+    });
+  };
+}
+
+/**
  * Baseline for the whole API. Generous enough that a normal page load — which
  * fans out to several endpoints — never notices, low enough to stop a scraper.
  *
@@ -47,10 +72,8 @@ const shared = {
  * IPs, and throttling either would silently drop payment events or stop payouts
  * and trip reminders from running.
  */
-export function globalLimiter(): RateLimitRequestHandler {
-  return rateLimit({
-    ...shared,
-    store: storeFor("global"),
+export function globalLimiter(): RequestHandler {
+  return limiter("global", {
     windowMs: 60 * 1000,
     limit: 240,
     skip: (req) =>
@@ -69,10 +92,8 @@ export function globalLimiter(): RateLimitRequestHandler {
  * dozens of calls a minute. Shared-NAT callers (a hotel front desk, an office)
  * share this bucket, which is why it is not tighter.
  */
-export function mapsLimiter(): RateLimitRequestHandler {
-  return rateLimit({
-    ...shared,
-    store: storeFor("maps"),
+export function mapsLimiter(): RequestHandler {
+  return limiter("maps", {
     windowMs: 60 * 1000,
     limit: 60,
     message: { error: "Too many address lookups. Please wait a moment." },
@@ -81,10 +102,8 @@ export function mapsLimiter(): RateLimitRequestHandler {
 
 /** Quotes are heavier than autocomplete — geocoding plus directions — and are
  *  requested once per pricing refresh rather than per keystroke. */
-export function quoteLimiter(): RateLimitRequestHandler {
-  return rateLimit({
-    ...shared,
-    store: storeFor("quote"),
+export function quoteLimiter(): RequestHandler {
+  return limiter("quote", {
     windowMs: 60 * 1000,
     limit: 30,
     message: { error: "Too many quote requests. Please wait a moment." },
@@ -96,10 +115,8 @@ export function quoteLimiter(): RateLimitRequestHandler {
  *  is reachable without an account. It fell back to globalLimiter() alone
  *  (240/min across all of /api), so an anonymous caller could drive up to
  *  240 Mapbox-billed writes a minute through this one route. */
-export function bookingLimiter(): RateLimitRequestHandler {
-  return rateLimit({
-    ...shared,
-    store: storeFor("booking"),
+export function bookingLimiter(): RequestHandler {
+  return limiter("booking", {
     windowMs: 60 * 1000,
     limit: 20,
     message: { error: "Too many booking attempts. Please wait a moment." },
@@ -108,10 +125,8 @@ export function bookingLimiter(): RateLimitRequestHandler {
 
 /** Promo codes are short and guessable, and validating one costs the attacker
  *  nothing. This is the only thing standing between the codes and enumeration. */
-export function promoLimiter(): RateLimitRequestHandler {
-  return rateLimit({
-    ...shared,
-    store: storeFor("promo"),
+export function promoLimiter(): RequestHandler {
+  return limiter("promo", {
     windowMs: 15 * 60 * 1000,
     limit: 20,
     message: { error: "Too many promo code attempts. Please try again later." },
@@ -125,10 +140,8 @@ export function promoLimiter(): RateLimitRequestHandler {
  *  plus the global limiter. A real applicant uploads at most 4 files in one
  *  sitting; this leaves room for retries on a bad connection without leaving
  *  the endpoint open to scripted abuse of Supabase's signed-URL calls. */
-export function registrationUploadLimiter(): RateLimitRequestHandler {
-  return rateLimit({
-    ...shared,
-    store: storeFor("registration-upload"),
+export function registrationUploadLimiter(): RequestHandler {
+  return limiter("registration-upload", {
     windowMs: 15 * 60 * 1000,
     limit: 20,
     message: { error: "Too many upload attempts. Please wait a few minutes and try again." },
@@ -142,10 +155,8 @@ export function registrationUploadLimiter(): RateLimitRequestHandler {
  *  caller doesn't throttle out other guests, falling back to IP for
  *  unauthenticated callers. Defense-in-depth alongside Stripe Radar, not a
  *  replacement for it. */
-export function paymentLimiter(): RateLimitRequestHandler {
-  return rateLimit({
-    ...shared,
-    store: storeFor("payment"),
+export function paymentLimiter(): RequestHandler {
+  return limiter("payment", {
     windowMs: 15 * 60 * 1000,
     limit: 20,
     // ipKeyGenerator(), not req.ip directly: express-rate-limit validates this
@@ -165,14 +176,38 @@ export function paymentLimiter(): RateLimitRequestHandler {
  *  with many IPs send unlimited SMS to one number (SMS pumping) and keep
  *  guessing. Keyed on the digits of the phone in the body; requests without a
  *  phone fall through to validation, which rejects them. */
-export function otpPhoneLimiter(prefix: "otp-send" | "otp-verify", limit: number): RateLimitRequestHandler {
-  return rateLimit({
-    ...shared,
+export function otpPhoneLimiter(prefix: "otp-send" | "otp-verify", limit: number): RequestHandler {
+  return limiter(prefix, {
     windowMs: 60 * 60 * 1000,
     limit,
-    store: storeFor(prefix),
     skip: (req) => typeof (req.body as { phone?: unknown } | undefined)?.phone !== "string",
     keyGenerator: (req) => "phone:" + String((req.body as { phone: string }).phone).replace(/\D/g, ""),
     message: { error: "Too many codes requested for this number. Please try again later." },
+  });
+}
+
+/** Email verification (request + confirm). These used bookingLimiter(), which
+ *  shared one Redis bucket with POST /bookings — so a verification loop ate the
+ *  booking budget and vice versa — and allowed 20 a minute on a token check. */
+export function verifyEmailLimiter(): RequestHandler {
+  return limiter("verify-email", {
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    message: { error: "Too many verification attempts. Please try again later." },
+  });
+}
+
+/** Anonymous support tickets: each one writes a row and emails the admin inbox,
+ *  so the global 240/min let a single caller flood both. Keyed by account when
+ *  signed in so a shared office NAT does not lock everyone out. */
+export function supportLimiter(): RequestHandler {
+  return limiter("support", {
+    windowMs: 60 * 60 * 1000,
+    limit: 5,
+    keyGenerator: (req) =>
+      req.currentUser?.userId != null
+        ? "user:" + req.currentUser.userId
+        : ipKeyGenerator(req.ip ?? "unknown"),
+    message: { error: "Too many support requests. Please try again later or call us." },
   });
 }

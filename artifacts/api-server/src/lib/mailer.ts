@@ -902,7 +902,7 @@ export async function sendReferralWelcomeEmail(params: { name: string; email: st
   <a href="${appUrl}/book" style="background:#c9a84c;color:#050505;padding:10px 24px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px">BOOK YOUR FIRST RIDE</a>
 </p>
 <p style="margin-top:20px;color:#888;font-size:12px">
-  Enter this code at checkout. One-time use, no expiration.<br>
+  Enter this code at checkout while signed in to this account. One-time use, no expiration.<br>
   <strong style="color:#c9a84c">Royal Midnight Luxury Transportation</strong>
 </p>`);
   await send(email, `Welcome to Royal Midnight — Your $${amount.toFixed(0)} Code Inside`, html, "referral_welcome");

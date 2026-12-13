@@ -30,6 +30,9 @@ export const usersTable = pgTable("users", {
   // ── Referral Program ─────────────────────────────────────────────────────
   referralCode: text("referral_code").unique(),         // this user's own shareable code
   referredByUserId: integer("referred_by_user_id"),      // set at signup if they used someone else's code
+  /** When this referee's welcome credit was issued. Issued once, after the
+   *  email is verified — not at signup, where it could be farmed. */
+  referralWelcomeIssuedAt: timestamp("referral_welcome_issued_at", { withTimezone: true }),
   referralRewardedAt: timestamp("referral_rewarded_at", { withTimezone: true }), // when the referrer was paid out for this user
   // Links a role="corporate" user to their company's billing account (Net-30 terms,
   // volume discount). Multiple users can share one corporate account.

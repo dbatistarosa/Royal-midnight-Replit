@@ -1,7 +1,7 @@
 import { withLock } from "./durability.js";
 import { withMailScope, withMailTransaction } from "./mailOutbox.js";
 import crypto from "crypto";
-import { eq, and } from "drizzle-orm";
+import { eq, and, isNull, isNotNull } from "drizzle-orm";
 import { db, usersTable, bookingsTable, promoCodesTable, settingsTable } from "@workspace/db";
 
 export async function fetchReferralCreditAmount(): Promise<number> {
@@ -28,24 +28,46 @@ export async function ensureUniqueReferralCode(name: string): Promise<string> {
   return `RIDE${randomSuffix(4)}`;
 }
 
-async function createOneTimePromoCode(prefix: string, amount: number, description: string): Promise<string> {
-  const code = `${prefix}-${randomSuffix(3)}`;
-  await db.insert(promoCodesTable).values({
-    code,
-    description,
-    discountType: "fixed",
-    discountValue: String(amount),
-    maxUses: 1,
-    isActive: true,
-  });
-  return code;
-}
-
-// Issued immediately at signup when a new user registers through someone else's referral link.
-export async function issueRefereeWelcomePromo(refereeName: string): Promise<{ code: string; amount: number }> {
+/**
+ * Releases a referee's welcome credit, once, after their email is verified.
+ *
+ * It used to be minted at signup, before any verification, as a code anyone
+ * could redeem — so registering throwaway accounts with your own referral code
+ * printed $20 credits. Now the credit waits for a verified address, the
+ * `referral_welcome_issued_at` claim makes it once per account even under
+ * concurrent verifications, and the code is bound to the referee
+ * (`ownerUserId`, one use per user) so it cannot be handed on.
+ */
+export async function issueRefereeWelcomePromoOnce(userId: number): Promise<void> {
   const amount = await fetchReferralCreditAmount();
-  const code = await createOneTimePromoCode("WELCOME", amount, `Referral welcome credit for ${refereeName}`);
-  return { code, amount };
+  const issued = await db.transaction(async (tx) => {
+    const [claimed] = await tx
+      .update(usersTable)
+      .set({ referralWelcomeIssuedAt: new Date() })
+      .where(and(
+        eq(usersTable.id, userId),
+        isNotNull(usersTable.referredByUserId),
+        isNotNull(usersTable.emailVerifiedAt),
+        isNull(usersTable.referralWelcomeIssuedAt),
+      ))
+      .returning({ name: usersTable.name, email: usersTable.email });
+    if (!claimed) return null;
+    const code = `WELCOME-${randomSuffix(4)}`;
+    await tx.insert(promoCodesTable).values({
+      code,
+      description: `Referral welcome credit for ${claimed.name}`,
+      discountType: "fixed",
+      discountValue: String(amount),
+      maxUses: 1,
+      maxUsesPerUser: 1,
+      ownerUserId: userId,
+      isActive: true,
+    });
+    return { ...claimed, code };
+  });
+  if (!issued) return;
+  const { sendReferralWelcomeEmail } = await import("./mailer.js");
+  await sendReferralWelcomeEmail({ name: issued.name, email: issued.email, promoCode: issued.code, amount });
 }
 
 // Call after a booking transitions to "completed". Rewards the referrer the
@@ -65,9 +87,10 @@ export async function maybeRewardReferrerForCompletedRide(userId: number): Promi
       .where(eq(settingsTable.key, "referral_credit_amount"));
     const value = Number(setting?.value ?? 20);
     const amount = Number.isFinite(value) && value >= 0 ? value : 20;
-    const code = 'REF-' + randomSuffix(3);
+    const code = 'REF-' + randomSuffix(4);
+    // Bound to the referrer, like the welcome credit: a reward is theirs to use.
     await tx.insert(promoCodesTable).values({ code, description: 'Referral reward for inviting ' + user.name.split(' ')[0],
-      discountType: 'fixed', discountValue: String(amount), maxUses: 1, isActive: true });
+      discountType: 'fixed', discountValue: String(amount), maxUses: 1, maxUsesPerUser: 1, ownerUserId: referrer.id, isActive: true });
     await tx.update(usersTable).set({ referralRewardedAt: new Date() }).where(eq(usersTable.id, userId));
     const { sendReferralRewardEmail } = await import("./mailer.js");
     await withMailScope('referral:' + userId, () => withMailTransaction(tx, () => sendReferralRewardEmail({

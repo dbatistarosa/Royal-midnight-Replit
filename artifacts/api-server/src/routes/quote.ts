@@ -677,10 +677,18 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteOutcome> {
 /** Read the multi-stop / charter extensions that aren't in the generated Zod
  *  schema yet. `waypoints` arrives as an array from /quote but as a JSON string
  *  from the booking form, so both shapes are accepted. */
+/** Every stop is geocoded (billed per call) before Mapbox Directions rejects
+ *  more than 25 coordinates, so an uncapped list let one request fan out into
+ *  thousands of paid lookups. The booking form stops at the same number. */
+export const MAX_WAYPOINTS = 10;
+const MAX_WAYPOINT_LENGTH = 300;
+
 export function readQuoteExtensions(rawBody: unknown): {
   waypoints: string[];
   charterMode: string;
   charterHours: number;
+  /** Set when the request must be refused with this 400 message. */
+  invalid?: string;
 } {
   const body = (rawBody ?? {}) as Record<string, unknown>;
 
@@ -696,8 +704,17 @@ export function readQuoteExtensions(rawBody: unknown): {
     }
   }
 
+  const cleaned = waypoints.filter(w => typeof w === "string" && w.trim());
+  let invalid: string | undefined;
+  if (cleaned.length > MAX_WAYPOINTS) {
+    invalid = `A trip can have at most ${MAX_WAYPOINTS} stops.`;
+  } else if (cleaned.some(w => w.length > MAX_WAYPOINT_LENGTH)) {
+    invalid = "A stop address is too long.";
+  }
+
   return {
-    waypoints: waypoints.filter(w => typeof w === "string" && w.trim()),
+    invalid,
+    waypoints: invalid ? [] : cleaned,
     charterMode: typeof body["charterMode"] === "string" ? (body["charterMode"] as string) : "route",
     charterHours: typeof body["charterHours"] === "number" ? (body["charterHours"] as number) : 0,
   };
@@ -713,6 +730,10 @@ router.post("/quote", quoteLimiter(), optionalAuth, async (req, res): Promise<vo
   }
 
   const ext = readQuoteExtensions(req.body);
+  if (ext.invalid) {
+    res.status(400).json({ error: ext.invalid });
+    return;
+  }
   const luggage = parsed.data.luggage ?? 0;
   if (!(await vehicleClassFits(parsed.data.vehicleClass, parsed.data.passengers, luggage))) {
     res.status(409).json({
