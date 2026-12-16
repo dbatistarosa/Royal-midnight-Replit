@@ -39,7 +39,15 @@ const bookingSchema = z.object({
   // Stored in E.164 (+13055550123); PhoneInput builds it from country + number.
   passengerPhone: z.string().refine(v => !!v && isValidPhoneNumber(v), "Enter a valid phone number for the selected country"),
   phoneCountry: z.string().length(2).optional(),
-  flightNumber: z.string().optional(),
+  // Airline code (2-char IATA or 3-letter ICAO) + 1-4 digits, optional suffix:
+  // AA1234, B6 723, JBU723. Booking 25 reached the chauffeur with the
+  // passenger's email in this field (browser autofill), which made the flight
+  // untrackable for pickup timing.
+  flightNumber: z
+    .string()
+    .trim()
+    .optional()
+    .refine((v) => !v || /^(?=[A-Z0-9]{0,2}[A-Z])[A-Z0-9]{2,3}\s?\d{1,4}[A-Z]?$/i.test(v), "Enter a flight number like AA1234"),
   specialRequests: z.string().optional(),
 });
 
@@ -309,7 +317,10 @@ export default function Book() {
       if (!bookingId || !bookingToken) {
         // Ask the server which booking this PI belongs to
         try {
-          const lookupRes = await fetch(`${API_BASE}/payments/find-booking?paymentIntentId=${encodeURIComponent(pi)}`);
+          const lookupRes = await fetch(`${API_BASE}/payments/find-booking?paymentIntentId=${encodeURIComponent(pi)}`, {
+            credentials: "include",
+            headers: savedToken ? { "X-Booking-Tracking-Token": savedToken } : undefined,
+          });
           if (lookupRes.ok) {
             const lookup = await lookupRes.json() as { bookingId?: number; trackingToken?: string | null };
             if (lookup.bookingId) bookingId = lookup.bookingId;
@@ -1510,7 +1521,7 @@ export default function Book() {
                         <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px]">
                           Flight Number <span className="normal-case text-gray-700 ml-1">optional</span>
                         </FormLabel>
-                        <FormControl><Input placeholder="AA1234" className={inputClass} {...field} /></FormControl>
+                        <FormControl><Input placeholder="AA1234" autoComplete="off" autoCapitalize="characters" className={inputClass} {...field} /></FormControl>
                         <FormMessage className="text-red-400 text-xs" />
                       </FormItem>
                     )} />

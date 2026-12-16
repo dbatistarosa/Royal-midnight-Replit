@@ -63,7 +63,7 @@ export function GuestBookingActions({
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        login(data.user, data.token);
+        login(data.user);
         setAccountState("done");
         return;
       }

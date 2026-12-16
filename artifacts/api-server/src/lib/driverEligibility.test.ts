@@ -56,6 +56,9 @@ describe("driverBlockReason", () => {
     const messages = (["not_approved", "compliance_hold", "suspended"] as const).map(driverBlockMessage);
     expect(new Set(messages).size).toBe(3);
     expect(driverBlockMessage("compliance_hold")).toMatch(/document/i);
+    expect(driverBlockMessage("compliance_hold")).toContain(
+      "No puedes aceptar viajes porque tienes documentos pendientes por subir.",
+    );
     expect(driverBlockMessage("suspended")).toMatch(/suspended/i);
   });
 });

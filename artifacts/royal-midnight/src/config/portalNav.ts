@@ -79,6 +79,9 @@ export const driverNavItems: PortalNavItem[] = [
   { label: "Documents", href: "/driver/documents", icon: FileText },
   { label: "Vehicles", href: "/driver/vehicles", icon: Car },
   { label: "Profile", href: "/driver/profile", icon: User },
+  // Public APK download page; listed here so chauffeurs who signed in on the
+  // website can find the phone app without asking dispatch for the link.
+  { label: "Get the App", href: "/driver-app", icon: Smartphone },
 ];
 
 export const passengerNavItems: PortalNavItem[] = [

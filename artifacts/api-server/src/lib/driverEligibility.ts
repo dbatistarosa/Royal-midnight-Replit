@@ -18,6 +18,8 @@
  * has exactly one place to be added and cannot be added to only half of them.
  */
 
+import { COMPLIANCE_HOLD_MESSAGE_ES, COMPLIANCE_HOLD_MESSAGE_EN } from "./compliance.js";
+
 /** Statuses that mean the account is stopped, as opposed to merely not free.
  *  "busy" and "offline" are availability, not discipline. */
 const SUSPENDED_STATUSES = new Set(["paused", "suspended", "inactive"]);
@@ -53,7 +55,9 @@ export function driverBlockMessage(reason: DriverBlockReason): string {
     case "not_approved":
       return "Your chauffeur account has not been approved yet.";
     case "compliance_hold":
-      return "Your account is on a compliance hold due to an expired document. Please upload a renewed document to resume accepting rides.";
+      // Owner's wording, Spanish first, with the English for drivers who read
+      // only English. Kept in compliance.ts so every surface says the same.
+      return `${COMPLIANCE_HOLD_MESSAGE_ES} ${COMPLIANCE_HOLD_MESSAGE_EN}`;
     case "suspended":
       return "Your account is suspended. Please contact the office to be reinstated.";
   }

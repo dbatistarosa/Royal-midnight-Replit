@@ -852,7 +852,7 @@ export async function sendComplianceReminder(params: {
 <p style="color:#9ca3af;font-size:14px;margin:0 0 24px">${statusText}</p>
 <p style="color:#9ca3af;font-size:14px;margin:0 0 24px">
   To continue accepting rides, please upload a renewed copy of your ${safeDocType} through your driver dashboard immediately.
-  ${daysRemaining <= 0 ? "<strong style=\"color:#ef4444\">Your account has been placed on hold until a valid document is approved.</strong>" : ""}
+  ${daysRemaining <= 0 ? "<strong style=\"color:#ef4444\">No puedes aceptar viajes porque tienes documentos pendientes por subir.</strong><br/><strong style=\"color:#ef4444\">Your account has been placed on hold until a valid document is approved.</strong>" : ""}
 </p>
 <p style="text-align:center;margin:0 0 24px;">
   <a href="${dashboardUrl}" style="background:#c9a84c;color:#050505;padding:12px 32px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px;display:inline-block">UPLOAD DOCUMENT</a>
@@ -861,7 +861,10 @@ export async function sendComplianceReminder(params: {
   Once your document is reviewed and approved by the Royal Midnight team, your account will be fully reinstated.
 </p>`);
 
-  await send(to, `[Action Required] Your ${docType} ${daysRemaining <= 0 ? "has expired" : `expires in ${daysRemaining} day${daysRemaining !== 1 ? "s" : ""}`}`, html, "compliance_reminder");
+  // The subject names the date, not a day count: the daily compliance job
+  // dedupes on recipient + subject, and a count that changed every day would
+  // send a fresh reminder each morning for 30 days.
+  await send(to, `[Action Required] Your ${docType} ${daysRemaining <= 0 ? "has expired" : `expires on ${expiryDate}`}`, html, "compliance_reminder");
 }
 
 export async function sendComplianceLockoutAdmin(params: {
@@ -870,8 +873,10 @@ export async function sendComplianceLockoutAdmin(params: {
   docType: string;
   expiryDate: string;
   ridesUnassigned: number;
+  /** Upcoming rides left with the held driver as a listed exception. */
+  ridesKept?: number[];
 }) {
-  const { driverName, driverEmail, docType, expiryDate, ridesUnassigned } = params;
+  const { driverName, driverEmail, docType, expiryDate, ridesUnassigned, ridesKept = [] } = params;
   const html = wrap(`
 <h2 style="color:#ef4444;margin:0 0 8px;font-size:22px;font-weight:600">🚨 URGENT: Driver Account Locked Out</h2>
 <p style="color:#9ca3af;margin:0 0 20px;font-size:14px">Royal Midnight — Compliance Enforcement</p>
@@ -887,7 +892,10 @@ export async function sendComplianceLockoutAdmin(params: {
 <p style="color:#e5e7eb;font-size:14px;margin:0 0 16px">
   ${ridesUnassigned > 0
     ? `<strong style="color:#f97316">${ridesUnassigned} upcoming ride${ridesUnassigned !== 1 ? "s have" : " has"} been automatically moved back to the Unassigned Dispatch pool.</strong> Please reassign them immediately.`
-    : "No upcoming rides were affected."}
+    : ridesKept.length === 0 ? "No upcoming rides were affected." : ""}
+  ${ridesKept.length > 0
+    ? `<br/>Kept with this driver as an exception: ${ridesKept.map(id => "#" + id).join(", ")}.`
+    : ""}
 </p>
 <p style="color:#9ca3af;font-size:14px;margin:0 0 24px">
   The driver's account will automatically unlock once you approve their renewed ${escapeHtml(docType)} in the Fleet → Compliance tab.

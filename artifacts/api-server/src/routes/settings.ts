@@ -22,6 +22,9 @@ const PUBLIC_SETTING_KEYS = [
   "social_instagram_url",
   "social_facebook_url",
   "social_google_profile_url",
+  // Chauffeur APK download link shown on /driver-app. Public by design: it is
+  // the link we hand to every driver; the app itself still requires login.
+  "driver_app_android_link",
 ];
 
 router.get("/settings/public", async (_req, res): Promise<void> => {

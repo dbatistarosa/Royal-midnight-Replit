@@ -1,9 +1,11 @@
 import type { Request, Response, NextFunction } from "express";
 import { resolveSession } from "../lib/session.js";
+import { bearerSessionToken } from "../lib/bearer.js";
 
 export interface AuthUser {
   userId: number;
   role: string;
+  stepUpUntil?: Date | null;
 }
 
 declare global {
@@ -25,16 +27,18 @@ export const SESSION_COOKIE = "rm_session";
  *  The React Native driver app has no cookie jar and stores its token in
  *  expo-secure-store — already the right place — so it keeps sending a bearer
  *  header, and both paths are accepted here. */
-function readSessionToken(req: Request): string | null {
+export function readSessionToken(req: Request): string | null {
+  // Bearer first: the CSRF guard (lib/csrf.ts) waives the Origin check when an
+  // Authorization header is present, so that header must be what authenticates
+  // the request — never an ambient cookie riding along with it.
+  // A malformed value such as "Bearer null" is not a token: fall through to
+  // the cookie (see lib/bearer.ts).
+  const bearer = bearerSessionToken(req.headers.authorization);
+  if (bearer) return bearer;
+
   const cookies = req.cookies as Record<string, string> | undefined;
   const fromCookie = cookies?.[SESSION_COOKIE];
   if (fromCookie && fromCookie.trim()) return fromCookie.trim();
-
-  const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith("Bearer ")) {
-    const token = authHeader.slice(7).trim();
-    if (token) return token;
-  }
   return null;
 }
 
@@ -64,7 +68,7 @@ export async function requireAdmin(req: Request, res: Response, next: NextFuncti
     return;
   }
 
-  req.currentUser = { userId: session.userId, role: session.role };
+  req.currentUser = { userId: session.userId, role: session.role, stepUpUntil: session.stepUpUntil };
   next();
 }
 
@@ -83,7 +87,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     return;
   }
 
-  req.currentUser = { userId: session.userId, role: session.role };
+  req.currentUser = { userId: session.userId, role: session.role, stepUpUntil: session.stepUpUntil };
   next();
 }
 
@@ -93,7 +97,7 @@ export async function optionalAuth(req: Request, _res: Response, next: NextFunct
   if (token) {
     const session = await resolveSession(token);
     if (session) {
-      req.currentUser = { userId: session.userId, role: session.role };
+      req.currentUser = { userId: session.userId, role: session.role, stepUpUntil: session.stepUpUntil };
     }
   }
   next();
