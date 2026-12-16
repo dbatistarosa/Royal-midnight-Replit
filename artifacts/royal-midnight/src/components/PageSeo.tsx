@@ -14,7 +14,9 @@ interface PageSeoProps {
 }
 
 export function PageSeo({ title, description, path = "", image = DEFAULT_IMAGE, noIndex = false, schema }: PageSeoProps) {
-  const fullTitle = title === SITE_NAME ? title : `${title} | ${SITE_NAME}`;
+  // Only brand the title when it is not branded already; otherwise the home
+  // page read "Royal Midnight — … | Royal Midnight" and Google cut it to "| Royal".
+  const fullTitle = title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
   const canonicalUrl = `${BASE_URL}${path}`;
   const schemaList = schema ? (Array.isArray(schema) ? schema : [schema]) : [];
 

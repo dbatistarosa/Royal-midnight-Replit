@@ -168,6 +168,8 @@ export async function firePostPaymentEmails(bookingId: number): Promise<void> {
     ),
     flightNumber: booking.flightNumber ?? null,
     specialRequests: booking.specialRequests ?? null,
+    trackingToken: booking.trackingToken ?? null,
+    hasAccount: booking.userId != null,
   };
 
   const approvedDrivers = await db

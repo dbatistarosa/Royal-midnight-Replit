@@ -85,6 +85,7 @@
     "@vercel/analytics": "^2.0.1",
     "@workspace/object-storage-web": "workspace:*",
     "jspdf": "^4.2.1",
+    "libphonenumber-js": "^1.13.18",
     "mapbox-gl": "^3.9.0",
     "qrcode.react": "^4.2.0",
     "react-helmet-async": "^3.0.0"

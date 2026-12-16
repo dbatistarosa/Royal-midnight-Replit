@@ -74,10 +74,19 @@ export type BookingEmailData = {
   flightNumber?: string | null;
   specialRequests?: string | null;
   status?: string;
+  /** Public manage-booking handle; when set, the passenger email links to it. */
+  trackingToken?: string | null;
+  /** False for guest checkouts: the email then offers an optional account. */
+  hasAccount?: boolean;
 };
 
 export async function sendBookingConfirmationPassenger(b: BookingEmailData) {
   const appUrl = process.env.APP_URL ?? "https://royalmidnight.com";
+  // Guests have no login, so /passenger/rides would be a dead end for them.
+  // The tracking page works with or without an account.
+  const manageUrl = b.trackingToken
+    ? `${appUrl}/booking-confirmation/${encodeURIComponent(b.trackingToken)}`
+    : `${appUrl}/passenger/rides`;
   const refNum = `RM-${String(b.id).padStart(4, "0")}`;
   const vehicleLabel = b.vehicleClass === "business" ? "Business Class Sedan" : b.vehicleClass === "suv" ? "Premium SUV" : b.vehicleClass;
   const dateStr = new Date(b.pickupAt).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "full", timeStyle: "short" });
@@ -129,8 +138,12 @@ export async function sendBookingConfirmationPassenger(b: BookingEmailData) {
 </div>
 
 <div style="text-align:center;margin-bottom:28px">
-  <a href="${appUrl}/passenger/rides" style="display:inline-block;background:#c9a84c;color:#050505;padding:12px 32px;text-decoration:none;font-weight:bold;font-size:12px;letter-spacing:2px;text-transform:uppercase">VIEW MY BOOKING</a>
+  <a href="${manageUrl}" style="display:inline-block;background:#c9a84c;color:#050505;padding:12px 32px;text-decoration:none;font-weight:bold;font-size:12px;letter-spacing:2px;text-transform:uppercase">VIEW OR CANCEL MY BOOKING</a>
 </div>
+${b.trackingToken && b.hasAccount === false ? `<p style="color:#888;font-size:12px;line-height:1.7;text-align:center;margin:0 0 20px">
+  No account needed to manage this ride. Want all your trips in one place?
+  <a href="${manageUrl}" style="color:#c9a84c">Create an optional password</a> from the same page.
+</p>` : ""}
 
 <p style="color:#666;font-size:12px;line-height:1.7;text-align:center">
   Your driver details will be sent closer to your pickup time.<br>

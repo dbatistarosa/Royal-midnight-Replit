@@ -26,6 +26,7 @@ import storageRouter from "./storage";
 import geoZonesRouter from "./geo-zones";
 import cronRouter from "./cron";
 import extrasRouter from "./extras";
+import leadsRouter from "./leads";
 
 const router: IRouter = Router();
 
@@ -58,5 +59,6 @@ router.use(storageRouter);
 router.use(geoZonesRouter);
 router.use(cronRouter);
 router.use(extrasRouter);
+router.use(leadsRouter);
 
 export default router;

@@ -29,7 +29,13 @@ import {
   bookingItineraryStopsTable,
 } from "@workspace/db";
 import { requireAuth, requireAdmin, optionalAuth } from "../middleware/auth.js";
-import { bookingLimiter } from "../lib/rateLimit.js";
+import { bookingLimiter, guestManageLimiter } from "../lib/rateLimit.js";
+import { emailMatches } from "../lib/guestAccess.js";
+import { hashPassword } from "../lib/hash.js";
+import { validatePassword } from "../lib/passwordPolicy.js";
+import { createSession } from "../lib/session.js";
+import { ensureUniqueReferralCode } from "../lib/referrals.js";
+import { setSessionCookie } from "./auth.js";
 import { signedObjectDownloadPath } from "../lib/signedUrl.js";
 import { hasPgErrorCode, UNDEFINED_COLUMN } from "../lib/pgError.js";
 import { hasDriverBlockTable } from "../lib/schemaGuards.js";
@@ -1248,6 +1254,107 @@ router.get("/bookings/track/:token", async (req, res): Promise<void> => {
       : null,
     promoCode: booking.promoCode ?? null,
     paymentType: booking.paymentType ?? null,
+    // Lets a guest manage the trip from this page: whether it can still be
+    // cancelled and at what fee, and whether an account already owns it.
+    cancellation: getCancellationPolicy(
+      booking.pickupAt,
+      booking.priceQuoted ? parseFloat(booking.priceQuoted) : 0,
+      booking.status,
+    ),
+    hasAccount: booking.userId != null,
+  });
+});
+
+const TRACKING_TOKEN_RE = /^[0-9a-f]{32,64}$/;
+
+async function bookingByTrackingToken(token: string) {
+  if (!TRACKING_TOKEN_RE.test(token)) return undefined;
+  const [booking] = await db.select().from(bookingsTable).where(eq(bookingsTable.trackingToken, token));
+  return booking;
+}
+
+const EMAIL_MISMATCH = { error: "That email doesn't match this reservation." };
+
+// Guest cancellation. The tracking token is only ever given to whoever made
+// the booking (confirmation page and email), the same trust model as
+// GET /bookings/track/:token. Same policy and refund settlement as a
+// signed-in cancel.
+router.post("/bookings/track/:token/cancel", guestManageLimiter(), async (req, res): Promise<void> => {
+  const booking = await bookingByTrackingToken(String(req.params["token"] ?? ""));
+  if (!booking) {
+    res.status(404).json({ error: "Booking not found" });
+    return;
+  }
+  if (!emailMatches(booking, req.body?.email)) {
+    req.log.warn({ ip: req.ip, bookingId: booking.id }, "guest_cancel_email_mismatch");
+    res.status(403).json(EMAIL_MISMATCH);
+    return;
+  }
+  req.log.info({ ip: req.ip, bookingId: booking.id }, "guest_cancel");
+  const result = await cancelBookingAs(
+    booking.id,
+    { userId: null, role: "passenger" },
+    (current) => current.trackingToken === booking.trackingToken,
+  );
+  res.status(result.status).json(result.body);
+});
+
+// Optional account after a guest checkout: set a password and the account is
+// created from the booking's own name, email and phone, then linked to it.
+router.post("/bookings/track/:token/account", guestManageLimiter(), async (req, res): Promise<void> => {
+  const booking = await bookingByTrackingToken(String(req.params["token"] ?? ""));
+  if (!booking) {
+    res.status(404).json({ error: "Booking not found" });
+    return;
+  }
+  if (!emailMatches(booking, req.body?.email)) {
+    res.status(403).json(EMAIL_MISMATCH);
+    return;
+  }
+  if (booking.userId != null) {
+    res.status(409).json({ error: "This booking is already linked to an account. Sign in to see it.", code: "ACCOUNT_EXISTS" });
+    return;
+  }
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  const pwError = validatePassword(password);
+  if (pwError) {
+    res.status(400).json({ error: pwError });
+    return;
+  }
+  const email = booking.passengerEmail.trim().toLowerCase();
+  const [existingUser] = await db.select({ id: usersTable.id }).from(usersTable)
+    .where(sql`lower(trim(${usersTable.email})) = ${email}`);
+  const [existingDriver] = await db.select({ id: driversTable.id }).from(driversTable)
+    .where(sql`lower(trim(${driversTable.email})) = ${email}`);
+  if (existingUser || existingDriver) {
+    res.status(409).json({ error: "An account with this email already exists. Sign in to see this booking.", code: "ACCOUNT_EXISTS" });
+    return;
+  }
+
+  const [user] = await db.insert(usersTable).values({
+    name: booking.passengerName,
+    email,
+    phone: booking.passengerPhone ?? null,
+    role: "passenger",
+    passwordHash: hashPassword(password),
+    referralCode: await ensureUniqueReferralCode(booking.passengerName),
+  }).returning();
+  await db.update(bookingsTable).set({ userId: user.id, updatedAt: new Date() })
+    .where(and(eq(bookingsTable.id, booking.id), isNull(bookingsTable.userId)));
+
+  const token = await createSession(user.id, user.role);
+  setSessionCookie(res, token);
+  res.status(201).json({
+    token,
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      role: user.role,
+      referralCode: user.referralCode,
+      createdAt: user.createdAt.toISOString(),
+    },
   });
 });
 
@@ -2206,6 +2313,8 @@ router.post(
           .where(eq(usersTable.id, caller.userId));
         const bookingEmailData = {
           ...parsedUpdated,
+          trackingToken: updated.trackingToken ?? null,
+          hasAccount: updated.userId != null,
           vehicleClass: parsedUpdated.vehicleClass ?? "business",
           passengers: parsedUpdated.passengers ?? 1,
           driverEarnings: await driverEarningsForBooking(
@@ -3215,15 +3324,22 @@ router.get(
 
 // ─── Cancel booking ───────────────────────────────────────────────────────────
 
-router.delete("/bookings/:id",requireAuth,async(req,res):Promise<void>=>{
- const params=CancelBookingParams.safeParse(req.params);
- if(!params.success){res.status(400).json({error:'Invalid booking id'});return;}
- const caller=req.currentUser!;
- const result=await withLock('payment:'+params.data.id,async tx=>{
-  await setActor(tx,caller.userId);
-  const [booking]=await tx.select().from(bookingsTable).where(eq(bookingsTable.id,params.data.id));
+/**
+ * Cancel a booking with the passenger cancellation policy. Shared by the
+ * signed-in route below and the guest route (authorised by tracking token),
+ * so both settle refunds exactly the same way.
+ */
+async function cancelBookingAs(
+  bookingId: number,
+  actor: { userId: number | null; role: string },
+  authorize: (booking: typeof bookingsTable.$inferSelect) => boolean,
+): Promise<{ status: number; body: Record<string, unknown> }> {
+ const caller=actor;
+ return withLock('payment:'+bookingId,async tx=>{
+  await setActor(tx,caller.userId ?? undefined);
+  const [booking]=await tx.select().from(bookingsTable).where(eq(bookingsTable.id,bookingId));
   if(!booking)return {status:404,body:{error:'Booking not found'}};
-  if(caller.role!=='admin'&&booking.userId!==caller.userId)return {status:403,body:{error:'Access denied'}};
+  if(!authorize(booking))return {status:403,body:{error:'Access denied'}};
   if(booking.status==='cancelled')return {status:200,body:{success:true}};
   if(['completed','in_progress'].includes(booking.status))return {status:409,body:{error:'This booking cannot be cancelled.'}};
   const policy=getCancellationPolicy(booking.pickupAt,Number(booking.priceQuoted),booking.status);
@@ -3235,6 +3351,13 @@ router.delete("/bookings/:id",requireAuth,async(req,res):Promise<void>=>{
   await tx.execute(sql`INSERT INTO app_jobs(key,kind,booking_id,payload) VALUES(${'booking-cancellation:'+booking.id},'booking-cancellation',${booking.id},${JSON.stringify(payload)}::jsonb) ON CONFLICT DO NOTHING`);
   return {status:200,body:{success:true,feePercent:policy.feePercent,feeAmount:policy.feeAmount,netRefund:policy.netRefund,settlementStatus:'queued'}};
  });
+}
+
+router.delete("/bookings/:id",requireAuth,async(req,res):Promise<void>=>{
+ const params=CancelBookingParams.safeParse(req.params);
+ if(!params.success){res.status(400).json({error:'Invalid booking id'});return;}
+ const caller=req.currentUser!;
+ const result=await cancelBookingAs(params.data.id,caller,booking=>caller.role==='admin'||booking.userId===caller.userId);
  res.status(result.status).json(result.body);
 });
 

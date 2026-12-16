@@ -445,7 +445,13 @@ function App({ ssrPath }: AppProps = {}) {
                 </WouterRouter>
               </ErrorBoundary>
               <Toaster />
-              <Analytics />
+              <Analytics
+                // Booking links carry a secret token; keep it out of analytics.
+                beforeSend={(event) => ({
+                  ...event,
+                  url: event.url.replace(/\/booking-confirmation\/[^/?#]+/, "/booking-confirmation/[token]"),
+                })}
+              />
             </TooltipProvider>
           </DriverStatusProvider>
         </AuthProvider>
