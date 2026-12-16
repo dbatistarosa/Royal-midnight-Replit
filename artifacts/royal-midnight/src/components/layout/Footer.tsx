@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { PHONE_DISPLAY, PHONE_TEL } from "@/lib/constants";
 
 export function Footer() {
   return (
@@ -38,6 +39,9 @@ export function Footer() {
           <div>
             <h4 className="text-white uppercase tracking-widest text-xs font-bold mb-6">Connect</h4>
             <ul className="space-y-4">
+              <li>
+                <a href={`tel:${PHONE_TEL}`} className="text-primary hover:text-primary/80 text-sm tracking-wider transition-colors">{PHONE_DISPLAY}</a>
+              </li>
               <li>
                 <a href="mailto:support@royalmidnight.com" className="text-gray-400 hover:text-primary text-sm transition-colors">support@royalmidnight.com</a>
               </li>

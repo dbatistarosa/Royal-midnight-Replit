@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
-import { Menu, X, User, LogOut, LayoutDashboard, Car } from "lucide-react";
+import { Menu, X, User, LogOut, LayoutDashboard, Car, Phone } from "lucide-react";
+import { PHONE_DISPLAY, PHONE_TEL } from "@/lib/constants";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth";
@@ -85,7 +86,7 @@ export function Navbar() {
         </Link>
 
         {/* Desktop Nav */}
-        <div className="hidden md:flex items-center space-x-8">
+        <div className="hidden lg:flex items-center space-x-8">
           {navLinks.map((link) => (
             <Link
               key={link.path}
@@ -153,6 +154,15 @@ export function Navbar() {
             </Link>
           )}
 
+          <a
+            href={`tel:${PHONE_TEL}`}
+            aria-label={`Call ${PHONE_DISPLAY}`}
+            className="flex items-center gap-2 text-primary hover:text-primary/80 text-sm tracking-wider whitespace-nowrap transition-colors"
+          >
+            <Phone className="w-4 h-4" />
+            <span className="hidden xl:inline">{PHONE_DISPLAY}</span>
+          </a>
+
           {!isDriver && (
             <Link href="/book">
               <Button className="bg-primary text-black hover:bg-primary/90 font-medium uppercase tracking-widest text-xs px-8 py-6 rounded-none">
@@ -162,18 +172,28 @@ export function Navbar() {
           )}
         </div>
 
-        {/* Mobile Nav Toggle */}
-        <button
-          className="md:hidden text-white"
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-        >
-          {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
+        {/* Mobile: call button stays in the bar, not hidden behind the menu */}
+        <div className="lg:hidden flex items-center gap-5">
+          <a
+            href={`tel:${PHONE_TEL}`}
+            aria-label={`Call ${PHONE_DISPLAY}`}
+            className="flex items-center justify-center w-10 h-10 border border-primary/40 text-primary hover:bg-primary/10 transition-colors"
+          >
+            <Phone size={18} />
+          </a>
+          <button
+            className="text-white"
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          >
+            {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Nav Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden absolute top-full left-0 w-full bg-black/95 backdrop-blur-xl border-b border-white/10 py-6 px-6 flex flex-col space-y-6">
+        <div className="lg:hidden absolute top-full left-0 w-full bg-black/95 backdrop-blur-xl border-b border-white/10 py-6 px-6 flex flex-col space-y-6">
           {navLinks.map((link) => (
             <Link
               key={link.path}

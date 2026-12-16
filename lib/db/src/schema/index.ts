@@ -30,3 +30,4 @@ export * from "./object-owners";
 export * from "./driver-accountability";
 export * from "./legal-acceptances";
 export * from "./social-posts";
+export * from "./booking-leads";

@@ -1,5 +1,9 @@
 export const API_BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") + "/api";
 
+/** Public booking line shown in the header and footer. */
+export const PHONE_DISPLAY = "+1-728-230-4531";
+export const PHONE_TEL = "+17282304531";
+
 export const AIRPORTS = [
   { value: "FLL", label: "Fort Lauderdale-Hollywood Int. (FLL)" },
   { value: "MIA", label: "Miami International (MIA)" },

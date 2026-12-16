@@ -15,6 +15,8 @@ import { PlacesAutocomplete } from "@/components/maps/PlacesAutocomplete";
 import { StripePaymentForm } from "@/components/payment/StripePaymentForm";
 import { AIRLINES_BY_AIRPORT, type FloridaAirportCode } from "@/data/airlines";
 import { PageSeo } from "@/components/PageSeo";
+import { PhoneInput, splitPhone, toE164 } from "@/components/booking/PhoneInput";
+import { isValidPhoneNumber, type CountryCode } from "libphonenumber-js";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,10 +36,11 @@ const bookingSchema = z.object({
   luggage: z.coerce.number().min(0).max(6),
   passengerName: z.string().min(2, "Full name is required"),
   passengerEmail: z.string().email("Valid email is required"),
-  passengerPhone: z.string().min(10, "Phone number is required"),
+  // Stored in E.164 (+13055550123); PhoneInput builds it from country + number.
+  passengerPhone: z.string().refine(v => !!v && isValidPhoneNumber(v), "Enter a valid phone number for the selected country"),
+  phoneCountry: z.string().length(2).optional(),
   flightNumber: z.string().optional(),
   specialRequests: z.string().optional(),
-  password: z.string().optional(),
 });
 
 type BookingFormValues = z.infer<typeof bookingSchema>;
@@ -195,7 +198,7 @@ function detectAirportCode(address: string): AirportCode | null {
 export default function Book() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const { user, login, token, isAuthenticated } = useAuth();
+  const { user, token, isAuthenticated } = useAuth();
   const [step, setStep] = useState<StepKey>(1);
   const [quotes, setQuotes] = useState<Record<string, QuoteResult | null>>({});
   const [selectedVehicle, setSelectedVehicle] = useState<string | null>(null);
@@ -356,7 +359,7 @@ export default function Book() {
       passengerPhone: user?.phone || "",
       flightNumber: "",
       specialRequests: "",
-      password: "",
+      phoneCountry: "US",
       pickupTime: "12:00",
     },
   });
@@ -384,9 +387,9 @@ export default function Book() {
             passengerName: v.passengerName,
             passengerEmail: v.passengerEmail,
             passengerPhone: v.passengerPhone,
+            phoneCountry: v.phoneCountry,
             flightNumber: v.flightNumber,
             specialRequests: v.specialRequests,
-            // password: never persisted
           },
           selectedVehicle,
           waypoints,
@@ -435,9 +438,9 @@ export default function Book() {
         passengerName:    String(f.passengerName ?? ""),
         passengerEmail:   String(f.passengerEmail ?? ""),
         passengerPhone:   String(f.passengerPhone ?? ""),
+        phoneCountry:     typeof f.phoneCountry === "string" ? f.phoneCountry : "US",
         flightNumber:     String(f.flightNumber ?? ""),
         specialRequests:  String(f.specialRequests ?? ""),
-        password:         "", // never restored
       });
 
       if (d.selectedVehicle) setSelectedVehicle(d.selectedVehicle as string);
@@ -465,7 +468,10 @@ export default function Book() {
     if (user) {
       form.setValue("passengerName", user.name || "");
       form.setValue("passengerEmail", user.email || "");
-      form.setValue("passengerPhone", user.phone || "");
+      // Older accounts stored free-text numbers; normalise to E.164 when we can.
+      const { country, national } = splitPhone(user.phone || "");
+      form.setValue("passengerPhone", toE164(country, national));
+      form.setValue("phoneCountry", country);
     }
   }, [user]);
 
@@ -563,7 +569,7 @@ export default function Book() {
   const handleGetQuotes = async () => {
     const valid = await form.trigger([
       "pickupAddress", "dropoffAddress", "pickupDate", "pickupTime",
-      "passengers", "luggage", "passengerName", "passengerEmail", "passengerPhone",
+      "passengers", "luggage",
     ]);
     if (!valid) return;
 
@@ -655,46 +661,58 @@ export default function Book() {
     setIsGettingQuotes(false);
   };
 
-  const ensureAccount = useCallback(async (name: string, email: string, phone: string, password: string): Promise<number | null> => {
-    if (user) return user.id;
-
-    type AuthResponse = { token: string; user: { id: number; name: string; email: string; phone: string | null; role: "passenger" | "driver" | "admin" } };
-
-    const regRes = await fetch(`${API_BASE}/auth/register`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, phone, password, role: "passenger" }),
+  // Errors from form.trigger() don't clear on their own (reValidateMode only
+  // kicks in after handleSubmit), so re-check a contact field as it is fixed.
+  useEffect(() => {
+    const contactFields = ["passengerName", "passengerEmail", "passengerPhone"] as const;
+    const sub = form.watch((_, { name }) => {
+      const field = contactFields.find(f => f === name);
+      if (field && form.getFieldState(field).error) void form.trigger(field);
     });
+    return () => sub.unsubscribe();
+  }, [form]);
 
-    if (regRes.ok) {
-      const data = await regRes.json() as AuthResponse;
-      login(data.user, data.token);
-      return data.user.id;
+  // Contact details are asked for after the passenger has seen prices and
+  // picked a vehicle. Save them as a lead right away so someone who stops
+  // before paying can still be reached. Fire-and-forget: a failed save must
+  // never block the booking.
+  const handleContinueToReview = async () => {
+    if (!selectedVehicle) return;
+    const valid = await form.trigger(["passengerName", "passengerEmail", "passengerPhone"]);
+    if (!valid) return;
+
+    const v = form.getValues();
+    let leadKey = sessionStorage.getItem("rm_lead_key");
+    if (!leadKey) {
+      leadKey = crypto.randomUUID();
+      sessionStorage.setItem("rm_lead_key", leadKey);
     }
+    const pickupAt = v.pickupDate && v.pickupTime
+      ? new Date(`${format(v.pickupDate, "yyyy-MM-dd")}T${v.pickupTime}:00`).toISOString()
+      : undefined;
+    fetch(`${API_BASE}/leads`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { "Authorization": `Bearer ${token}` } : {}) },
+      keepalive: true,
+      body: JSON.stringify({
+        leadKey,
+        name: v.passengerName,
+        email: v.passengerEmail,
+        phone: v.passengerPhone,
+        phoneCountry: v.phoneCountry,
+        pickupAddress: v.pickupAddress,
+        dropoffAddress: v.dropoffAddress,
+        pickupAt,
+        vehicleClass: selectedVehicle,
+        passengers: Number(v.passengers),
+        luggage: Number(v.luggage),
+        charterMode,
+        quotedTotal: selectedQuote?.totalWithTax,
+      }),
+    }).catch(() => { /* lead capture is best-effort */ });
 
-    const regData = await regRes.json() as { error?: string };
-    if (regData.error?.includes("already registered")) {
-      if (!password) {
-        toast({ title: "Account exists", description: "An account with this email already exists. Please enter your existing password.", variant: "destructive" });
-        return null;
-      }
-      const loginRes = await fetch(`${API_BASE}/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      if (loginRes.ok) {
-        const data = await loginRes.json() as AuthResponse;
-        login(data.user, data.token);
-        return data.user.id;
-      }
-      toast({ title: "Incorrect password", description: "An account exists with this email. The password you entered is incorrect.", variant: "destructive" });
-      return null;
-    }
-
-    toast({ title: "Account error", description: regData.error || "Could not create account.", variant: "destructive" });
-    return null;
-  }, [user, login, toast]);
+    setStep(3);
+  };
 
   const handleConfirmAndPay = async () => {
     if (!selectedQuote || !selectedVehicle) return;
@@ -712,10 +730,14 @@ export default function Book() {
     let existingBookingId: number | null = rawExistingId;
     if (rawExistingId) {
       try {
-        const authHeader: Record<string, string> = token ? { "Authorization": `Bearer ${token}` } : {};
-        const checkRes = await fetch(`${API_BASE}/bookings/${rawExistingId}`, {
-          headers: { ...authHeader },
-        });
+        // Guests have no session, so GET /bookings/:id would 401; the tracking
+        // token issued at creation proves ownership instead.
+        const guestToken = pendingBookingTokenRef.current ?? sessionStorage.getItem("rm_pending_booking_token");
+        const checkRes = token
+          ? await fetch(`${API_BASE}/bookings/${rawExistingId}`, { headers: { "Authorization": `Bearer ${token}` } })
+          : guestToken
+            ? await fetch(`${API_BASE}/bookings/track/${guestToken}`)
+            : new Response(null, { status: 404 });
         if (checkRes.ok) {
           const bk = await checkRes.json() as { status: string; priceQuoted: number };
           const priceMatch = Math.abs((bk.priceQuoted ?? 0) - effectiveTotal) <= 0.01;
@@ -748,15 +770,6 @@ export default function Book() {
       }
     }
 
-    // Must match MIN_PASSWORD_LENGTH in the API's passwordPolicy.ts — a
-    // looser check here just means ensureAccount()'s /auth/register call
-    // rejects it after the whole booking form (and payment) already went
-    // through, and the passenger sees a contradictory error at checkout.
-    if (!existingBookingId && !user && (!values.password || values.password.length < 12)) {
-      toast({ title: "Password required", description: "Please create a password (min 12 characters) to track your booking.", variant: "destructive" });
-      return;
-    }
-
     setIsConfirming(true);
     setPaymentError("");
     try {
@@ -778,11 +791,12 @@ export default function Book() {
         if (!pendingBookingIdRef.current) pendingBookingIdRef.current = existingBookingId;
         if (!pendingBookingId) setPendingBookingId(existingBookingId);
       } else {
-        // Step 2: Ensure the user has an account
-        const userId = await ensureAccount(values.passengerName, values.passengerEmail, values.passengerPhone, values.password || "");
-        if (userId === null) { setIsConfirming(false); return; }
+        // Guest checkout: no account is required. Signed-in passengers keep
+        // their userId; guest bookings show up in an account registered later
+        // with the same email (GET /bookings matches on email).
+        const userId = user?.id ?? null;
 
-        // Step 3: Create the booking in awaiting_payment state
+        // Step 2: Create the booking in awaiting_payment state
         const isoDate = new Date(`${format(values.pickupDate, "yyyy-MM-dd")}T${values.pickupTime}:00`).toISOString();
         const bookingRes = await fetch(`${API_BASE}/bookings`, {
           method: "POST",
@@ -1298,86 +1312,6 @@ export default function Book() {
                   </div>
                 </div>
 
-                {/* Passenger info section */}
-                <div className="bg-[#0a0a0a] border border-white/8 border-t-0 p-5 sm:p-7 md:p-10 space-y-6">
-                  <div className="flex items-center gap-3 mb-1">
-                    <div className="w-5 h-px bg-primary" />
-                    <p className="text-xs uppercase tracking-[0.3em] text-primary">Passenger Information</p>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <FormField control={form.control} name="passengerName" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px]">Full Name</FormLabel>
-                        <FormControl><Input placeholder="John Smith" className={inputClass} {...field} /></FormControl>
-                        <FormMessage className="text-red-400 text-xs" />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="passengerEmail" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px]">Email Address</FormLabel>
-                        <FormControl><Input type="email" placeholder="john@example.com" className={inputClass} {...field} /></FormControl>
-                        <FormMessage className="text-red-400 text-xs" />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="passengerPhone" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px]">Phone Number</FormLabel>
-                        <FormControl><Input type="tel" placeholder="+1 (305) 000-0000" className={inputClass} {...field} /></FormControl>
-                        <FormMessage className="text-red-400 text-xs" />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="flightNumber" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px]">
-                          Flight Number <span className="normal-case text-gray-700 ml-1">optional</span>
-                        </FormLabel>
-                        <FormControl><Input placeholder="AA1234" className={inputClass} {...field} /></FormControl>
-                        <FormMessage className="text-red-400 text-xs" />
-                      </FormItem>
-                    )} />
-                  </div>
-
-                  <FormField control={form.control} name="specialRequests" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px]">
-                        Special Requests <span className="normal-case text-gray-700 ml-1">optional</span>
-                      </FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="Child seat, water preference, meet & greet instructions..."
-                          className="bg-white/4 border border-white/12 text-white rounded-none min-h-[90px] resize-none focus:outline-none focus:border-primary/60 text-sm placeholder:text-gray-600"
-                          {...field}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )} />
-                </div>
-
-                {/* Account creation */}
-                {!user && (
-                  <div className="bg-[#0d0a04] border border-primary/15 border-t-0 p-7 md:p-10">
-                    <div className="flex items-start gap-4">
-                      <Lock className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                      <div className="flex-1 space-y-4">
-                        <div>
-                          <p className="text-sm text-white font-medium">Create your account to track your ride</p>
-                          <p className="text-xs text-gray-600 mt-1">A Royal Midnight account will be linked to your booking so you can track your driver in real time.</p>
-                        </div>
-                        <FormField control={form.control} name="password" render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px]">Create Password</FormLabel>
-                            <FormControl>
-                              <Input type="password" placeholder="Minimum 12 characters" className={`${inputClass} max-w-sm`} {...field} />
-                            </FormControl>
-                            <FormMessage className="text-red-400 text-xs" />
-                          </FormItem>
-                        )} />
-                      </div>
-                    </div>
-                  </div>
-                )}
-
                 <div className="flex justify-end pt-5">
                   <Button
                     type="button"
@@ -1531,15 +1465,82 @@ export default function Book() {
                   );
                 })}
 
+                {/* Contact details — asked once prices are visible, saved as a lead on Continue */}
+                <div className="bg-[#0a0a0a] border border-white/8 p-5 sm:p-7 md:p-10 space-y-6">
+                  <div className="flex items-center gap-3 mb-1">
+                    <div className="w-5 h-px bg-primary" />
+                    <p className="text-xs uppercase tracking-[0.3em] text-primary">Passenger Information</p>
+                  </div>
+                  <p className="text-xs text-gray-500 -mt-3">No account needed. We use these only to confirm your ride and reach you about it.</p>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <FormField control={form.control} name="passengerName" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px]">Full Name</FormLabel>
+                        <FormControl><Input placeholder="John Smith" className={inputClass} {...field} /></FormControl>
+                        <FormMessage className="text-red-400 text-xs" />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="passengerEmail" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px]">Email Address</FormLabel>
+                        <FormControl><Input type="email" placeholder="john@example.com" className={inputClass} {...field} /></FormControl>
+                        <FormMessage className="text-red-400 text-xs" />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="passengerPhone" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px]">Phone Number</FormLabel>
+                        <FormControl>
+                          <PhoneInput
+                            value={field.value}
+                            country={(form.watch("phoneCountry") || "US") as CountryCode}
+                            inputClassName={inputClass}
+                            onChange={(e164, country) => {
+                              form.setValue("phoneCountry", country);
+                              field.onChange(e164);
+                            }}
+                          />
+                        </FormControl>
+                        <FormMessage className="text-red-400 text-xs" />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="flightNumber" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px]">
+                          Flight Number <span className="normal-case text-gray-700 ml-1">optional</span>
+                        </FormLabel>
+                        <FormControl><Input placeholder="AA1234" className={inputClass} {...field} /></FormControl>
+                        <FormMessage className="text-red-400 text-xs" />
+                      </FormItem>
+                    )} />
+                  </div>
+
+                  <FormField control={form.control} name="specialRequests" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px]">
+                        Special Requests <span className="normal-case text-gray-700 ml-1">optional</span>
+                      </FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Child seat, water preference, meet & greet instructions..."
+                          className="bg-white/4 border border-white/12 text-white rounded-none min-h-[90px] resize-none focus:outline-none focus:border-primary/60 text-sm placeholder:text-gray-600"
+                          {...field}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )} />
+                </div>
+
                 <div className="flex justify-between pt-3">
                   <Button type="button" variant="outline" onClick={() => { sessionStorage.removeItem("rm_pending_booking_id"); sessionStorage.removeItem("rm_pending_booking_token"); setPendingBookingId(null); pendingBookingIdRef.current = null; pendingBookingTokenRef.current = null; setStep(1); }} className="border-white/15 text-white/60 hover:text-white hover:bg-white/5 rounded-none uppercase tracking-widest text-xs px-6 h-11">
                     <ChevronLeft className="w-4 h-4 mr-1" /> Back
                   </Button>
                   <Button
                     type="button"
-                    onClick={() => selectedVehicle && setStep(3)}
+                    onClick={handleContinueToReview}
                     disabled={!selectedVehicle}
-                    className="bg-primary text-black hover:bg-primary/90 font-semibold uppercase tracking-[0.2em] text-xs px-12 h-[52px] rounded-none shadow-[0_0_30px_rgba(201,168,76,0.2)]"
+                    className="bg-primary text-black hover:bg-primary/90 font-semibold uppercase tracking-[0.12em] sm:tracking-[0.2em] text-xs px-5 sm:px-12 h-[52px] rounded-none shadow-[0_0_30px_rgba(201,168,76,0.2)]"
                   >
                     Continue to Review <ArrowRight className="w-4 h-4 ml-2" />
                   </Button>

@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import { useRoute, Link } from "wouter";
+import { Helmet } from "react-helmet-async";
 import { API_BASE } from "@/lib/constants";
 import { useAuth } from "@/contexts/auth";
 import { format } from "date-fns";
 import { CheckCircle2, Loader2, Calendar, MapPin, User, Mail, CreditCard, Car, Users, Plane, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useVehicleClasses } from "@/hooks/useVehicleClasses";
+import { GuestBookingActions, type CancellationPolicy } from "@/components/booking/GuestBookingActions";
 
 type PublicBooking = {
   id: number;
@@ -24,6 +26,8 @@ type PublicBooking = {
   discountAmount?: number | null;
   promoCode?: string | null;
   paymentType?: string | null;
+  cancellation?: CancellationPolicy | null;
+  hasAccount?: boolean;
 };
 
 async function fetchBooking(token: string): Promise<PublicBooking> {
@@ -164,6 +168,8 @@ export default function BookingConfirmation() {
 
   return (
     <div className="min-h-screen bg-[#050505] pt-32 pb-24">
+      {/* The URL is a secret manage-booking link: never send it as a Referer. */}
+      <Helmet><meta name="referrer" content="no-referrer" /></Helmet>
       <div className="container mx-auto px-6 max-w-3xl">
         <div className="bg-black border border-white/10 p-8 md:p-16 text-center relative overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-50" />
@@ -342,12 +348,23 @@ export default function BookingConfirmation() {
                 </div>
               )}
 
+              <GuestBookingActions
+                token={token}
+                cancellation={booking.cancellation}
+                hasAccount={booking.hasAccount}
+                onChanged={() => { fetchBooking(token).then(setBooking).catch(() => {}); }}
+              />
+
               <div className="flex flex-col sm:flex-row justify-center gap-4">
-                <Link href="/passenger/rides">
-                  <Button className="w-full sm:w-auto bg-primary text-black hover:bg-primary/90 font-medium uppercase tracking-widest text-xs px-8 py-6 rounded-none">
-                    View My Bookings
-                  </Button>
-                </Link>
+                {/* Guests have no login, so "My Bookings" would be a dead end;
+                    this page is their way back to the ride. */}
+                {user && (
+                  <Link href={viewBookingsHref}>
+                    <Button className="w-full sm:w-auto bg-primary text-black hover:bg-primary/90 font-medium uppercase tracking-widest text-xs px-8 py-6 rounded-none">
+                      View My Bookings
+                    </Button>
+                  </Link>
+                )}
                 <Link href="/">
                   <Button variant="outline" className="w-full sm:w-auto border-white/20 text-white hover:bg-white hover:text-black font-medium uppercase tracking-widest text-xs px-8 py-6 rounded-none">
                     Return Home

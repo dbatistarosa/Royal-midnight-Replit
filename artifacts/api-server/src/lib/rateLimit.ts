@@ -106,6 +106,19 @@ export function bookingLimiter(): RateLimitRequestHandler {
   });
 }
 
+/** Managing a booking without an account (cancel, optional sign-up) from its
+ *  tracking link. A legitimate passenger needs a handful of tries at most;
+ *  this keeps anyone from hammering the email check behind a leaked link. */
+export function guestManageLimiter(): RateLimitRequestHandler {
+  return rateLimit({
+    ...shared,
+    store: storeFor("guest-manage"),
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    message: { error: "Too many attempts. Please try again in a few minutes." },
+  });
+}
+
 /** Promo codes are short and guessable, and validating one costs the attacker
  *  nothing. This is the only thing standing between the codes and enumeration. */
 export function promoLimiter(): RateLimitRequestHandler {

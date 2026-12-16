@@ -58,7 +58,7 @@ const otpLimiter = rateLimit({
  *
  *  SameSite=Lax is correct here: the SPA calls the API on its own origin via the
  *  Vercel /api rewrite, so the cookie is never a cross-site request. */
-function setSessionCookie(res: import("express").Response, token: string): void {
+export function setSessionCookie(res: import("express").Response, token: string): void {
   res.cookie(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production" || !!process.env.VERCEL_ENV,
