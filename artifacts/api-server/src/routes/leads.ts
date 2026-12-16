@@ -3,7 +3,7 @@ import { z } from "zod/v4";
 import { db, bookingLeadsTable } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { optionalAuth, requireAdmin } from "../middleware/auth.js";
-import { bookingLimiter } from "../lib/rateLimit.js";
+import { leadLimiter } from "../lib/rateLimit.js";
 import { normalizePhone } from "../lib/phone.js";
 import { rows as resultRows } from "../lib/durability.js";
 
@@ -30,7 +30,7 @@ const leadSchema = z.object({
   quotedTotal: z.number().min(0).max(1_000_000).optional(),
 });
 
-router.post("/leads", bookingLimiter(), optionalAuth, async (req, res): Promise<void> => {
+router.post("/leads", leadLimiter(), optionalAuth, async (req, res): Promise<void> => {
   const parsed = leadSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid lead details" });

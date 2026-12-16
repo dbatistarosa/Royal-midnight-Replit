@@ -878,7 +878,7 @@ export default function Book() {
           const err = await bookingRes.json() as { error?: string };
           throw new Error(err.error || "Could not create reservation. Please try again.");
         }
-        const booking = await bookingRes.json() as { id: number; trackingToken?: string | null };
+        const booking = await bookingRes.json() as { id: number; trackingToken?: string | null; priceQuoted?: number | null };
         bookingId = booking.id;
         setPendingBookingId(bookingId);
         pendingBookingIdRef.current = bookingId;
@@ -886,6 +886,19 @@ export default function Book() {
         // Persist for 3DS redirect recovery (page reload wipes React state)
         sessionStorage.setItem("rm_pending_booking_id", String(bookingId));
         if (booking.trackingToken) sessionStorage.setItem("rm_pending_booking_token", booking.trackingToken);
+
+        // The server re-checks the promo code against the final email and phone
+        // and drops the discount if that customer already used it. The card is
+        // charged the server's price, so never continue to payment while the
+        // screen still shows a discounted total. Clearing the code makes the
+        // displayed total match; the next "Pay" reuses this booking.
+        if (typeof booking.priceQuoted === "number" && Math.abs(booking.priceQuoted - effectiveTotal) > 0.01) {
+          setPromoResult(null);
+          setPromoCode("");
+          throw new Error(
+            `Your promo code could not be applied to this reservation (it may already have been used with this email or phone). The total is now $${booking.priceQuoted.toFixed(2)}. Review it and press Pay again to continue.`,
+          );
+        }
       }
 
       // A 100%-off promo code can bring the total to $0 — there's no card to charge.

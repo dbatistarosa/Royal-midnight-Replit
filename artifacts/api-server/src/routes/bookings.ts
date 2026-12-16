@@ -2558,6 +2558,8 @@ router.post(
         await Promise.allSettled([
           sendDriverOnWay({
             ...b,
+            trackingToken: booking.trackingToken ?? null,
+            hasAccount: booking.userId != null,
             vehicleClass: b.vehicleClass ?? "business",
             passengers: b.passengers ?? 1,
           }),
@@ -2626,6 +2628,8 @@ router.post(
         await Promise.allSettled([
           sendDriverArrived({
             ...b,
+            trackingToken: booking.trackingToken ?? null,
+            hasAccount: booking.userId != null,
             vehicleClass: b.vehicleClass ?? "business",
             passengers: b.passengers ?? 1,
           }),

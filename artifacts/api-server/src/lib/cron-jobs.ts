@@ -48,6 +48,8 @@ export async function sendReviewRequests(): Promise<void> {
           vehicleClass: claimed.vehicleClass ?? "standard",
           passengers: claimed.passengers ?? 1,
           priceQuoted: parseFloat(String(claimed.priceQuoted)),
+          trackingToken: claimed.trackingToken ?? null,
+          hasAccount: claimed.userId != null,
         });
         logger.info({ bookingId: claimed.id }, "Review request sent");
       } catch (err) {

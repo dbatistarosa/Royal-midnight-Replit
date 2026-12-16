@@ -55,6 +55,7 @@ export async function notifyTripCompletion(bookingId: number) {
     pickupAddress: b.pickupAddress, dropoffAddress: b.dropoffAddress,
     pickupAt: b.pickupAt.toISOString(), vehicleClass: b.vehicleClass ?? "standard",
     passengers: b.passengers ?? 1, priceQuoted: Number(b.priceQuoted),
+    trackingToken: b.trackingToken ?? null, hasAccount: b.userId != null,
   }, b.tipAmount == null ? null : Number(b.tipAmount), Number(b.extraCharge) || null);
   if (b.userId) await maybeRewardReferrerForCompletedRide(b.userId);
 }

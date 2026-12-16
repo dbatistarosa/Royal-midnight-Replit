@@ -80,6 +80,20 @@ export type BookingEmailData = {
   hasAccount?: boolean;
 };
 
+/**
+ * Where a passenger email button should send them. A guest booking (no
+ * account) cannot open /passenger/* — it requires sign-in — so it goes to
+ * the public tracking page, which shows status and lets them cancel or
+ * create an account. Bookings with an account keep the original link.
+ */
+export function passengerLink(b: Pick<BookingEmailData, "trackingToken" | "hasAccount">, accountPath: string): string {
+  const appUrl = process.env.APP_URL ?? "https://royalmidnight.com";
+  if (b.hasAccount === false && b.trackingToken) {
+    return `${appUrl}/booking-confirmation/${encodeURIComponent(b.trackingToken)}`;
+  }
+  return `${appUrl}${accountPath}`;
+}
+
 export async function sendBookingConfirmationPassenger(b: BookingEmailData) {
   const appUrl = process.env.APP_URL ?? "https://royalmidnight.com";
   // Guests have no login, so /passenger/rides would be a dead end for them.
@@ -271,7 +285,7 @@ export async function sendDriverAcceptedPassenger(
   ${row("Date &amp; Time", new Date(b.pickupAt).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "full", timeStyle: "short" }))}
   ${b.flightNumber ? row("Flight", escapeHtml(b.flightNumber)) : ""}
 </table>
-<p style="margin-top:24px"><a href="${appUrl}/passenger/rides" style="background:#c9a84c;color:#050505;padding:10px 24px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px">VIEW MY RIDES</a></p>
+<p style="margin-top:24px"><a href="${passengerLink(b, "/passenger/rides")}" style="background:#c9a84c;color:#050505;padding:10px 24px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px">VIEW MY RIDES</a></p>
 <p style="margin-top:20px;color:#888;font-size:12px">
   Please be ready at the pickup location at the scheduled time.<br>
   <strong style="color:#c9a84c">Royal Midnight Luxury Transportation</strong>
@@ -376,7 +390,7 @@ export async function sendDriverOnWay(b: BookingEmailData) {
   <strong style="color:#c9a84c">Royal Midnight Luxury Transportation</strong>
 </p>
 <p style="margin-top:20px">
-  <a href="${appUrl}/passenger/rides" style="background:#c9a84c;color:#050505;padding:10px 24px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px">VIEW MY BOOKING</a>
+  <a href="${passengerLink(b, "/passenger/rides")}" style="background:#c9a84c;color:#050505;padding:10px 24px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px">VIEW MY BOOKING</a>
 </p>`);
   await send(b.passengerEmail, `Your Driver Is On the Way — Royal Midnight ${bookingRef}`, html, "driver_on_way_passenger");
 }
@@ -397,7 +411,7 @@ export async function sendDriverArrived(b: BookingEmailData) {
   <strong style="color:#c9a84c">Royal Midnight Luxury Transportation</strong>
 </p>
 <p style="margin-top:20px">
-  <a href="${appUrl}/passenger/rides" style="background:#c9a84c;color:#050505;padding:10px 24px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px">VIEW MY BOOKING</a>
+  <a href="${passengerLink(b, "/passenger/rides")}" style="background:#c9a84c;color:#050505;padding:10px 24px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px">VIEW MY BOOKING</a>
 </p>`);
   await send(b.passengerEmail, `Your Driver Has Arrived — Royal Midnight ${bookingRef}`, html, "driver_arrived_passenger");
 }
@@ -422,7 +436,7 @@ export async function sendTripCompletionEmail(b: BookingEmailData, tipAmount?: n
   ${row("Total Charged", `<span style="color:#c9a84c;font-weight:bold">$${total.toFixed(2)}</span>`)}
 </table>
 <p style="margin-top:28px">
-  <a href="${appUrl}/passenger/rides/${b.id}" style="background:#c9a84c;color:#050505;padding:10px 24px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px">RATE YOUR RIDE</a>
+  <a href="${passengerLink(b, `/passenger/rides/${b.id}`)}" style="background:#c9a84c;color:#050505;padding:10px 24px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px">RATE YOUR RIDE</a>
 </p>
 <p style="margin-top:20px;color:#888;font-size:12px">
   We value your feedback. Please take a moment to rate your driver.<br>
@@ -963,7 +977,7 @@ export async function sendReviewRequestEmail(b: BookingEmailData) {
   ${row("Date", new Date(b.pickupAt).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "full", timeStyle: "short" }))}
 </table>
 <p style="margin-top:28px">
-  <a href="${appUrl}/passenger/rides/${b.id}" style="background:#c9a84c;color:#050505;padding:10px 24px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px">LEAVE A REVIEW</a>
+  <a href="${passengerLink(b, `/passenger/rides/${b.id}`)}" style="background:#c9a84c;color:#050505;padding:10px 24px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px">LEAVE A REVIEW</a>
 </p>
 <p style="margin-top:20px;color:#888;font-size:12px">
   <strong style="color:#c9a84c">Royal Midnight Luxury Transportation</strong>

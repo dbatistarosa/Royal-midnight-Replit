@@ -106,6 +106,19 @@ export function bookingLimiter(): RateLimitRequestHandler {
   });
 }
 
+/** Lead capture on /book (POST /leads). Its own bucket so that saving
+ *  contact details while a passenger edits them can never use up the
+ *  allowance that creating the booking itself depends on. */
+export function leadLimiter(): RateLimitRequestHandler {
+  return rateLimit({
+    ...shared,
+    store: storeFor("lead"),
+    windowMs: 60 * 1000,
+    limit: 30,
+    message: { error: "Too many requests. Please wait a moment." },
+  });
+}
+
 /** Managing a booking without an account (cancel, optional sign-up) from its
  *  tracking link. A legitimate passenger needs a handful of tries at most;
  *  this keeps anyone from hammering the email check behind a leaked link. */
