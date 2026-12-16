@@ -77,6 +77,7 @@ const AdminDispatch = lazy(() => import("@/pages/admin/dispatch"));
 const AdminDriverApp = lazy(() => import("@/pages/admin/driver-app"));
 const AdminPricing = lazy(() => import("@/pages/admin/pricing"));
 const AdminPromos = lazy(() => import("@/pages/admin/promos"));
+const AdminLeads = lazy(() => import("@/pages/admin/leads"));
 const AdminExtras = lazy(() => import("@/pages/admin/extras"));
 const AdminAffiliates = lazy(() => import("@/pages/admin/affiliates"));
 const AdminCorporateAccounts = lazy(() => import("@/pages/admin/corporate-accounts"));
@@ -332,6 +333,9 @@ function Router() {
       </Route>
       <Route path="/admin/promos">
         <AdminRoute component={AdminPromos} />
+      </Route>
+      <Route path="/admin/leads">
+        <AdminRoute component={AdminLeads} />
       </Route>
       <Route path="/admin/extras">
         <AdminRoute component={AdminExtras} />

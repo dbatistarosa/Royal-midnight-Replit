@@ -1,0 +1,127 @@
+import { useCallback, useEffect, useState } from "react";
+import { PortalLayout } from "@/components/layout/PortalLayout";
+import { Loader2, Phone, Mail, MessageCircle, RefreshCw } from "lucide-react";
+import { format } from "date-fns";
+import { API_BASE } from "@/lib/constants";
+import { useAuth } from "@/contexts/auth";
+import { adminNavItems } from "@/config/portalNav";
+
+type Lead = {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  pickupAddress: string | null;
+  dropoffAddress: string | null;
+  pickupAt: string | null;
+  vehicleClass: string | null;
+  passengers: number | null;
+  quotedTotal: number | null;
+  createdAt: string;
+  updatedAt: string;
+  reachedPayment: boolean;
+};
+
+function whatsappLink(lead: Lead): string {
+  const digits = lead.phone.replace(/\D/g, "");
+  const first = lead.name.split(" ")[0] ?? "";
+  const when = lead.pickupAt ? ` on ${format(new Date(lead.pickupAt), "MMM d")}` : "";
+  const text = `Hi ${first}, this is Royal Midnight. We saw you were booking a ride${when} — can we help you finish your reservation?`;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+}
+
+/**
+ * Checkout leads: people who left name, email and phone on /book (saved when
+ * they continue to Review & Pay, or as soon as the fields are filled) and
+ * have not booked since. A lead drops off this list once that email books.
+ */
+export default function AdminLeads() {
+  const { token } = useAuth();
+  const [leads, setLeads] = useState<Lead[] | null>(null);
+  const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(false);
+    try {
+      const res = await fetch(`${API_BASE}/admin/leads`, {
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      setLeads((await res.json()) as Lead[]);
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  return (
+    <PortalLayout title="Royal Admin" navItems={adminNavItems}>
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 gap-3">
+        <div>
+          <h1 className="font-serif text-2xl sm:text-3xl">Checkout Leads</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Saw a price and left their details, but have not booked. Contact them the same day.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void load()}
+          className="self-start sm:self-auto flex items-center gap-2 border border-white/20 px-4 min-h-[44px] text-xs uppercase tracking-widest hover:border-primary hover:text-primary"
+        >
+          <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} /> Refresh
+        </button>
+      </div>
+
+      {error && <p className="text-red-400 text-sm">Could not load leads.</p>}
+      {!leads && !error && <Loader2 className="w-6 h-6 animate-spin text-primary" />}
+      {leads && leads.length === 0 && <p className="text-muted-foreground text-sm">No pending leads.</p>}
+
+      <div className="space-y-3">
+        {leads?.map((lead) => (
+          <div key={lead.id} className="bg-card border border-border p-4 sm:p-5">
+            <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-white font-medium">{lead.name}</p>
+                  {lead.reachedPayment ? (
+                    <span className="text-[10px] uppercase tracking-widest border border-amber-500/40 text-amber-400 px-2 py-0.5">Reached payment</span>
+                  ) : (
+                    <span className="text-[10px] uppercase tracking-widest border border-white/15 text-gray-400 px-2 py-0.5">Left at review</span>
+                  )}
+                </div>
+                <p className="text-sm text-gray-300">{lead.phone} · {lead.email}</p>
+                {(lead.pickupAddress || lead.dropoffAddress) && (
+                  <p className="text-sm text-gray-400 break-words">{lead.pickupAddress ?? "—"} → {lead.dropoffAddress ?? "—"}</p>
+                )}
+                <p className="text-xs text-gray-500">
+                  {lead.pickupAt && <>Ride {format(new Date(lead.pickupAt), "MMM d, yyyy h:mm a")} · </>}
+                  {lead.vehicleClass && <span className="capitalize">{lead.vehicleClass}</span>}
+                  {lead.passengers != null && <> · {lead.passengers} pax</>}
+                  {lead.quotedTotal != null && <> · quoted ${lead.quotedTotal.toFixed(2)}</>}
+                </p>
+                <p className="text-xs text-gray-600">Left details {format(new Date(lead.updatedAt), "MMM d, h:mm a")}</p>
+              </div>
+              <div className="flex flex-wrap gap-2 shrink-0">
+                <a href={`tel:${lead.phone}`} className="flex items-center gap-1.5 border border-primary/40 text-primary px-3 min-h-[40px] text-xs uppercase tracking-widest hover:bg-primary/10">
+                  <Phone className="w-4 h-4" /> Call
+                </a>
+                <a href={whatsappLink(lead)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 border border-green-500/40 text-green-400 px-3 min-h-[40px] text-xs uppercase tracking-widest hover:bg-green-500/10">
+                  <MessageCircle className="w-4 h-4" /> WhatsApp
+                </a>
+                <a href={`mailto:${lead.email}`} className="flex items-center gap-1.5 border border-white/20 text-gray-300 px-3 min-h-[40px] text-xs uppercase tracking-widest hover:bg-white/5">
+                  <Mail className="w-4 h-4" /> Email
+                </a>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </PortalLayout>
+  );
+}

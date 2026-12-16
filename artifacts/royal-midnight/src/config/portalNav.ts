@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  PhoneCall,
   BarChart,
   BarChart2,
   BookOpen,
@@ -43,6 +44,7 @@ export interface PortalNavItem {
 export const adminNavItems: PortalNavItem[] = [
   { label: "Overview", href: "/admin", icon: LayoutDashboard },
   { label: "Bookings", href: "/admin/bookings", icon: Calendar },
+  { label: "Checkout Leads", href: "/admin/leads", icon: PhoneCall },
   { label: "Dispatch", href: "/admin/dispatch", icon: Map },
   { label: "Passengers", href: "/admin/passengers", icon: Users },
   { label: "Drivers", href: "/admin/drivers", icon: Users },

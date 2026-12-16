@@ -686,11 +686,13 @@ export default function Book() {
   // picked a vehicle. Save them as a lead right away so someone who stops
   // before paying can still be reached. Fire-and-forget: a failed save must
   // never block the booking.
-  const handleContinueToReview = async () => {
-    if (!selectedVehicle) return;
-    const valid = await form.trigger(["passengerName", "passengerEmail", "passengerPhone"]);
-    if (!valid) return;
+  // Last lead payload sent, so the auto-save below only posts real changes.
+  const lastLeadRef = useRef<string>("");
 
+  // Save the contact details as a lead (upsert on a per-tab key). Best-effort
+  // and fire-and-forget: it must never block or slow down the checkout.
+  const sendLead = () => {
+    if (!selectedVehicle) return;
     const v = form.getValues();
     let leadKey = sessionStorage.getItem("rm_lead_key");
     if (!leadKey) {
@@ -700,27 +702,53 @@ export default function Book() {
     const pickupAt = v.pickupDate && v.pickupTime
       ? new Date(`${format(v.pickupDate, "yyyy-MM-dd")}T${v.pickupTime}:00`).toISOString()
       : undefined;
+    const body = JSON.stringify({
+      leadKey,
+      name: v.passengerName,
+      email: v.passengerEmail,
+      phone: v.passengerPhone,
+      phoneCountry: v.phoneCountry,
+      pickupAddress: v.pickupAddress,
+      dropoffAddress: v.dropoffAddress,
+      pickupAt,
+      vehicleClass: selectedVehicle,
+      passengers: Number(v.passengers),
+      luggage: Number(v.luggage),
+      charterMode,
+      quotedTotal: selectedQuote?.totalWithTax,
+    });
+    if (body === lastLeadRef.current) return;
+    lastLeadRef.current = body;
     fetch(`${API_BASE}/leads`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(token ? { "Authorization": `Bearer ${token}` } : {}) },
       keepalive: true,
-      body: JSON.stringify({
-        leadKey,
-        name: v.passengerName,
-        email: v.passengerEmail,
-        phone: v.passengerPhone,
-        phoneCountry: v.phoneCountry,
-        pickupAddress: v.pickupAddress,
-        dropoffAddress: v.dropoffAddress,
-        pickupAt,
-        vehicleClass: selectedVehicle,
-        passengers: Number(v.passengers),
-        luggage: Number(v.luggage),
-        charterMode,
-        quotedTotal: selectedQuote?.totalWithTax,
-      }),
-    }).catch(() => { /* lead capture is best-effort */ });
+      body,
+    }).catch(() => { lastLeadRef.current = ""; /* lead capture is best-effort */ });
+  };
 
+  // Save as soon as name, email and phone are complete on step 2 — a visitor
+  // who fills them in and then closes the tab without pressing Continue is
+  // still someone the team can call back.
+  const [leadName, leadEmail, leadPhone] = form.watch(["passengerName", "passengerEmail", "passengerPhone"]);
+  useEffect(() => {
+    if (step !== 2 || !selectedVehicle) return;
+    const complete =
+      (leadName ?? "").trim().length >= 2 &&
+      /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((leadEmail ?? "").trim()) &&
+      !!leadPhone && isValidPhoneNumber(leadPhone);
+    if (!complete) return;
+    const t = setTimeout(sendLead, 1200);
+    return () => clearTimeout(t);
+    // sendLead reads the latest form values itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, selectedVehicle, leadName, leadEmail, leadPhone]);
+
+  const handleContinueToReview = async () => {
+    if (!selectedVehicle) return;
+    const valid = await form.trigger(["passengerName", "passengerEmail", "passengerPhone"]);
+    if (!valid) return;
+    sendLead();
     setStep(3);
   };
 

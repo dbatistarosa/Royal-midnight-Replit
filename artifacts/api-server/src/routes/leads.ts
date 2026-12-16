@@ -2,9 +2,10 @@ import { Router } from "express";
 import { z } from "zod/v4";
 import { db, bookingLeadsTable } from "@workspace/db";
 import { sql } from "drizzle-orm";
-import { optionalAuth } from "../middleware/auth.js";
+import { optionalAuth, requireAdmin } from "../middleware/auth.js";
 import { bookingLimiter } from "../lib/rateLimit.js";
 import { normalizePhone } from "../lib/phone.js";
+import { rows as resultRows } from "../lib/durability.js";
 
 /**
  * POST /leads — save the passenger's contact details as soon as they choose a
@@ -71,6 +72,48 @@ router.post("/leads", bookingLimiter(), optionalAuth, async (req, res): Promise<
     req.log.error({ err }, "[leads] could not save booking lead");
     res.status(500).json({ error: "Could not save lead" });
   }
+});
+
+/**
+ * GET /admin/leads — people who left their details on /book and have not
+ * booked since (the abandoned_booking_leads view), newest first, so the team
+ * can call or message them. `reachedPayment` means they got as far as the
+ * payment step (an unpaid awaiting_payment booking exists).
+ */
+router.get("/admin/leads", requireAdmin, async (_req, res): Promise<void> => {
+  const result = await db.execute(sql`
+    SELECT l.id, l.name, l.email, l.phone, l.pickup_address, l.dropoff_address,
+           l.pickup_at, l.vehicle_class, l.passengers, l.quoted_total,
+           l.created_at, l.updated_at,
+           EXISTS (
+             SELECT 1 FROM bookings b
+             WHERE lower(b.passenger_email) = lower(l.email)
+               AND b.status = 'awaiting_payment'
+               AND b.created_at >= l.created_at - interval '1 hour'
+           ) AS reached_payment
+    FROM abandoned_booking_leads l
+    ORDER BY l.updated_at DESC
+    LIMIT 200
+  `);
+  const rows = resultRows<Record<string, unknown>>(result);
+  const iso = (v: unknown) => (v == null ? null : new Date(v as string).toISOString());
+  res.json(
+    rows.map((r) => ({
+      id: r["id"],
+      name: r["name"],
+      email: r["email"],
+      phone: r["phone"],
+      pickupAddress: r["pickup_address"],
+      dropoffAddress: r["dropoff_address"],
+      pickupAt: iso(r["pickup_at"]),
+      vehicleClass: r["vehicle_class"],
+      passengers: r["passengers"],
+      quotedTotal: r["quoted_total"] != null ? Number(r["quoted_total"]) : null,
+      createdAt: iso(r["created_at"]),
+      updatedAt: iso(r["updated_at"]),
+      reachedPayment: r["reached_payment"] === true,
+    })),
+  );
 });
 
 export default router;
