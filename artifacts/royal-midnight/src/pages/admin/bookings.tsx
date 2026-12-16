@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PlacesAutocomplete } from "@/components/maps/PlacesAutocomplete";
+import { FlightStatusPanel } from "@/components/booking/FlightStatusPanel";
 import { AIRLINES_BY_AIRPORT } from "@/data/airlines";
 import { StripePaymentForm } from "@/components/payment/StripePaymentForm";
 import { adminNavItems } from "@/config/portalNav";
@@ -1044,10 +1045,7 @@ export default function AdminBookings() {
                                 )}
                               </div>
                               {b.flightNumber && (
-                                <div>
-                                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1"><Plane className="w-3 h-3" /> Flight</p>
-                                  <p className="text-white font-mono">{b.flightNumber}</p>
-                                </div>
+                                <FlightStatusPanel bookingId={b.id} flightNumber={b.flightNumber} />
                               )}
                               {b.specialRequests && (
                                 <div>

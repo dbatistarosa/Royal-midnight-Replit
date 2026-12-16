@@ -1015,6 +1015,13 @@ router.post("/bookings", bookingLimiter(), optionalAuth, async (req, res): Promi
   const grossTotal = quote.totalWithTax;
   let discountAmount = 0;
   let appliedPromoCode: string | null = null;
+  // Account, email and phone: checkout needs no account, so a per-customer
+  // promo limit is also counted against the contact details on the booking.
+  const promoCustomer = {
+    userId: bookingUserId,
+    email: parsed.data.passengerEmail,
+    phone: parsed.data.passengerPhone,
+  };
   if (parsed.data.promoCode) {
     // bookingUserId, so a per-customer limit is counted against the passenger
     // this booking is actually for — including an assistant booking on a
@@ -1022,7 +1029,7 @@ router.post("/bookings", bookingLimiter(), optionalAuth, async (req, res): Promi
     const promo = await evaluatePromoCode(
       parsed.data.promoCode,
       grossTotal,
-      bookingUserId,
+      promoCustomer,
     );
     if (promo.valid && promo.discountAmount != null) {
       discountAmount = promo.discountAmount;
@@ -1156,7 +1163,7 @@ router.post("/bookings", bookingLimiter(), optionalAuth, async (req, res): Promi
     }
     if(appliedPromoCode){
       await tx.execute(sql`SELECT id FROM promo_codes WHERE code=${appliedPromoCode} FOR UPDATE`);
-      const current=await evaluatePromoCode(appliedPromoCode,grossTotal,bookingUserId,tx);
+      const current=await evaluatePromoCode(appliedPromoCode,grossTotal,promoCustomer,tx);
       if(!current.valid || current.discountAmount!==discountAmount)throw Object.assign(new Error('This promotion is no longer available. Refresh your quote.'),{status:409});
       await tx.update(promoCodesTable).set({usedCount:sql`${promoCodesTable.usedCount}+1`}).where(eq(promoCodesTable.code,appliedPromoCode));
     }
@@ -1799,29 +1806,28 @@ router.get(
       return;
     }
 
-    const { getFlightStatus, isFlightStatusConfigured } =
-      await import("../lib/flightStatus.js");
+    // Every provider call is metered and cached (free plan: 100 calls a
+    // month); see lib/flightBudget.ts for when a view may spend one.
+    const { lookupFlightForBooking } = await import("../lib/flightBudget.js");
+    const result = await lookupFlightForBooking(booking.flightNumber, new Date(booking.pickupAt));
 
-    if (!isFlightStatusConfigured()) {
+    if (!result.available) {
       res.json({
         available: false,
-        reason: "not_configured",
+        reason: result.reason,
         flightNumber: booking.flightNumber,
+        ...(result.fetchedAt ? { fetchedAt: result.fetchedAt } : {}),
       });
       return;
     }
 
-    const status = await getFlightStatus(booking.flightNumber);
-    if (!status) {
-      res.json({
-        available: false,
-        reason: "not_found",
-        flightNumber: booking.flightNumber,
-      });
-      return;
-    }
-
-    res.json({ available: true, ...status });
+    res.json({
+      available: true,
+      ...result.status,
+      fetchedAt: result.fetchedAt,
+      stale: result.stale,
+      ...(result.note ? { note: result.note } : {}),
+    });
   },
 );
 

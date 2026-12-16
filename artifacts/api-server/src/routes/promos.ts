@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, and, ne, sql } from "drizzle-orm";
+import { eq, and, or, notInArray, sql } from "drizzle-orm";
 import { db, promoCodesTable, bookingsTable } from "@workspace/db";
 import { requireAdmin, optionalAuth } from "../middleware/auth.js";
 import { promoLimiter } from "../lib/rateLimit.js";
@@ -74,12 +74,37 @@ export interface PromoEvaluation {
  *  `userId` is what makes a per-person limit enforceable. Without it the only
  *  cap available is the global one, and "one per customer" degrades to "one in
  *  total, for whoever gets there first". */
+/** Who is redeeming: a signed-in account, and/or the contact details on the
+ *  booking. Checkout does not require an account, so email and phone are
+ *  what make a per-customer limit enforceable for guests. */
+export type PromoCustomer = {
+  userId?: number | null;
+  email?: string | null;
+  phone?: string | null;
+};
+
+export function normaliseCustomer(who: number | null | undefined | PromoCustomer): {
+  userId: number | null;
+  email: string | null;
+  phone: string | null;
+} {
+  const c: PromoCustomer = typeof who === "object" && who !== null ? who : { userId: who ?? null };
+  const email = typeof c.email === "string" ? c.email.trim().toLowerCase() : "";
+  const phone = typeof c.phone === "string" ? c.phone.replace(/[^\d+]/g, "") : "";
+  return {
+    userId: c.userId ?? null,
+    email: email.includes("@") ? email : null,
+    phone: phone.replace(/\D/g, "").length >= 7 ? phone : null,
+  };
+}
+
 export async function evaluatePromoCode(
   rawCode: string,
   bookingAmount: number,
-  userId?: number | null,
+  who?: number | null | PromoCustomer,
   executor: Pick<typeof db, "select"> = db,
 ): Promise<PromoEvaluation> {
+  const customer = normaliseCustomer(who);
   const invalid = (message: string): PromoEvaluation => ({
     valid: false, code: null, discountAmount: null, finalAmount: null, message,
   });
@@ -93,38 +118,40 @@ export async function evaluatePromoCode(
   if (promo.expiresAt && new Date(promo.expiresAt) < new Date()) return invalid("Promo code has expired");
   if (promo.maxUses && promo.usedCount >= promo.maxUses) return invalid("Promo code usage limit reached");
 
-  // Per-person cap. Counted from this passenger's own bookings carrying the
-  // code — the booking row IS the record of a redemption, so a separate
-  // redemptions table would only be a second thing to keep in step.
+  // Per-person cap, counted from this customer's paid bookings carrying the
+  // code — the booking row IS the record of a redemption. A booking is this
+  // customer's when it is on their account, or carries their email or phone,
+  // so a guest cannot reuse a one-per-customer code just by not signing in.
   //
-  // A code with this set cannot be honoured anonymously: there is no identity
-  // to count against, and quietly allowing it would mean the limit is bypassed
-  // by simply not signing in.
+  // Only paid bookings count: cancelled ones gave nothing back, and an
+  // awaiting_payment one is an unfinished checkout (going back in /book
+  // leaves it behind), which must not block the same customer's retry.
   const perUser = promo.maxUsesPerUser ?? null;
   if (perUser != null && perUser > 0) {
-    if (userId == null) {
-      return invalid("Sign in to use this promo code — it is limited per customer.");
+    if (customer.userId == null && customer.email == null && customer.phone == null) {
+      return invalid("Enter your email and phone to use this promo code — it is limited per customer.");
     }
-    // Excludes cancelled bookings: this cap is meant to be "you've redeemed
-    // this code N times," not "you've ever typed this code into a booking
-    // that didn't go through" — without the status filter, a cancelled trip
-    // permanently burned one of a customer's uses with nothing to show for it.
+    const matches = [
+      customer.userId != null ? eq(bookingsTable.userId, customer.userId) : undefined,
+      customer.email != null ? sql`lower(trim(${bookingsTable.passengerEmail})) = ${customer.email}` : undefined,
+      customer.phone != null ? sql`regexp_replace(${bookingsTable.passengerPhone}, '[^0-9+]', '', 'g') = ${customer.phone}` : undefined,
+    ].filter((m): m is NonNullable<typeof m> => m !== undefined);
     const [row] = await executor
       .select({ used: sql<number>`count(*)::int` })
       .from(bookingsTable)
       .where(
         and(
           eq(bookingsTable.promoCode, code),
-          eq(bookingsTable.userId, userId),
-          ne(bookingsTable.status, "cancelled"),
+          or(...matches),
+          notInArray(bookingsTable.status, ["cancelled", "awaiting_payment"]),
         ),
       );
     const usedByThisUser = row?.used ?? 0;
     if (usedByThisUser >= perUser) {
       return invalid(
         perUser === 1
-          ? "You have already used this promo code."
-          : `You have already used this promo code ${perUser} times.`,
+          ? "This promo code has already been used with this email or phone."
+          : `This promo code has already been used ${perUser} times with this email or phone.`,
       );
     }
   }
@@ -189,7 +216,12 @@ router.post("/promos/validate", promoLimiter(), optionalAuth, async (req, res): 
   }
 
   const { code, bookingAmount } = parsed.data;
-  const result = await evaluatePromoCode(code, bookingAmount, req.currentUser?.userId ?? null);
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const result = await evaluatePromoCode(code, bookingAmount, {
+    userId: req.currentUser?.userId ?? null,
+    email: typeof body["email"] === "string" ? body["email"].slice(0, 254) : null,
+    phone: typeof body["phone"] === "string" ? body["phone"].slice(0, 32) : null,
+  });
   res.json({
     valid: result.valid,
     discountAmount: result.discountAmount,

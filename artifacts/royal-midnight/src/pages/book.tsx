@@ -20,7 +20,6 @@ import { isValidPhoneNumber, type CountryCode } from "libphonenumber-js";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Calendar } from "@/components/ui/calendar";
@@ -949,7 +948,13 @@ export default function Book() {
         headers: { "Content-Type": "application/json" },
         // The promo is applied to the whole ticket, add-ons included — which is
         // also what the server does when it re-derives the discount.
-        body: JSON.stringify({ code: promoCode.trim(), bookingAmount: baseTotal }),
+        body: JSON.stringify({
+          code: promoCode.trim(),
+          bookingAmount: baseTotal,
+          // Per-customer limits are counted by email and phone too (no account needed).
+          email: form.getValues("passengerEmail"),
+          phone: form.getValues("passengerPhone"),
+        }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({})) as { error?: string };
@@ -1527,20 +1532,6 @@ export default function Book() {
                     )} />
                   </div>
 
-                  <FormField control={form.control} name="specialRequests" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px]">
-                        Special Requests <span className="normal-case text-gray-700 ml-1">optional</span>
-                      </FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="Child seat, water preference, meet & greet instructions..."
-                          className="bg-white/4 border border-white/12 text-white rounded-none min-h-[90px] resize-none focus:outline-none focus:border-primary/60 text-sm placeholder:text-gray-600"
-                          {...field}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )} />
                 </div>
 
                 <div className="flex justify-between pt-3">
@@ -1614,13 +1605,6 @@ export default function Book() {
                         </div>
                       ))}
                     </div>
-
-                    {form.getValues("specialRequests") && (
-                      <div className="border-t border-white/8 pt-4">
-                        <p className="text-[10px] uppercase tracking-widest text-gray-600 mb-1">Special Requests</p>
-                        <p className="text-sm text-gray-400 italic">{form.getValues("specialRequests")}</p>
-                      </div>
-                    )}
 
                     {/* Price breakdown — every fee disclosed before payment.
                         Handles both computed fares and flat-rate routes. */}

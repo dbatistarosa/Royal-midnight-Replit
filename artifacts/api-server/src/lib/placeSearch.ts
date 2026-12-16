@@ -74,6 +74,8 @@ export async function searchPlaces(opts: {
   url.searchParams.set("types", "poi");
   url.searchParams.set("limit", String(opts.limit));
   url.searchParams.set("proximity", opts.proximity);
+  // Service area is Florida; without this a chain name lists branches in other states.
+  url.searchParams.set("bbox", "-87.7,24.4,-79.8,31.1");
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 4000);

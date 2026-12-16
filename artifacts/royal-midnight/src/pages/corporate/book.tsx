@@ -343,7 +343,7 @@ function CorporateBookInner() {
           <textarea
             value={form.notes}
             onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
-            placeholder="Special requests, flight number, meet & greet instructions..."
+            placeholder="Internal notes for this ride (cost center, gate code, contact on site)..."
             rows={3}
             className="w-full bg-white/5 border border-white/10 text-white text-sm p-3 resize-none focus:outline-none focus:border-primary/50 placeholder:text-muted-foreground"
           />

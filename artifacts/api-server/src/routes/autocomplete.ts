@@ -81,7 +81,7 @@ router.get("/autocomplete", mapsLimiter(), async (req, res): Promise<void> => {
     // if Search Box fails, the address rows below still answer exactly as
     // before, and a failure is never cached.
     const placesPromise: Promise<PlaceSuggestion[]> = query.length >= 3
-      ? getOrSetCache(`autocomplete-poi:${isDropoff ? "dropoff" : "pickup"}:${query.toLowerCase()}`, 24 * 60 * 60, () =>
+      ? getOrSetCache(`autocomplete-poi-fl:${isDropoff ? "dropoff" : "pickup"}:${query.toLowerCase()}`, 24 * 60 * 60, () =>
           searchPlaces({ query, token, sessionToken, proximity, limit: 4 }),
         ).catch(() => [])
       : Promise.resolve([]);

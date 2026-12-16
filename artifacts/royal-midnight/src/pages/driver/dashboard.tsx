@@ -16,6 +16,7 @@ import { PassengerPreferencesPanel, type PassengerPreferences } from "@/componen
 import { CharterBadge, CharterDetails, TripExtras, type TripExtra } from "@/components/TripExtrasAndCharter";
 import { CharterTimer } from "@/components/CharterTimer";
 import { TripRouteMap } from "@/components/maps/TripRouteMap";
+import { FlightStatusPanel } from "@/components/booking/FlightStatusPanel";
 
 const LOCATION_LS_KEY = "rm_driver_location_sharing";
 
@@ -394,12 +395,8 @@ function BookingDetailPanel({ booking, showEarnings }: { booking: BookingRow; sh
           </div>
         )}
         {booking.flightNumber && (
-          <div className="flex items-start gap-2">
-            <Plane className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="text-[10px] uppercase tracking-widest text-gray-600">Flight</p>
-              <p className="text-xs text-gray-300">{booking.flightNumber}</p>
-            </div>
+          <div className="col-span-full">
+            <FlightStatusPanel bookingId={booking.id} flightNumber={booking.flightNumber} />
           </div>
         )}
         {showEarnings && booking.driverEarnings != null && (

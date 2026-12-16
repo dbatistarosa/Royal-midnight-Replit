@@ -31,3 +31,4 @@ export * from "./driver-accountability";
 export * from "./legal-acceptances";
 export * from "./social-posts";
 export * from "./booking-leads";
+export * from "./flight-lookups";
