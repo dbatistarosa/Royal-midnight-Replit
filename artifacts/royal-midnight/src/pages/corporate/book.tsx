@@ -275,7 +275,7 @@ function CorporateBookInner() {
             <PlacesAutocomplete
               value={form.dropoffAddress}
               onChange={v => setForm(p => ({ ...p, dropoffAddress: v }))}
-              placeholder="Destination address"
+              placeholder="Hotel, restaurant or address"
               className="bg-white/5 border-white/10 text-white rounded-none min-h-[44px] text-sm"
             />
           </div>

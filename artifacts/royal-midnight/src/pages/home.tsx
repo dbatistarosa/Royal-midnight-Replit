@@ -70,7 +70,7 @@ export default function Home() {
                   <PlacesAutocomplete
                     value={pickup}
                     onChange={setPickup}
-                    placeholder="FLL, MIA, PBI or any address"
+                    placeholder="Hotel, restaurant, airport or address"
                     className="w-full bg-white/5 border border-white/10 text-white rounded-none h-12 px-4 text-sm focus:outline-none focus:border-primary placeholder:text-gray-600"
                   />
                 </div>
@@ -79,7 +79,7 @@ export default function Home() {
                   <PlacesAutocomplete
                     value={dropoff}
                     onChange={setDropoff}
-                    placeholder="Address or Airport Code"
+                    placeholder="Hotel, restaurant, airport or address"
                     className="w-full bg-white/5 border border-white/10 text-white rounded-none h-12 px-4 text-sm focus:outline-none focus:border-primary placeholder:text-gray-600"
                   />
                 </div>

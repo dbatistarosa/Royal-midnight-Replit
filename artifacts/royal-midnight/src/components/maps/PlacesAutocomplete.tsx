@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import { MapPin, Loader2, Plane } from "lucide-react";
+import { MapPin, Loader2, Plane, Building2 } from "lucide-react";
 import { API_BASE } from "@/lib/constants";
 
 interface Airport {
@@ -13,6 +13,8 @@ interface Suggestion {
   mainText: string;
   secondaryText: string;
   placeId: string;
+  /** "place" = a business or landmark found by name */
+  kind?: "place";
 }
 
 interface AutocompleteResponse {
@@ -30,6 +32,13 @@ interface PlacesAutocompleteProps {
   mode?: "pickup" | "dropoff";
 }
 
+function newSessionToken(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
+    (Number(c) ^ (Math.random() * 16) >> (Number(c) / 4)).toString(16),
+  );
+}
+
 export function PlacesAutocomplete({ value, onChange, placeholder, className, id, mode = "pickup" }: PlacesAutocompleteProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -40,6 +49,9 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
   const [loading, setLoading] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isSelectingRef = useRef(false);
+  // Mapbox bills name search per typing session; one token per search,
+  // renewed after each pick.
+  const sessionRef = useRef<string>(newSessionToken());
 
   // Sync external value
   useEffect(() => {
@@ -49,7 +61,7 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
   const fetchSuggestions = useCallback(async (query: string) => {
     setLoading(true);
     try {
-      const url = `${API_BASE}/autocomplete?q=${encodeURIComponent(query)}&mode=${mode}`;
+      const url = `${API_BASE}/autocomplete?q=${encodeURIComponent(query)}&mode=${mode}&session=${sessionRef.current}`;
       const res = await fetch(url);
       if (!res.ok) throw new Error("Network error");
       const data = await res.json() as AutocompleteResponse;
@@ -61,7 +73,7 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [mode]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
@@ -96,6 +108,7 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
     setSuggestions([]);
     setAirports([]);
     setShowDropdown(false);
+    sessionRef.current = newSessionToken();
     // Reset after a short delay
     setTimeout(() => { isSelectingRef.current = false; }, 400);
   }, [onChange]);
@@ -173,7 +186,7 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
           {hasSuggestions && (
             <>
               <div className="px-3 py-1.5 text-[10px] uppercase tracking-widest text-gray-500 border-b border-white/10 bg-white/3">
-                Locations
+                Places &amp; Addresses
               </div>
               {suggestions.map((s, i) => (
                 <button
@@ -186,7 +199,9 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
                   }}
                   onClick={() => handleSelectSuggestion(s)}
                 >
-                  <MapPin className="w-4 h-4 text-gray-500 mt-0.5 shrink-0" />
+                  {s.kind === "place"
+                    ? <Building2 className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                    : <MapPin className="w-4 h-4 text-gray-500 mt-0.5 shrink-0" />}
                   <div>
                     <div className="text-sm text-white">{s.mainText}</div>
                     {s.secondaryText && (
@@ -202,7 +217,7 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
           {loading && !hasAirports && !hasSuggestions && (
             <div className="px-3 py-4 flex items-center gap-2 text-gray-500 text-sm">
               <Loader2 className="w-4 h-4 animate-spin" />
-              Searching addresses...
+              Searching places...
             </div>
           )}
         </div>

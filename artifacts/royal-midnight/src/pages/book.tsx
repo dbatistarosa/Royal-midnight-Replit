@@ -1082,7 +1082,7 @@ export default function Book() {
                           <PlacesAutocomplete
                             value={field.value}
                             onChange={field.onChange}
-                            placeholder="FLL, MIA, PBI or any address"
+                            placeholder="Hotel, restaurant, airport or address"
                             className={inputClass}
                             id="pickupAddress"
                           />
@@ -1107,7 +1107,7 @@ export default function Book() {
                           <PlacesAutocomplete
                             value={field.value}
                             onChange={field.onChange}
-                            placeholder="Anywhere in Florida — address or airport"
+                            placeholder="Hotel, venue, airport or address in Florida"
                             className={inputClass}
                             id="dropoffAddress"
                             mode="dropoff"
@@ -1130,7 +1130,7 @@ export default function Book() {
                           <PlacesAutocomplete
                             value={wp}
                             onChange={val => setWaypoints(prev => prev.map((w, i) => i === idx ? val : w))}
-                            placeholder="Intermediate stop address"
+                            placeholder="Stop: place name or address"
                             className={`flex-1 ${inputClass}`}
                             mode="dropoff"
                           />

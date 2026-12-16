@@ -1,6 +1,8 @@
 import { Router, type IRouter } from "express";
 import { mapsLimiter } from "../lib/rateLimit.js";
 import { getOrSetCache } from "../lib/cache.js";
+import { randomUUID } from "node:crypto";
+import { searchPlaces, sanitizeSessionToken, type PlaceSuggestion } from "../lib/placeSearch.js";
 
 const router: IRouter = Router();
 
@@ -72,7 +74,19 @@ router.get("/autocomplete", mapsLimiter(), async (req, res): Promise<void> => {
     // overlap across users typing the same hotel/airport/street name is
     // exactly what a 24h TTL is sized to catch.
     const cacheKey = `autocomplete:${isDropoff ? "dropoff" : "pickup"}:${query.toLowerCase()}`;
-    const suggestions = await getOrSetCache(cacheKey, 24 * 60 * 60, async () => {
+    const proximity = isDropoff ? "-82.0,28.0" : "-80.1,26.0";
+    const sessionToken = sanitizeSessionToken(req.query["session"]) ?? randomUUID();
+
+    // Hotels, restaurants and other businesses by name. Optional on purpose:
+    // if Search Box fails, the address rows below still answer exactly as
+    // before, and a failure is never cached.
+    const placesPromise: Promise<PlaceSuggestion[]> = query.length >= 3
+      ? getOrSetCache(`autocomplete-poi:${isDropoff ? "dropoff" : "pickup"}:${query.toLowerCase()}`, 24 * 60 * 60, () =>
+          searchPlaces({ query, token, sessionToken, proximity, limit: 4 }),
+        ).catch(() => [])
+      : Promise.resolve([]);
+
+    const addressesPromise = getOrSetCache(cacheKey, 24 * 60 * 60, async () => {
       const url = new URL(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json`);
       url.searchParams.set("access_token", token);
       url.searchParams.set("autocomplete", "true");
@@ -80,7 +94,7 @@ router.get("/autocomplete", mapsLimiter(), async (req, res): Promise<void> => {
       url.searchParams.set("limit", "5");
 
       // Florida-wide bias (dropoff) vs. South Florida bias (pickup)
-      url.searchParams.set("proximity", isDropoff ? "-82.0,28.0" : "-80.1,26.0");
+      url.searchParams.set("proximity", proximity);
 
       const response = await fetch(url.toString());
       const data = await response.json() as {
@@ -97,6 +111,13 @@ router.get("/autocomplete", mapsLimiter(), async (req, res): Promise<void> => {
         };
       });
     });
+
+    const [places, addresses] = await Promise.all([placesPromise, addressesPromise.catch((): Array<{ placeId: string; text: string; mainText: string; secondaryText: string }> => [])]);
+    const seen = new Set(places.map((p) => p.text.toLowerCase()));
+    const suggestions = [
+      ...places,
+      ...addresses.filter((a) => !seen.has(a.text.toLowerCase())),
+    ].slice(0, 7);
 
     res.json({ airports: airportMatches, suggestions });
   } catch {
