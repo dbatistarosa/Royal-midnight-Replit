@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
-import { Loader2, Phone, Mail, MessageCircle, RefreshCw } from "lucide-react";
+import { Loader2, Phone, Mail, MessageCircle, RefreshCw, Link2, Copy } from "lucide-react";
 import { format } from "date-fns";
 import { API_BASE } from "@/lib/constants";
 import { useAuth } from "@/contexts/auth";
@@ -20,7 +20,29 @@ type Lead = {
   createdAt: string;
   updatedAt: string;
   reachedPayment: boolean;
+  /** Unpaid web checkout that a payment link can finish (pickup > 2h ahead). */
+  unpaidBooking: { id: number; payToken: string; amount: number | null; pickupAt: string | null } | null;
 };
+
+function payUrl(lead: Lead): string {
+  return lead.unpaidBooking ? `${window.location.origin}/pay/${lead.unpaidBooking.payToken}` : "";
+}
+
+function payWhatsappLink(lead: Lead): string {
+  const digits = lead.phone.replace(/\D/g, "");
+  const first = lead.name.split(" ")[0] ?? "";
+  const amount = lead.unpaidBooking?.amount != null ? ` ($${lead.unpaidBooking.amount.toFixed(2)})` : "";
+  const text = `Hi ${first}, this is Royal Midnight. Your ride is saved — you can complete your reservation${amount} here: ${payUrl(lead)}`;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+}
+
+function payEmailLink(lead: Lead): string {
+  const first = lead.name.split(" ")[0] ?? "";
+  const when = lead.pickupAt ? ` on ${format(new Date(lead.pickupAt), "EEEE, MMM d 'at' h:mm a")}` : "";
+  const subject = "Complete your Royal Midnight reservation";
+  const body = `Hi ${first},\n\nYour ride${when} is saved but the payment was not completed. You can finish your reservation securely here:\n\n${payUrl(lead)}\n\nIf you have any questions, just reply to this email.\n\nRoyal Midnight`;
+  return `mailto:${lead.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
 
 function whatsappLink(lead: Lead): string {
   const digits = lead.phone.replace(/\D/g, "");
@@ -119,6 +141,27 @@ export default function AdminLeads() {
                 </a>
               </div>
             </div>
+            {lead.unpaidBooking && (
+              <div className="mt-4 pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center gap-3">
+                <p className="text-xs text-gray-400 flex-1">
+                  <Link2 className="w-3.5 h-3.5 inline mr-1 text-primary" />
+                  Unpaid reservation #{lead.unpaidBooking.id}
+                  {lead.unpaidBooking.amount != null && <> · ${lead.unpaidBooking.amount.toFixed(2)}</>}
+                  {" "}— send the payment link. It becomes a booking once paid. Check a vehicle is still available first.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <a href={payWhatsappLink(lead)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 bg-green-600/20 border border-green-500/50 text-green-300 px-3 min-h-[40px] text-xs uppercase tracking-widest hover:bg-green-600/30">
+                    <MessageCircle className="w-4 h-4" /> Pay link
+                  </a>
+                  <a href={payEmailLink(lead)} className="flex items-center gap-1.5 bg-primary/15 border border-primary/50 text-primary px-3 min-h-[40px] text-xs uppercase tracking-widest hover:bg-primary/25">
+                    <Mail className="w-4 h-4" /> Pay link
+                  </a>
+                  <button type="button" onClick={() => void navigator.clipboard?.writeText(payUrl(lead))} className="flex items-center gap-1.5 border border-white/20 text-gray-300 px-3 min-h-[40px] text-xs uppercase tracking-widest hover:bg-white/5">
+                    <Copy className="w-4 h-4" /> Copy
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         ))}
       </div>

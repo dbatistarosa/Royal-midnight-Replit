@@ -19,6 +19,7 @@ import Home from "@/pages/home";
 import Fleet from "@/pages/fleet";
 import Book from "@/pages/book";
 const BookingConfirmation = lazy(() => import("@/pages/booking-confirmation"));
+const PayPage = lazy(() => import("@/pages/pay"));
 const Track = lazy(() => import("@/pages/track"));
 import About from "@/pages/about";
 import Services from "@/pages/services";
@@ -418,6 +419,10 @@ function Router() {
         <Layout><Book /></Layout>
       </Route>
       {/* Addressed by the booking's tracking token, never its id — see CN-005. */}
+      {/* Payment link for an unpaid web checkout (sent from Checkout Leads). */}
+      <Route path="/pay/:token">
+        <Layout><PayPage /></Layout>
+      </Route>
       <Route path="/booking-confirmation/:token">
         <Layout><BookingConfirmation /></Layout>
       </Route>

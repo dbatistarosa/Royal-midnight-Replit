@@ -1,6 +1,7 @@
 import { db, bookingsTable, driversTable } from "@workspace/db";
 import { and, eq, sql } from "drizzle-orm";
 import { sendTripCompletionEmail } from "./mailer.js";
+import { getGoogleReviewUrl } from "./googleReview.js";
 import { maybeRewardReferrerForCompletedRide } from "./referrals.js";
 import { rows, type Transaction } from "./durability.js";
 
@@ -56,6 +57,7 @@ export async function notifyTripCompletion(bookingId: number) {
     pickupAt: b.pickupAt.toISOString(), vehicleClass: b.vehicleClass ?? "standard",
     passengers: b.passengers ?? 1, priceQuoted: Number(b.priceQuoted),
     trackingToken: b.trackingToken ?? null, hasAccount: b.userId != null,
+    googleReviewUrl: b.userId == null ? await getGoogleReviewUrl() : null,
   }, b.tipAmount == null ? null : Number(b.tipAmount), Number(b.extraCharge) || null);
   if (b.userId) await maybeRewardReferrerForCompletedRide(b.userId);
 }

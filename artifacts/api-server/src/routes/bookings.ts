@@ -470,6 +470,19 @@ router.get("/bookings", requireAuth, async (req, res): Promise<void> => {
     conditions.push(ne(bookingsTable.status, "awaiting_payment"));
   }
 
+  // Admin Bookings shows reservations, not abandoned web checkouts. An unpaid
+  // /book checkout whose customer left their details is a lead: it lives on
+  // Checkout Leads (with a payment link) until it is paid, then shows here.
+  // Admin-created and invoiced bookings have no checkout_key / have an
+  // invoice, so they stay visible.
+  if (caller.role === "admin" && parsed.data.status !== "awaiting_payment") {
+    conditions.push(sql`NOT (${bookingsTable.status} = 'awaiting_payment'
+      AND ${bookingsTable}.checkout_key IS NOT NULL
+      AND ${bookingsTable}.stripe_invoice_id IS NULL
+      AND EXISTS (SELECT 1 FROM booking_leads bl
+                  WHERE lower(bl.email) = lower(${bookingsTable.passengerEmail})))`);
+  }
+
   // Non-admin drivers: either see their own assigned bookings, or unassigned open pool
   // driverBusyWindows is populated here and used later to filter the open pool results.
   let driverBusyWindows: BusyWindow[] = [];

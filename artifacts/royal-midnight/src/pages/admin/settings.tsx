@@ -127,6 +127,13 @@ const SOCIAL_FIELDS: SocialField[] = [
     label: "Google Business Profile URL",
     placeholder: "https://g.page/royalmidnight",
   },
+  {
+    // Not shown on the site: review emails send passengers without an
+    // account here (they cannot rate a trip on the site without signing in).
+    key: "google_review_url",
+    label: "Google Review Link (review emails for guests without an account)",
+    placeholder: "https://g.page/r/XXXXXXXX/review",
+  },
 ];
 
 type AdminForm = { name: string; email: string; password: string; confirmPassword: string; phone: string };

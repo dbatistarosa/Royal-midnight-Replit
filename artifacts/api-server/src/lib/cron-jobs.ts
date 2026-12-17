@@ -1,4 +1,5 @@
 import { businessDate, businessMidnight, addBusinessDays } from "./businessTime.js";
+import { getGoogleReviewUrl } from "./googleReview.js";
 import { withMailScope } from "./mailOutbox.js";
 import { eq, and, gt, isNull, gte, or, inArray } from "drizzle-orm";
 import { sql } from "drizzle-orm";
@@ -50,6 +51,7 @@ export async function sendReviewRequests(): Promise<void> {
           priceQuoted: parseFloat(String(claimed.priceQuoted)),
           trackingToken: claimed.trackingToken ?? null,
           hasAccount: claimed.userId != null,
+          googleReviewUrl: claimed.userId == null ? await getGoogleReviewUrl() : null,
         });
         logger.info({ bookingId: claimed.id }, "Review request sent");
       } catch (err) {

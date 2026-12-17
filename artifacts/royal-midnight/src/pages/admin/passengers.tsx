@@ -2,7 +2,7 @@ import { useListUsers } from "@workspace/api-client-react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import { Shield, Save, X, Pencil, Eye, Loader2 } from "lucide-react";
 import { format } from "date-fns";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/auth";
 import { API_BASE } from "@/lib/constants";
 import { useToast } from "@/hooks/use-toast";
@@ -258,6 +258,82 @@ function EditPassengerModal({
   );
 }
 
+type GuestPassenger = {
+  email: string;
+  name: string;
+  phone: string | null;
+  trips: number;
+  completed: number;
+  cancelled: number;
+  totalSpent: number;
+  firstBookedAt: string | null;
+  lastPickupAt: string | null;
+};
+
+/** Customers who booked and paid without creating an account (by email). */
+function GuestPassengers({ token }: { token: string | null }) {
+  const [rows, setRows] = useState<GuestPassenger[] | null>(null);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${API_BASE}/admin/guest-passengers`, {
+      credentials: "include",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((data: GuestPassenger[]) => { if (!cancelled) setRows(data); })
+      .catch(() => { if (!cancelled) setError(true); });
+    return () => { cancelled = true; };
+  }, [token]);
+
+  return (
+    <div className="mt-10">
+      <h2 className="font-serif text-xl sm:text-2xl mb-1">Guest Customers</h2>
+      <p className="text-sm text-muted-foreground mb-4">
+        Booked and paid without creating an account. Unpaid checkouts are under Checkout Leads.
+      </p>
+      <div className="bg-card border border-border overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left min-w-[720px]">
+            <thead className="bg-background/50 border-b border-border">
+              <tr>
+                <th className="px-6 py-4 font-medium text-muted-foreground">Name</th>
+                <th className="px-6 py-4 font-medium text-muted-foreground">Email</th>
+                <th className="px-6 py-4 font-medium text-muted-foreground">Phone</th>
+                <th className="px-6 py-4 font-medium text-muted-foreground">Trips</th>
+                <th className="px-6 py-4 font-medium text-muted-foreground">Spent</th>
+                <th className="px-6 py-4 font-medium text-muted-foreground">Last ride</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {error ? (
+                <tr><td colSpan={6} className="px-6 py-8 text-center text-red-400">Could not load guest customers.</td></tr>
+              ) : !rows ? (
+                <tr><td colSpan={6} className="px-6 py-8 text-center text-muted-foreground">Loading...</td></tr>
+              ) : rows.length === 0 ? (
+                <tr><td colSpan={6} className="px-6 py-8 text-center text-muted-foreground">No guest customers yet.</td></tr>
+              ) : rows.map(g => (
+                <tr key={g.email} className="hover:bg-background/50">
+                  <td className="px-6 py-4 font-medium">{g.name}</td>
+                  <td className="px-6 py-4 text-muted-foreground"><a href={`mailto:${g.email}`} className="hover:text-primary">{g.email}</a></td>
+                  <td className="px-6 py-4 text-muted-foreground">{g.phone ? <a href={`tel:${g.phone}`} className="hover:text-primary">{g.phone}</a> : "—"}</td>
+                  <td className="px-6 py-4 text-muted-foreground">
+                    {g.trips}
+                    <span className="text-xs text-muted-foreground/60"> ({g.completed} done{g.cancelled ? `, ${g.cancelled} cancelled` : ""})</span>
+                  </td>
+                  <td className="px-6 py-4 text-muted-foreground">${g.totalSpent.toFixed(2)}</td>
+                  <td className="px-6 py-4 text-muted-foreground">{g.lastPickupAt ? format(new Date(g.lastPickupAt), "MMM d, yyyy") : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminPassengers() {
   const { data: rawPassengers, isLoading } = useListUsers({ role: "passenger" });
   const { token } = useAuth();
@@ -338,6 +414,8 @@ export default function AdminPassengers() {
           </table>
         </div>
       </div>
+
+      <GuestPassengers token={token ?? null} />
 
       {editing && (
         <EditPassengerModal

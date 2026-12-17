@@ -78,6 +78,8 @@ export type BookingEmailData = {
   trackingToken?: string | null;
   /** False for guest checkouts: the email then offers an optional account. */
   hasAccount?: boolean;
+  /** Google "write a review" link from Admin → Settings, for guests. */
+  googleReviewUrl?: string | null;
 };
 
 /**
@@ -92,6 +94,19 @@ export function passengerLink(b: Pick<BookingEmailData, "trackingToken" | "hasAc
     return `${appUrl}/booking-confirmation/${encodeURIComponent(b.trackingToken)}`;
   }
   return `${appUrl}${accountPath}`;
+}
+
+/**
+ * Where a "rate / review" button goes. Passengers with an account rate the
+ * trip on the site. Guests cannot (rating needs sign-in), so they are sent to
+ * the Google review page when one is set in Settings, else to their booking.
+ */
+export function reviewLink(
+  b: Pick<BookingEmailData, "trackingToken" | "hasAccount" | "googleReviewUrl">,
+  accountPath: string,
+): string {
+  if (b.hasAccount === false && b.googleReviewUrl) return b.googleReviewUrl;
+  return passengerLink(b, accountPath);
 }
 
 export async function sendBookingConfirmationPassenger(b: BookingEmailData) {
@@ -436,7 +451,7 @@ export async function sendTripCompletionEmail(b: BookingEmailData, tipAmount?: n
   ${row("Total Charged", `<span style="color:#c9a84c;font-weight:bold">$${total.toFixed(2)}</span>`)}
 </table>
 <p style="margin-top:28px">
-  <a href="${passengerLink(b, `/passenger/rides/${b.id}`)}" style="background:#c9a84c;color:#050505;padding:10px 24px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px">RATE YOUR RIDE</a>
+  <a href="${reviewLink(b, `/passenger/rides/${b.id}`)}" style="background:#c9a84c;color:#050505;padding:10px 24px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px">RATE YOUR RIDE</a>
 </p>
 <p style="margin-top:20px;color:#888;font-size:12px">
   We value your feedback. Please take a moment to rate your driver.<br>
@@ -977,7 +992,7 @@ export async function sendReviewRequestEmail(b: BookingEmailData) {
   ${row("Date", new Date(b.pickupAt).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "full", timeStyle: "short" }))}
 </table>
 <p style="margin-top:28px">
-  <a href="${passengerLink(b, `/passenger/rides/${b.id}`)}" style="background:#c9a84c;color:#050505;padding:10px 24px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px">LEAVE A REVIEW</a>
+  <a href="${reviewLink(b, `/passenger/rides/${b.id}`)}" style="background:#c9a84c;color:#050505;padding:10px 24px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px">LEAVE A REVIEW</a>
 </p>
 <p style="margin-top:20px;color:#888;font-size:12px">
   <strong style="color:#c9a84c">Royal Midnight Luxury Transportation</strong>
