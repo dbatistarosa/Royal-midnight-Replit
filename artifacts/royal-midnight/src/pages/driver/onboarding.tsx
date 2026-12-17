@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useLocation, Link } from "wouter";
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, ChevronLeft, ArrowRight, Loader2, Car, User, MapPin, FileText, Upload, X, AlertTriangle } from "lucide-react";
@@ -161,7 +161,7 @@ const step4Schema = z.object({
   // documents, so it is agreed to once the applicant has seen what they are
   // actually signing up to rather than as a formality on the first screen.
   agreementAccepted: z.literal(true, {
-    errorMap: () => ({ message: "You must accept the Chauffeur Agreement to apply" }),
+    error: "You must accept the Chauffeur Agreement to apply",
   }),
   licenseNumber: z.string().min(1, "License number is required"),
   licenseExpiry: z.string().min(1, "License expiry is required"),
@@ -208,7 +208,7 @@ export default function DriverOnboarding() {
 
   const form1 = useForm<Step1Values>({ resolver: zodResolver(step1Schema), defaultValues: { name: "", email: "", phone: "", password: "", confirmPassword: "" } });
   const form2 = useForm<Step2Values>({ resolver: zodResolver(step2Schema), defaultValues: { serviceArea: "" } });
-  const form3 = useForm<Step3Values>({ resolver: zodResolver(step3Schema), defaultValues: { vehicleYear: "", vehicleMake: "", vehicleModel: "", vehicleClass: "", vehicleColor: "", passengerCapacity: 4, luggageCapacity: 3, hasCarSeat: false } });
+  const form3 = useForm<Step3Values>({ resolver: zodResolver(step3Schema) as Resolver<Step3Values>, defaultValues: { vehicleYear: "", vehicleMake: "", vehicleModel: "", vehicleClass: "", vehicleColor: "", passengerCapacity: 4, luggageCapacity: 3, hasCarSeat: false } });
   const form4 = useForm<Step4Values>({ resolver: zodResolver(step4Schema), defaultValues: { licenseNumber: "", licenseExpiry: "", regVin: "", regPlate: "", regExpiry: "", insuranceExpiry: "", agreementAccepted: false as unknown as true } });
 
   const watchedMake = form3.watch("vehicleMake");

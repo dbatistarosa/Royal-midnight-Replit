@@ -1,7 +1,7 @@
 import { checkoutRequest } from "@/lib/checkoutRequest";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useLocation } from "wouter";
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
@@ -29,7 +29,7 @@ import { useToast } from "@/hooks/use-toast";
 const bookingSchema = z.object({
   pickupAddress: z.string().min(3, "Pickup location is required"),
   dropoffAddress: z.string().min(3, "Dropoff location is required"),
-  pickupDate: z.date({ required_error: "Date is required" }),
+  pickupDate: z.date({ error: "Date is required" }),
   pickupTime: z.string().min(1, "Time is required"),
   passengers: z.coerce.number().min(1).max(6),
   luggage: z.coerce.number().min(0).max(6),
@@ -358,7 +358,7 @@ export default function Book() {
   }, []);
 
   const form = useForm<BookingFormValues>({
-    resolver: zodResolver(bookingSchema),
+    resolver: zodResolver(bookingSchema) as Resolver<BookingFormValues>,
     defaultValues: {
       pickupAddress: searchParams.get("pickup") || "",
       dropoffAddress: searchParams.get("dropoff") || "",
