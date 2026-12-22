@@ -81,6 +81,8 @@ export interface DriverBooking {
   tipAmount: number | null;
   charterMode: "route" | "hourly" | null;
   charterHours: number | null;
+  /** JSON array of addresses; read it with parseStops(). */
+  waypoints?: string | null;
   checklistCompletedAt: string | null;
   tripStartedAt: string | null;
   tripEndedAt: string | null;

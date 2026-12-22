@@ -12,8 +12,10 @@ import {
 } from "@/api/hooks";
 import { ScreenContainer } from "@/components/ScreenContainer";
 import { Card } from "@/components/Card";
+import { CharterTimer } from "@/components/CharterTimer";
 import { GoldButton } from "@/components/GoldButton";
 import { colors } from "@/theme/colors";
+import { parseStops } from "@/trip/charterClock";
 
 const STEPS = ["confirmed", "on_way", "on_location", "in_progress", "completed"] as const;
 const STEP_LABELS: Record<string, string> = {
@@ -107,6 +109,8 @@ export default function TripScreen() {
     );
   }
 
+  const isHourly = booking.charterMode === "hourly";
+  const stops = parseStops(booking.waypoints);
   const currentStepIndex = (STEPS as readonly string[]).indexOf(booking.status);
 
   async function handlePrimaryAction() {
@@ -150,7 +154,16 @@ export default function TripScreen() {
         </View>
       </View>
 
+      {isHourly && booking.status === "in_progress" ? (
+        <CharterTimer startedAt={booking.tripStartedAt} charterHours={booking.charterHours} />
+      ) : null}
+
       <Card className="mb-4">
+        {isHourly && booking.status !== "in_progress" ? (
+          <Text className="text-gold text-sm mb-3">
+            Hourly service · {booking.charterHours} h. The clock starts when you tap Start Trip.
+          </Text>
+        ) : null}
         <View className="flex-row justify-between items-center mb-3">
           <Text className="text-white font-sans-medium">{booking.passengerName}</Text>
           <Ionicons name="call" size={20} color={colors.gold} onPress={() => callPassenger(booking.passengerPhone)} />
@@ -159,6 +172,12 @@ export default function TripScreen() {
           <Text className="text-[11px] uppercase text-muted">Pickup</Text>
           <Text className="text-white" onPress={() => openNavigation(booking.pickupAddress)}>{booking.pickupAddress}</Text>
         </View>
+        {stops.map((stop, i) => (
+          <View key={`${i}-${stop}`} className="mb-2">
+            <Text className="text-[11px] uppercase text-muted">Stop {i + 1}</Text>
+            <Text className="text-white" onPress={() => openNavigation(stop)}>{stop}</Text>
+          </View>
+        ))}
         <View>
           <Text className="text-[11px] uppercase text-muted">Drop-off</Text>
           <Text className="text-white" onPress={() => openNavigation(booking.dropoffAddress)}>{booking.dropoffAddress}</Text>

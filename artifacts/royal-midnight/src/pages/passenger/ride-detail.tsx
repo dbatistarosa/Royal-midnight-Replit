@@ -824,7 +824,7 @@ function PassengerRideDetailInner() {
                   </div>
                   {receipt.extraTimeUnpaid && (
                     <p className="text-xs text-amber-400/80 pt-1">
-                      The additional time above has not been charged to your card yet. Our team will be in touch.
+                      The additional time above has not been paid yet. If we emailed you an invoice, you can pay it there; otherwise our team will be in touch.
                     </p>
                   )}
                 </div>

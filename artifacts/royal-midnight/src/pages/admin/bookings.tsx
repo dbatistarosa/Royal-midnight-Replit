@@ -215,8 +215,13 @@ export default function AdminBookings() {
         headers: jsonAuthHeaders(token),
       });
       const body = await res.json().catch(() => null) as
-        { error?: string; charge?: { fare: number; taxAmount: number; cardProcessingFee: number; total: number } } | null;
+        { error?: string; invoiceUrl?: string; charge?: { fare: number; taxAmount: number; cardProcessingFee: number; total: number } } | null;
       if (!res.ok) throw new Error(body?.error || `Charge failed (HTTP ${res.status}).`);
+      if (body?.invoiceUrl) {
+        toast({ title: "Invoice sent", description: "No saved card could pay the extra time, so the passenger was emailed an invoice." });
+        refetch();
+        return;
+      }
 
       const c = body?.charge;
       toast({
