@@ -151,8 +151,8 @@ const step3Schema = z.object({
   vehicleModel: z.string().min(1, "Model is required"),
   vehicleClass: z.string().min(1, "Vehicle type is required"),
   vehicleColor: z.string().min(1, "Color is required"),
-  passengerCapacity: z.coerce.number().min(1).max(10),
-  luggageCapacity: z.coerce.number().min(0).max(10),
+  passengerCapacity: z.coerce.number<number>().min(1).max(10),
+  luggageCapacity: z.coerce.number<number>().min(0).max(10),
   hasCarSeat: z.boolean().optional(),
 });
 
@@ -161,7 +161,7 @@ const step4Schema = z.object({
   // documents, so it is agreed to once the applicant has seen what they are
   // actually signing up to rather than as a formality on the first screen.
   agreementAccepted: z.literal(true, {
-    errorMap: () => ({ message: "You must accept the Chauffeur Agreement to apply" }),
+    error: "You must accept the Chauffeur Agreement to apply",
   }),
   licenseNumber: z.string().min(1, "License number is required"),
   licenseExpiry: z.string().min(1, "License expiry is required"),

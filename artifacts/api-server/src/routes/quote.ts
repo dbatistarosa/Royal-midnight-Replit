@@ -786,7 +786,7 @@ export function noChauffeurResponse(quote: QuoteBreakdown) {
 router.post("/quote", quoteLimiter(), optionalAuth, async (req, res): Promise<void> => {
   const parsed = GetQuoteBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json(parsed.error.errors);
+    res.status(400).json(parsed.error.issues);
     return;
   }
 

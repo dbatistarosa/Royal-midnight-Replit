@@ -32,10 +32,10 @@ import { FLORIDA_TIME_LABEL, floridaCalendarDate, floridaToday, floridaWallTimeT
 const bookingSchema = z.object({
   pickupAddress: z.string().min(3, "Pickup location is required"),
   dropoffAddress: z.string().min(3, "Dropoff location is required"),
-  pickupDate: z.date({ required_error: "Date is required" }),
+  pickupDate: z.date({ error: "Date is required" }),
   pickupTime: z.string().regex(/^\d{2}:\d{2}$/, "Time is required"),
-  passengers: z.coerce.number().min(1).max(6),
-  luggage: z.coerce.number().min(0).max(6),
+  passengers: z.coerce.number<number>().min(1).max(6),
+  luggage: z.coerce.number<number>().min(0).max(6),
   passengerName: z.string().min(2, "Full name is required"),
   passengerEmail: z.string().email("Valid email is required"),
   // Stored in E.164 (+13055550123); PhoneInput builds it from country + number.

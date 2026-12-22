@@ -37,7 +37,7 @@ catalog:
   tsx: ^4.21.0
   vite: ^7.3.5
   vitest: ^4.1.9
-  zod: ^3.25.76
+  zod: ^4.6.6
 
 minimumReleaseAge: 1440
 
@@ -58,8 +58,8 @@ overrides:
   # without leaving an ignored SCA exception in the production gate.
   image-size: '>=2.0.4'
   # GHSA-vcc3-ghjq-m6fr: Expo's query-string dependency accepted the vulnerable
-  # decoder range; 0.5.0 keeps the same API and removes the exponential decode.
-  decode-uri-component: '0.5.0'
+  # decoder range; 0.5.x keeps the same API and removes the exponential decode.
+  decode-uri-component: '>=0.5.1 <0.6'
   browserslist: ">=4.28.7 <5"
   # vitest pins its own vite, which kept 7.3.2 alive after the catalog moved to
   # 7.3.5. Both advisories (GHSA-fx2h-pf6j-xcff, GHSA-v6wh-96g9-6wx3) cover
@@ -71,11 +71,12 @@ overrides:
   # in lib/object-storage-web; ip-address under express-rate-limit, which parses
   # a partly client-influenced X-Forwarded-For because app.ts trusts one proxy
   # hop; qs and body-parser under express.
-  dompurify: '>=3.4.13'
+  dompurify: '>=3.5.0 <4'
   nanoid: '>=5.1.16'
   qs: '>=6.16.0 <7'
   ip-address: '>=10.3.1'
-  body-parser: '>=2.3.0'
+  body-parser: '>=2.4.0 <3'
+  proxy-addr: '>=2.0.8 <3'
   fast-xml-parser: '>=5.7.0'
   # uuid: GHSA-w5hq-g745-h8pq (missing buffer bounds check), arrives via
   # svix under resend in api-server's production dependencies.
@@ -91,14 +92,25 @@ overrides:
   # major that orval's codegen (import jsYaml from "js-yaml", relying on the
   # CJS default-export interop v4 provided) doesn't support. Bounded below to
   # actually mean what the comment says.
-  brace-expansion: '>=5.0.9'
+  brace-expansion: '>=5.0.11 <6'
   js-yaml: '>=4.3.2 <5'
   # Security patches preserve the existing xmldom minor API for Expo/plist.
   '@xmldom/xmldom@<0.9.0': '>=0.8.15 <0.9'
   '@xmldom/xmldom@>=0.9.0 <0.10.0': '>=0.9.12 <0.10'
   fflate: '>=0.8.3 <0.9'
   postcss: '>=8.5.18'
-  shell-quote: '>=1.8.5'
+  shell-quote: '>=1.11.0 <2'
+  compression: '>=1.8.2 <2'
+  cross-spawn: '>=7.1.1 <8'
+  node-forge: '>=1.4.1 <2'
+  source-map-js: '>=1.2.2 <2'
+  'ws@>=7.0.0 <8.0.0': '>=7.5.14 <8'
+  'ws@>=8.0.0 <9.0.0': '>=8.23.0 <9'
+  # No patched 3.x or 4.x exists. Only reached through simple-plist, in the iOS
+  # half of Expo's config plugins.
+  plist: '>=5.0.1 <6'
+  # No patched 3.x exists. Holds Expo's own copies to the version we use.
+  zod: '>=4.6.6 <5'
   '@esbuild-kit/esm-loader': npm:tsx@^4.21.0
   '@expo/ngrok-bin>@expo/ngrok-bin-darwin-arm64': '-'
   '@expo/ngrok-bin>@expo/ngrok-bin-darwin-x64': '-'
