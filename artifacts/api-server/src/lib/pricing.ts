@@ -25,19 +25,73 @@ export const AIRPORT_ADDRESSES: Record<string, string> = {
   SFB: "Orlando Sanford International Airport, 1200 Red Cleveland Blvd, Sanford, FL 32773",
 };
 
-// Used only to decide whether to add the airport surcharge
-const AIRPORT_KEYWORDS = [
-  "FLL", "MIA", "PBI", "MCO", "TPA", "JAX", "RSW", "SRQ", "PIE",
-  "GNV", "TLH", "EYW", "DAB", "MLB", "VPS", "ECP", "PNS", "OCF", "SFB",
-  "Fort Lauderdale-Hollywood", "Miami International", "Palm Beach International",
-  "Orlando International", "Tampa International", "Jacksonville International",
-  "Southwest Florida International", "Sarasota Bradenton", "St. Pete-Clearwater",
-  "Key West International", "Daytona Beach International", "Melbourne Orlando",
-  "Tallahassee International", "Gainesville Regional", "Pensacola International",
-];
+/** Lower case, "Intl" spelled out, punctuation and dashes as single spaces. */
+function normalizePlace(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\bintl\b/g, "international")
+    .trim();
+}
 
+// Official names, taken from the canonical addresses above so the two lists
+// cannot drift. Longest first: "Melbourne Orlando International Airport"
+// contains "Orlando International Airport".
+const AIRPORT_NAMES: Array<[name: string, code: string]> = [
+  ...Object.entries(AIRPORT_ADDRESSES).map(
+    ([code, address]): [string, string] => [normalizePlace(address.split(",")[0]!), code],
+  ),
+  // Private aviation: a fixed-price route can end here, but it carries no
+  // airport surcharge (see isAirportTrip).
+  ["opa locka executive airport", "OPA"] as [string, string],
+].sort((a, b) => b[0].length - a[0].length);
+
+// What people type. Only as the whole first part of the address: "Hilton Miami
+// Airport" is a hotel, "Miami Airport" is the airport.
+const AIRPORT_NICKNAMES: Record<string, string> = {
+  "fort lauderdale airport": "FLL",
+  "ft lauderdale airport": "FLL",
+  "fort lauderdale international airport": "FLL",
+  "miami airport": "MIA",
+  "palm beach airport": "PBI",
+  "west palm beach airport": "PBI",
+  "orlando airport": "MCO",
+  "tampa airport": "TPA",
+  "jacksonville airport": "JAX",
+  "fort myers airport": "RSW",
+  "sarasota airport": "SRQ",
+  "key west airport": "EYW",
+};
+
+/**
+ * The Florida airport an address refers to, or null.
+ *
+ * Whole words only. This used to be a substring search, so "MIA" matched every
+ * address in *Mia*mi and "PIE" matched Fort *Pie*rce, and those passengers paid
+ * an airport fee on trips that went nowhere near an airport.
+ */
+export function airportCodeOf(address: string): string | null {
+  const place = normalizePlace(address);
+  if (!place) return null;
+  for (const [name, code] of AIRPORT_NAMES) {
+    if (` ${place} `.includes(` ${name} `)) return code;
+  }
+  const nickname = AIRPORT_NICKNAMES[normalizePlace(address.split(",")[0]!)];
+  if (nickname) return nickname;
+  for (const code of [...Object.keys(AIRPORT_ADDRESSES), "OPA"]) {
+    // Lower-case codes are ordinary words ("mia", "pie"), so they only count
+    // alone or right before "airport"/"terminal".
+    const lower = code.toLowerCase();
+    if (place === lower || new RegExp(`\\b${code}\\b`).test(address)) return code;
+    if (new RegExp(`\\b${lower} (airport|terminal)\\b`).test(place)) return code;
+  }
+  return null;
+}
+
+/** Whether the airport surcharge applies to this address. */
 export function isAirportTrip(address: string): boolean {
-  return AIRPORT_KEYWORDS.some((k) => address.toLowerCase().includes(k.toLowerCase()));
+  const code = airportCodeOf(address);
+  return code !== null && code in AIRPORT_ADDRESSES;
 }
 
 /** Resolve an address entered by the user to a canonical geocodable string.

@@ -5,6 +5,7 @@ import { GetQuoteBody, GetQuoteResponse } from "@workspace/api-zod";
 import { optionalAuth } from "../middleware/auth.js";
 import { quoteLimiter } from "../lib/rateLimit.js";
 import {
+  airportCodeOf,
   isAirportTrip,
   resolveAddress,
   fallbackDistance,
@@ -506,28 +507,8 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteOutcome> {
   });
 
   // ── Fixed hotel-to-airport route detection ────────────────────────────────
-  // Per-airport keywords so we can identify the destination airport code from
-  // a free-form Mapbox autocomplete address (which rarely contains the IATA code).
-  const AIRPORT_CODE_KEYWORDS: Record<string, string[]> = {
-    fll: ["fll", "fort lauderdale-hollywood", "fort lauderdale hollywood", "fort lauderdale international"],
-    mia: ["mia", "miami international", "miami intl"],
-    pbi: ["pbi", "palm beach international"],
-    opa: ["opa", "opa-locka", "opa locka", "opa locka executive"],
-    mco: ["mco", "orlando international"],
-    tpa: ["tpa", "tampa international"],
-    jax: ["jax", "jacksonville international"],
-    rsw: ["rsw", "southwest florida international", "fort myers"],
-    srq: ["srq", "sarasota bradenton"],
-    sfb: ["sfb", "orlando sanford"],
-  };
-
-  function detectAirportCode(addr: string): string | null {
-    const lower = addr.toLowerCase();
-    for (const [code, keywords] of Object.entries(AIRPORT_CODE_KEYWORDS)) {
-      if (keywords.some(k => lower.includes(k))) return code;
-    }
-    return null;
-  }
+  // Route rows store lower-case airport codes.
+  const detectAirportCode = (addr: string) => airportCodeOf(addr)?.toLowerCase() ?? null;
 
   const norm = (s: string) => s.toLowerCase().replace(/[^\w\s]/g, " ").replace(/\s+/g, " ").trim();
 
