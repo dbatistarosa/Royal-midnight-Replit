@@ -78,6 +78,7 @@ export default function Home() {
                   <label className="block text-xs uppercase tracking-widest text-gray-400 mb-2">Drop-off Location</label>
                   <PlacesAutocomplete
                     value={dropoff}
+                    near={pickup}
                     onChange={setDropoff}
                     placeholder="Hotel, restaurant, airport or address"
                     className="w-full bg-white/5 border border-white/10 text-white rounded-none h-12 px-4 text-sm focus:outline-none focus:border-primary placeholder:text-gray-600"

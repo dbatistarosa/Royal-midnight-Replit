@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { drivingSummary, endsAtPickup, missingHourlyStop, stopsFor, tripEnd } from "./itinerary";
+import { byReach, drivingSummary, endsAtPickup, hourlyFit, routeToMeasure, missingHourlyStop, stopsFor, tripEnd } from "./itinerary";
 
 const PICKUP = "1395 Brickell Ave, Miami, Florida 33131";
 const DROPOFF = "1001 Ocean Dr, Miami Beach, Florida 33139";
@@ -48,5 +48,34 @@ describe("the stops of an hourly trip", () => {
     expect(missingHourlyStop("hourly", ["", "  "])).toBe(true);
     expect(missingHourlyStop("hourly", ["", "Prime 112"])).toBe(false);
     expect(missingHourlyStop("route", [])).toBe(false);
+  });
+});
+
+describe("miles included in the hours booked", () => {
+  const far = { miles: 340, minutes: 330, hoursNeeded: 12, milesPerHour: 30 };
+  it("tells the customer the whole trip is counted, and how many hours it takes", () => {
+    expect(hourlyFit(far, 4)).toEqual({
+      fits: false, hoursNeeded: 12,
+      message: "This trip is 340 miles in total. 4 hours include 120 miles for the whole trip, so it needs at least 12 hours.",
+    });
+  });
+  it("names the driving time when the miles are fine", () => {
+    expect(hourlyFit({ miles: 60, minutes: 190, hoursNeeded: 4, milesPerHour: 30 }, 3).message)
+      .toBe("Driving this trip takes about 3 h 10 min, so it needs at least 4 hours.");
+  });
+  it("confirms a trip that fits", () => {
+    expect(hourlyFit({ miles: 102, minutes: 125, hoursNeeded: 4, milesPerHour: 30 }, 4)).toMatchObject({
+      fits: true, message: "This trip is 102 of the 120 miles included in 4 hours.",
+    });
+  });
+  it("is measured once every address was chosen, not while typing", () => {
+    expect(routeToMeasure(PICKUP, PICKUP, ["Prim"])).toBeNull();
+    expect(routeToMeasure(PICKUP, "", ["Prime 112, 112 Ocean Dr, Miami Beach"])).toBeNull();
+    expect(routeToMeasure("PBI - Palm Beach International Airport", "1 A St, Miami", ["2 B St, Miami", ""]))
+      .toEqual({ pickupAddress: "PBI - Palm Beach International Airport", dropoffAddress: "1 A St, Miami", waypoints: ["2 B St, Miami"] });
+  });
+  it("lists places within the hours first, keeping the rest", () => {
+    expect(byReach([{ id: 1, hoursNeeded: 9 }, { id: 2, hoursNeeded: 2 }, { id: 3 }], 4).map(r => r.id)).toEqual([2, 3, 1]);
+    expect(byReach([{ id: 1, hoursNeeded: 9 }, { id: 2 }], undefined).map(r => r.id)).toEqual([1, 2]);
   });
 });

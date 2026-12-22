@@ -13,6 +13,7 @@ import {
   computeFareBreakdown,
 } from "../lib/pricing";
 import { isPickupServiceable, loadZoneCoverage } from "../lib/serviceZones.js";
+import { DEFAULT_MAX_MILES_PER_HOUR, hoursForTrip } from "../lib/hourlyReach.js";
 import { fleetAvailability } from "../lib/fleetAvailability.js";
 
 const router: IRouter = Router();
@@ -58,7 +59,7 @@ function isPlausibleMatch(query: string, hit: GeocodeHit): boolean {
 }
 
 /** Forward-geocode an address to Mapbox [lng, lat] coordinates. */
-async function geocodeMapbox(address: string, token: string): Promise<{ center: [number, number]; inFlorida: boolean } | null> {
+export async function geocodeMapbox(address: string, token: string): Promise<{ center: [number, number]; inFlorida: boolean } | null> {
   const url = new URL(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(address)}.json`);
   url.searchParams.set("access_token", token);
   url.searchParams.set("limit", "1");
@@ -73,7 +74,7 @@ async function geocodeMapbox(address: string, token: string): Promise<{ center: 
   return { center: hit.center, inFlorida };
 }
 
-async function getDirectionsDistance(
+export async function getDirectionsDistance(
   pickup: string,
   dropoff: string,
   waypoints?: string[],
@@ -303,9 +304,7 @@ export async function resolveHourlyRate(vehicleClass: string): Promise<number> {
   return hourlyRate ?? HOURLY_RATES[vehicleClass] ?? Math.round(baseFare * 1.5 * 100) / 100;
 }
 
-/** Miles per hour included in an hourly charter before extra mileage applies.
- *  Matches the value trip/start has always frozen onto the booking. */
-export const DEFAULT_MAX_MILES_PER_HOUR = 30;
+export { DEFAULT_MAX_MILES_PER_HOUR };
 
 export const HOURLY_RATES: Record<string, number> = {
   business: 95,
@@ -495,13 +494,15 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteOutcome> {
     estimatedDistance = mapsResult.distance;
     estimatedDuration = mapsResult.duration;
     const allowedMiles = charterHours * DEFAULT_MAX_MILES_PER_HOUR;
+    const hoursNeeded = hoursForTrip(estimatedDistance, estimatedDuration);
     if (estimatedDistance > allowedMiles) {
       return {
         ok: false,
         status: 400,
         body: {
-          error: `This itinerary is ${estimatedDistance.toFixed(1)} miles, above the ${allowedMiles}-mile allowance for ${charterHours} hours. Add hours or shorten the route.`,
+          error: `This itinerary is ${estimatedDistance.toFixed(1)} miles, above the ${allowedMiles}-mile allowance for ${charterHours} hours. Please select ${hoursNeeded} hours or more, or shorten the route.`,
           code: "HOURLY_MILEAGE_LIMIT",
+          hoursNeeded,
           estimatedDistance,
           allowedMiles,
         },
@@ -509,7 +510,6 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteOutcome> {
     }
     // Driving alone, before any waiting at the stops.
     if (estimatedDuration > charterHours * 60) {
-      const hoursNeeded = Math.ceil(estimatedDuration / 60);
       return {
         ok: false,
         status: 400,

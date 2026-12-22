@@ -1,4 +1,8 @@
 import { Router, type IRouter } from "express";
+import { z } from "zod";
+import { DEFAULT_MAX_MILES_PER_HOUR, hoursAtDistance, hoursForTrip, hoursToVisit, type LngLat } from "../lib/hourlyReach.js";
+import { resolveAddress } from "../lib/pricing.js";
+import { geocodeMapbox, getDirectionsDistance } from "./quote.js";
 import { mapsLimiter } from "../lib/rateLimit.js";
 import { getOrSetCache } from "../lib/cache.js";
 import { randomUUID } from "node:crypto";
@@ -33,6 +37,21 @@ const ALL_FLORIDA_AIRPORTS: Array<{ code: string; name: string; address: string;
   { code: "SFB", name: "Orlando Sanford International Airport", address: "1200 Red Cleveland Blvd, Sanford, FL 32773", lat: 28.7776, lng: -81.2375 },
 ];
 
+/** Where an address is, rounded to about half a mile so nearby pickups share
+ *  the cached searches. Null when it is missing or not a real place. */
+async function locate(raw: unknown, token: string | undefined): Promise<LngLat | null> {
+  const address = typeof raw === "string" ? resolveAddress(raw) : "";
+  if (!token || address.length < 5 || address.length > 300) return null;
+  try {
+    return await getOrSetCache(`place-center:${address.toLowerCase()}`, 24 * 60 * 60, async () => {
+      const hit = await geocodeMapbox(address, token);
+      return hit ? hit.center.map((n) => Math.round(n * 100) / 100) as LngLat : null;
+    });
+  } catch {
+    return null;
+  }
+}
+
 // Every call geocodes with our Mapbox token, so an unthrottled caller runs up
 // the bill and can exhaust the quota real customers depend on.
 router.get("/autocomplete", mapsLimiter(), async (req, res): Promise<void> => {
@@ -42,25 +61,32 @@ router.get("/autocomplete", mapsLimiter(), async (req, res): Promise<void> => {
     return;
   }
   const query = rawQ;
-  // mode=dropoff → show all FL airports + FL-wide address bias
-  // mode=pickup (default) → show only South FL airports + South FL bias
+  // mode=dropoff → show all FL airports; mode=pickup (default) → South FL only
   const mode = (req.query["mode"] as string || "pickup");
   const isDropoff = mode === "dropoff";
   const airportPool = isDropoff ? ALL_FLORIDA_AIRPORTS : SOUTH_FLORIDA_AIRPORTS;
   const token = process.env.MAPBOX_ACCESS_TOKEN;
 
+  // Search around the pickup. On hourly service each place also says how many
+  // hours it needs, because the miles included cover the whole trip.
+  const from = await locate(req.query["from"], token);
+  const hourly = req.query["hourly"] === "1" && from != null;
+  const to = !hourly ? null : req.query["to"] === req.query["from"] ? from : await locate(req.query["to"], token);
+  const withHours = (list: typeof airportPool) =>
+    hourly ? list.map((a) => ({ ...a, hoursNeeded: hoursToVisit(from, [a.lng, a.lat], to) })) : list;
+
   if (!query) {
-    res.json({ airports: airportPool, suggestions: [] });
+    res.json({ airports: withHours(airportPool), suggestions: [] });
     return;
   }
 
   // Check for airport shortcode match first
   const upperQuery = query.toUpperCase();
-  const airportMatches = airportPool.filter(a =>
+  const airportMatches = withHours(airportPool.filter(a =>
     a.code.includes(upperQuery) ||
     a.name.toLowerCase().includes(query.toLowerCase()) ||
     upperQuery.includes(a.code)
-  );
+  ));
 
   if (!token) {
     res.json({ airports: airportMatches, suggestions: [] });
@@ -73,16 +99,16 @@ router.get("/autocomplete", mapsLimiter(), async (req, res): Promise<void> => {
     // Every keystroke of a debounced typeahead is a distinct key, but the
     // overlap across users typing the same hotel/airport/street name is
     // exactly what a 24h TTL is sized to catch.
-    const cacheKey = `autocomplete:${isDropoff ? "dropoff" : "pickup"}:${query.toLowerCase()}`;
-    const proximity = isDropoff ? "-82.0,28.0" : "-80.1,26.0";
+    const proximity = from ? from.join(",") : "-80.1,26.0";
+    const cacheKey = `autocomplete-near:${proximity}:${query.toLowerCase()}`;
     const sessionToken = sanitizeSessionToken(req.query["session"]) ?? randomUUID();
 
     // Hotels, restaurants and other businesses by name. Optional on purpose:
     // if Search Box fails, the address rows below still answer exactly as
     // before, and a failure is never cached.
     const placesPromise: Promise<PlaceSuggestion[]> = query.length >= 3
-      ? getOrSetCache(`autocomplete-poi-fl:${isDropoff ? "dropoff" : "pickup"}:${query.toLowerCase()}`, 24 * 60 * 60, () =>
-          searchPlaces({ query, token, sessionToken, proximity, limit: 4 }),
+      ? getOrSetCache(`autocomplete-poi-near:${proximity}:${query.toLowerCase()}`, 24 * 60 * 60, () =>
+          searchPlaces({ query, token, sessionToken, proximity, origin: from ? proximity : undefined, limit: 4 }),
         ).catch(() => [])
       : Promise.resolve([]);
 
@@ -93,12 +119,11 @@ router.get("/autocomplete", mapsLimiter(), async (req, res): Promise<void> => {
       url.searchParams.set("country", "us");
       url.searchParams.set("limit", "5");
 
-      // Florida-wide bias (dropoff) vs. South Florida bias (pickup)
       url.searchParams.set("proximity", proximity);
 
       const response = await fetch(url.toString());
       const data = await response.json() as {
-        features?: Array<{ id: string; place_name: string; text: string }>;
+        features?: Array<{ id: string; place_name: string; text: string; center?: LngLat }>;
       };
 
       return (data.features || []).slice(0, 5).map(f => {
@@ -108,21 +133,54 @@ router.get("/autocomplete", mapsLimiter(), async (req, res): Promise<void> => {
           text: f.place_name,
           mainText: mainText || f.text,
           secondaryText: rest.join(", "),
+          center: f.center,
         };
       });
     });
 
-    const [places, addresses] = await Promise.all([placesPromise, addressesPromise.catch((): Array<{ placeId: string; text: string; mainText: string; secondaryText: string }> => [])]);
+    const [places, addresses] = await Promise.all([placesPromise, addressesPromise.catch((): Awaited<typeof addressesPromise> => [])]);
     const seen = new Set(places.map((p) => p.text.toLowerCase()));
     const suggestions = [
-      ...places,
-      ...addresses.filter((a) => !seen.has(a.text.toLowerCase())),
+      ...places.map(({ distance, ...row }) => ({
+        ...row,
+        ...(hourly && distance != null ? { hoursNeeded: hoursAtDistance(distance, from, to) } : {}),
+      })),
+      ...addresses.filter((a) => !seen.has(a.text.toLowerCase())).map(({ center, ...row }) => ({
+        ...row,
+        ...(hourly && center ? { hoursNeeded: hoursToVisit(from, center, to) } : {}),
+      })),
     ].slice(0, 7);
 
     res.json({ airports: airportMatches, suggestions });
   } catch {
     res.json({ airports: airportMatches, suggestions: [] });
   }
+});
+
+const HourlyRoute = z.object({
+  pickupAddress: z.string().trim().min(3).max(300),
+  dropoffAddress: z.string().trim().min(3).max(300),
+  waypoints: z.array(z.string().trim().min(3).max(300)).min(1).max(10),
+});
+
+/** Miles, driving time and hours needed for a whole hourly itinerary, so the
+ *  customer learns it does not fit while choosing stops and not at the price. */
+router.post("/hourly-route", mapsLimiter(), async (req, res): Promise<void> => {
+  const parsed = HourlyRoute.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: "Pickup, a stop and a destination are required" }); return; }
+  const { pickupAddress, dropoffAddress, waypoints } = parsed.data;
+  const route = await getOrSetCache(
+    `hourly-route:${JSON.stringify([pickupAddress, ...waypoints, dropoffAddress]).toLowerCase()}`,
+    60 * 60,
+    () => getDirectionsDistance(pickupAddress, dropoffAddress, waypoints),
+  );
+  if (!route) { res.status(422).json({ error: "This route could not be measured" }); return; }
+  res.json({
+    miles: route.distance,
+    minutes: route.duration,
+    hoursNeeded: hoursForTrip(route.distance, route.duration),
+    milesPerHour: DEFAULT_MAX_MILES_PER_HOUR,
+  });
 });
 
 export default router;
