@@ -575,7 +575,7 @@ export default function AdminBookings() {
         body: JSON.stringify({ paymentIntentId }),
       });
       if (!res.ok) throw new Error("Confirmation failed");
-      toast({ title: "Payment successful", description: `Booking #RM-${String(chargeBooking.id).padStart(4, "0")} is now pending driver assignment.` });
+      toast({ title: "Payment successful", description: `Booking #RM-${String(chargeBooking.id).padStart(6, "0")} is now pending driver assignment.` });
       setChargeBooking(null);
       setChargeClientSecret(null);
       refetch();
@@ -628,7 +628,7 @@ export default function AdminBookings() {
   };
 
   const handleCancelAuth = async (b: BookingRow) => {
-    if (!confirm(`Cancel the card authorization for booking #RM-${String(b.id).padStart(4, "0")}? The hold on the passenger's card will be released.`)) return;
+    if (!confirm(`Cancel the card authorization for booking #RM-${String(b.id).padStart(6, "0")}? The hold on the passenger's card will be released.`)) return;
     setCancelAuthId(b.id);
     try {
       const res = await fetch(`${API_BASE}/admin/payments/cancel-auth/${b.id}`, {
@@ -637,7 +637,7 @@ export default function AdminBookings() {
       });
       const data = await res.json() as { success?: boolean; error?: string };
       if (!res.ok) throw new Error(data.error ?? "Failed to cancel authorization");
-      toast({ title: "Authorization cancelled", description: `Card hold released for booking #RM-${String(b.id).padStart(4, "0")}.` });
+      toast({ title: "Authorization cancelled", description: `Card hold released for booking #RM-${String(b.id).padStart(6, "0")}.` });
       refetch();
     } catch (err: unknown) {
       toast({ title: "Error", description: err instanceof Error ? err.message : "Could not cancel authorization.", variant: "destructive" });
@@ -677,8 +677,8 @@ export default function AdminBookings() {
       toast({
         title: "Booking cancelled",
         description: cancelPreview.policy.feeAmount > 0
-          ? `Booking #RM-${String(cancelPreview.booking.id).padStart(4, "0")} cancelled. A ${cancelPreview.policy.feePercent}% fee ($${cancelPreview.policy.feeAmount.toFixed(2)}) applies.`
-          : `Booking #RM-${String(cancelPreview.booking.id).padStart(4, "0")} cancelled at no charge.`,
+          ? `Booking #RM-${String(cancelPreview.booking.id).padStart(6, "0")} cancelled. A ${cancelPreview.policy.feePercent}% fee ($${cancelPreview.policy.feeAmount.toFixed(2)}) applies.`
+          : `Booking #RM-${String(cancelPreview.booking.id).padStart(6, "0")} cancelled at no charge.`,
       });
       setCancelPreview(null);
       refetch();
@@ -1441,7 +1441,7 @@ export default function AdminBookings() {
               <div>
                 <h2 className="text-sm uppercase tracking-widest font-semibold">Charge Card</h2>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Booking #RM-{String(chargeBooking.id).padStart(4, "0")} — {chargeBooking.passengerName}
+                  Booking #RM-{String(chargeBooking.id).padStart(6, "0")} — {chargeBooking.passengerName}
                 </p>
               </div>
               <button
@@ -1484,7 +1484,7 @@ export default function AdminBookings() {
                   <AlertTriangle className="w-4 h-4 text-amber-400" /> Cancel Booking
                 </h2>
                 <p className="text-xs text-muted-foreground mt-1">
-                  #{`RM-${String(cancelPreview.booking.id).padStart(4, "0")}`} — {cancelPreview.booking.passengerName}
+                  #{`RM-${String(cancelPreview.booking.id).padStart(6, "0")}`} — {cancelPreview.booking.passengerName}
                 </p>
               </div>
               <button onClick={() => setCancelPreview(null)} className="text-muted-foreground hover:text-white transition-colors">
