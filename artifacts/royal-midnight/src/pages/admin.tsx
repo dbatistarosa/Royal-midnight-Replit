@@ -2,10 +2,10 @@ import { useGetAdminStats, useGetRecentBookings } from "@workspace/api-client-re
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import { AuthGuard } from "@/components/layout/AuthGuard";
 import { STATUS_COLORS } from "@/lib/constants";
-import { format } from "date-fns";
 import { Loader2, Users, Car, DollarSign, Calendar, Activity, Map, Tag, MessageSquare, BarChart, LayoutDashboard, Settings, Wallet, Gift } from "lucide-react";
 import { Link } from "wouter";
 import { adminNavItems } from "@/config/portalNav";
+import { formatFlorida } from "@/lib/floridaTime";
 
 
 function AdminInner() {
@@ -118,7 +118,7 @@ function AdminInner() {
                         <div className="font-mono mb-1">RM-{booking.id.toString().padStart(4, "0")}</div>
                         <div className="text-muted-foreground text-xs flex items-center gap-1">
                           <Calendar className="w-3 h-3" />
-                          {format(new Date(booking.pickupAt), "MMM d, HH:mm")}
+                          {formatFlorida(booking.pickupAt, "MMM d, HH:mm")}
                         </div>
                       </td>
                       <td className="py-4 text-muted-foreground whitespace-nowrap">{booking.passengerName}</td>

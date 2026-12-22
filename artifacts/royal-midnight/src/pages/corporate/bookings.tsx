@@ -3,13 +3,13 @@ import { PortalLayout } from "@/components/layout/PortalLayout";
 import { AuthGuard } from "@/components/layout/AuthGuard";
 import { useAuth } from "@/contexts/auth";
 import { API_BASE } from "@/lib/constants";
-import { format } from "date-fns";
 import { Loader2, LayoutDashboard, Plus, BookOpen, User, Car } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { STATUS_COLORS } from "@/lib/constants";
 import { corporateNavItems } from "@/config/portalNav";
 import { useVehicleClasses } from "@/hooks/useVehicleClasses";
+import { formatFlorida } from "@/lib/floridaTime";
 
 
 type Booking = {
@@ -126,7 +126,7 @@ function CorporateBookingsInner() {
                     <td className="px-5 py-4 font-medium whitespace-nowrap">{b.passengerName}</td>
                     <td className="px-5 py-4 text-muted-foreground max-w-[180px] truncate">{b.pickupAddress}</td>
                     <td className="px-5 py-4 text-muted-foreground whitespace-nowrap">
-                      {format(new Date(b.pickupAt), "MMM d, yyyy h:mm a")}
+                      {formatFlorida(b.pickupAt, "MMM d, yyyy h:mm a")}
                     </td>
                     <td className="px-5 py-4 text-muted-foreground whitespace-nowrap">
                       {classLabel(b.vehicleClass)}

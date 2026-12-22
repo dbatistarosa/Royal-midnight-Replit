@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { API_BASE } from "@/lib/constants";
 import { TripExtras, type TripExtra } from "@/components/TripExtrasAndCharter";
+import { FLORIDA_TIME_LABEL, floridaInputToIso, isoToFloridaInput } from "@/lib/floridaTime";
 
 /**
  * Full reservation editing.
@@ -60,13 +61,6 @@ const SELECT = "w-full bg-white/5 border border-white/10 text-white px-3 h-10 te
 function looksPaid(b: EditableBooking): boolean {
   if (b.status === "completed") return true;
   return !!b.stripePaymentIntentId && b.status !== "awaiting_payment" && b.status !== "cancelled";
-}
-
-/** `datetime-local` wants "YYYY-MM-DDTHH:mm" in the *browser's* zone. */
-function toLocalInput(iso: string): string {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export function EditBookingModal({
@@ -179,7 +173,7 @@ export function EditBookingModal({
     passengerPhone: booking.passengerPhone ?? "",
     pickupAddress: booking.pickupAddress ?? "",
     dropoffAddress: booking.dropoffAddress ?? "",
-    pickupAt: toLocalInput(booking.pickupAt),
+    pickupAt: isoToFloridaInput(booking.pickupAt),
     vehicleClass: booking.vehicleClass ?? "business",
     passengers: String(booking.passengers ?? 1),
     luggageCount: String(booking.luggageCount ?? 0),
@@ -191,8 +185,8 @@ export function EditBookingModal({
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF(p => ({ ...p, [k]: v }));
 
   const save = async () => {
-    const when = new Date(f.pickupAt);
-    if (Number.isNaN(when.getTime())) {
+    const pickupAt = floridaInputToIso(f.pickupAt);
+    if (!pickupAt) {
       toast({ title: "Check the pickup date", description: "That date and time could not be read.", variant: "destructive" });
       return;
     }
@@ -203,7 +197,7 @@ export function EditBookingModal({
         passengerName: f.passengerName.trim(),
         passengerEmail: f.passengerEmail.trim(),
         passengerPhone: f.passengerPhone.trim(),
-        pickupAt: when.toISOString(),
+        pickupAt,
         passengers: Number(f.passengers) || 1,
         luggageCount: Number(f.luggageCount) || 0,
         flightNumber: f.flightNumber.trim() || null,
@@ -274,7 +268,7 @@ export function EditBookingModal({
           <section>
             <h3 className="text-sm uppercase tracking-widest text-primary mb-3">Schedule</h3>
             <div>
-              <label className={LABEL}>Pickup Date &amp; Time</label>
+              <label className={LABEL}>Pickup Date &amp; Time · {FLORIDA_TIME_LABEL}</label>
               <Input className={INPUT} type="datetime-local" value={f.pickupAt} onChange={e => set("pickupAt", e.target.value)} />
               <p className="text-[11px] text-muted-foreground mt-1">Entered in your local time. Editable even on paid reservations.</p>
             </div>

@@ -10,6 +10,7 @@ import { adminNavItems } from "@/config/portalNav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PassengerPreferencesPanel, hasAnyPreference } from "@/components/PassengerPreferencesPanel";
+import { formatFlorida } from "@/lib/floridaTime";
 
 /**
  * The admin passenger screen.
@@ -323,7 +324,7 @@ function GuestPassengers({ token }: { token: string | null }) {
                     <span className="text-xs text-muted-foreground/60"> ({g.completed} done{g.cancelled ? `, ${g.cancelled} cancelled` : ""})</span>
                   </td>
                   <td className="px-6 py-4 text-muted-foreground">${g.totalSpent.toFixed(2)}</td>
-                  <td className="px-6 py-4 text-muted-foreground">{g.lastPickupAt ? format(new Date(g.lastPickupAt), "MMM d, yyyy") : "—"}</td>
+                  <td className="px-6 py-4 text-muted-foreground">{g.lastPickupAt ? formatFlorida(g.lastPickupAt, "MMM d, yyyy") : "—"}</td>
                 </tr>
               ))}
             </tbody>

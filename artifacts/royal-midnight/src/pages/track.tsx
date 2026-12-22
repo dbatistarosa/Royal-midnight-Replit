@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRoute } from "wouter";
 import { API_BASE } from "@/lib/constants";
-import { format, formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 import { Loader2, MapPin, Navigation, Clock, CheckCircle2 } from "lucide-react";
+import { formatFlorida } from "@/lib/floridaTime";
 
 type PublicBooking = {
   id: number;
@@ -127,7 +128,7 @@ export default function Track() {
             <div className="space-y-6 border-t border-white/10 pt-6">
               <div>
                 <p className="text-xs uppercase tracking-widest text-gray-500 mb-1">Scheduled For</p>
-                <p className="text-white">{format(new Date(booking.pickupAt), "PPPP 'at' p")}</p>
+                <p className="text-white">{formatFlorida(booking.pickupAt, "PPPP 'at' p 'ET'")}</p>
               </div>
               <div>
                 <p className="text-xs uppercase tracking-widest text-gray-500 mb-1">Passenger</p>

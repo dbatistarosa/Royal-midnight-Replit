@@ -1,3 +1,4 @@
+import { FLORIDA_TIME_ZONE } from "@/lib/floridaTime";
 export type PassengerTrip = {
   id: number;
   pickupAddress: string;
@@ -137,7 +138,7 @@ export async function generatePassengerReportPdf(data: PassengerReportData): Pro
 
     for (const trip of data.trips) {
       if (y > H - 80) break;
-      const dateStr = new Date(trip.pickupAt).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+      const dateStr = new Date(trip.pickupAt).toLocaleDateString("en-US", { timeZone: FLORIDA_TIME_ZONE, month: "short", day: "numeric" });
       const pickup = trip.pickupAddress.split(",")[0] ?? trip.pickupAddress;
       const dropoff = trip.dropoffAddress.split(",")[0] ?? trip.dropoffAddress;
       const route = `${pickup} → ${dropoff}`;

@@ -5,6 +5,7 @@
  */
 
 import type { Receipt } from "./receipt";
+import { FLORIDA_TIME_ZONE } from "@/lib/floridaTime";
 
 export type InvoiceData = {
   bookingId: number;
@@ -111,12 +112,12 @@ export async function generateInvoicePdf(data: InvoiceData): Promise<void> {
   const dateStr = (() => {
     try {
       const d = new Date(data.pickupAt);
-      return d.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+      return d.toLocaleDateString("en-US", { timeZone: FLORIDA_TIME_ZONE, weekday: "long", year: "numeric", month: "long", day: "numeric" });
     } catch { return data.pickupAt; }
   })();
   const timeStr = (() => {
     try {
-      return new Date(data.pickupAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+      return new Date(data.pickupAt).toLocaleTimeString("en-US", { timeZone: FLORIDA_TIME_ZONE, hour: "numeric", minute: "2-digit", hour12: true });
     } catch { return ""; }
   })();
 

@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { API_BASE } from "@/lib/constants";
 import { useAuth } from "@/contexts/auth";
 import { adminNavItems } from "@/config/portalNav";
+import { formatFlorida } from "@/lib/floridaTime";
 
 type Lead = {
   id: number;
@@ -38,7 +39,7 @@ function payWhatsappLink(lead: Lead): string {
 
 function payEmailLink(lead: Lead): string {
   const first = lead.name.split(" ")[0] ?? "";
-  const when = lead.pickupAt ? ` on ${format(new Date(lead.pickupAt), "EEEE, MMM d 'at' h:mm a")}` : "";
+  const when = lead.pickupAt ? ` on ${formatFlorida(lead.pickupAt, "EEEE, MMM d 'at' h:mm a")}` : "";
   const subject = "Complete your Royal Midnight reservation";
   const body = `Hi ${first},\n\nYour ride${when} is saved but the payment was not completed. You can finish your reservation securely here:\n\n${payUrl(lead)}\n\nIf you have any questions, just reply to this email.\n\nRoyal Midnight`;
   return `mailto:${lead.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -47,7 +48,7 @@ function payEmailLink(lead: Lead): string {
 function whatsappLink(lead: Lead): string {
   const digits = lead.phone.replace(/\D/g, "");
   const first = lead.name.split(" ")[0] ?? "";
-  const when = lead.pickupAt ? ` on ${format(new Date(lead.pickupAt), "MMM d")}` : "";
+  const when = lead.pickupAt ? ` on ${formatFlorida(lead.pickupAt, "MMM d")}` : "";
   const text = `Hi ${first}, this is Royal Midnight. We saw you were booking a ride${when} — can we help you finish your reservation?`;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
@@ -122,7 +123,7 @@ export default function AdminLeads() {
                   <p className="text-sm text-gray-400 break-words">{lead.pickupAddress ?? "—"} → {lead.dropoffAddress ?? "—"}</p>
                 )}
                 <p className="text-xs text-gray-500">
-                  {lead.pickupAt && <>Ride {format(new Date(lead.pickupAt), "MMM d, yyyy h:mm a")} · </>}
+                  {lead.pickupAt && <>Ride {formatFlorida(lead.pickupAt, "MMM d, yyyy h:mm a")} · </>}
                   {lead.vehicleClass && <span className="capitalize">{lead.vehicleClass}</span>}
                   {lead.passengers != null && <> · {lead.passengers} pax</>}
                   {lead.quotedTotal != null && <> · quoted ${lead.quotedTotal.toFixed(2)}</>}

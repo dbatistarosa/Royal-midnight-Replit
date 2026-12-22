@@ -3,11 +3,11 @@ import { useRoute, Link } from "wouter";
 import { Helmet } from "react-helmet-async";
 import { API_BASE } from "@/lib/constants";
 import { useAuth } from "@/contexts/auth";
-import { format } from "date-fns";
 import { CheckCircle2, Loader2, Calendar, MapPin, User, Mail, CreditCard, Car, Users, Plane, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useVehicleClasses } from "@/hooks/useVehicleClasses";
 import { GuestBookingActions, type CancellationPolicy } from "@/components/booking/GuestBookingActions";
+import { formatFlorida } from "@/lib/floridaTime";
 
 type PublicBooking = {
   id: number;
@@ -245,7 +245,7 @@ export default function BookingConfirmation() {
                     <Calendar className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                     <div>
                       <p className="text-gray-500 uppercase tracking-widest text-xs mb-0.5">Date &amp; Time</p>
-                      <p className="text-white">{format(new Date(booking.pickupAt), "EEEE, MMMM d, yyyy 'at' h:mm a")}</p>
+                      <p className="text-white">{formatFlorida(booking.pickupAt, "EEEE, MMMM d, yyyy 'at' h:mm a 'ET'")}</p>
                     </div>
                   </div>
                   <div className="flex gap-3">

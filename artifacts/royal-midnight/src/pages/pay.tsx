@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useRoute, useLocation, Link } from "wouter";
 import { Helmet } from "react-helmet-async";
-import { format } from "date-fns";
 import { Loader2, Calendar, MapPin, Car } from "lucide-react";
 import { API_BASE, PHONE_DISPLAY, PHONE_TEL } from "@/lib/constants";
 import { StripePaymentForm } from "@/components/payment/StripePaymentForm";
+import { formatFlorida } from "@/lib/floridaTime";
 
 /**
  * Payment link for an unpaid web checkout, sent by the team from Checkout
@@ -107,7 +107,7 @@ export default function PayPage() {
         {booking && (
           <>
             <div className="space-y-3 text-sm text-gray-300">
-              <p className="flex gap-2"><Calendar className="w-4 h-4 text-primary shrink-0 mt-0.5" />{format(new Date(booking.pickupAt), "EEE, MMM d yyyy · h:mm a")}</p>
+              <p className="flex gap-2"><Calendar className="w-4 h-4 text-primary shrink-0 mt-0.5" />{formatFlorida(booking.pickupAt, "EEE, MMM d yyyy · h:mm a 'ET'")}</p>
               <p className="flex gap-2"><MapPin className="w-4 h-4 text-primary shrink-0 mt-0.5" /><span>{booking.pickupAddress}<br /><span className="text-gray-500">to</span> {booking.dropoffAddress}</span></p>
               {booking.vehicleClass && <p className="flex gap-2"><Car className="w-4 h-4 text-primary shrink-0 mt-0.5" />{booking.vehicleClass}</p>}
             </div>

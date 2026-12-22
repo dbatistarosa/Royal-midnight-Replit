@@ -25,12 +25,13 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
+import { FLORIDA_TIME_LABEL, floridaCalendarDate, floridaToday, floridaWallTimeToIso } from "@/lib/floridaTime";
 
 const bookingSchema = z.object({
   pickupAddress: z.string().min(3, "Pickup location is required"),
   dropoffAddress: z.string().min(3, "Dropoff location is required"),
   pickupDate: z.date({ required_error: "Date is required" }),
-  pickupTime: z.string().min(1, "Time is required"),
+  pickupTime: z.string().regex(/^\d{2}:\d{2}$/, "Time is required"),
   passengers: z.coerce.number().min(1).max(6),
   luggage: z.coerce.number().min(0).max(6),
   passengerName: z.string().min(2, "Full name is required"),
@@ -570,11 +571,10 @@ export default function Book() {
   );
 
   const formattedDateTime = pickupDate && pickupTime
-    ? `${format(pickupDate, "EEEE, MMMM d, yyyy")} at ${pickupTime} EST`
+    ? `${format(pickupDate, "EEEE, MMMM d, yyyy")} at ${pickupTime}, ${FLORIDA_TIME_LABEL}`
     : null;
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = floridaToday();
 
   const handleGetQuotes = async () => {
     const valid = await form.trigger([
@@ -593,7 +593,7 @@ export default function Book() {
     }
 
     const { pickupAddress, dropoffAddress, pickupDate, pickupTime, passengers, luggage } = form.getValues();
-    const isoDate = new Date(`${format(pickupDate, "yyyy-MM-dd")}T${pickupTime}:00`).toISOString();
+    const isoDate = floridaWallTimeToIso(floridaCalendarDate(pickupDate), pickupTime);
     const numPax = Number(passengers) || 1;
     const numBags = Number(luggage) || 0;
 
@@ -700,7 +700,7 @@ export default function Book() {
       sessionStorage.setItem("rm_lead_key", leadKey);
     }
     const pickupAt = v.pickupDate && v.pickupTime
-      ? new Date(`${format(v.pickupDate, "yyyy-MM-dd")}T${v.pickupTime}:00`).toISOString()
+      ? floridaWallTimeToIso(floridaCalendarDate(v.pickupDate), v.pickupTime) ?? undefined
       : undefined;
     const body = JSON.stringify({
       leadKey,
@@ -835,7 +835,7 @@ export default function Book() {
         const userId = user?.id ?? null;
 
         // Step 2: Create the booking in awaiting_payment state
-        const isoDate = new Date(`${format(values.pickupDate, "yyyy-MM-dd")}T${values.pickupTime}:00`).toISOString();
+        const isoDate = floridaWallTimeToIso(floridaCalendarDate(values.pickupDate), values.pickupTime);
         const bookingRes = await fetch(`${API_BASE}/bookings`, {
           method: "POST",
           headers: {
@@ -1320,7 +1320,7 @@ export default function Book() {
                     <FormField control={form.control} name="pickupTime" render={({ field }) => (
                       <FormItem>
                         <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px] flex items-center gap-1.5 mb-2">
-                          <Clock className="w-3 h-3" /> Time (EST)
+                          <Clock className="w-3 h-3" /> {FLORIDA_TIME_LABEL}
                         </FormLabel>
                         <FormControl>
                           <Input type="time" className={inputClass} {...field} />

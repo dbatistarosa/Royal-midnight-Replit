@@ -17,6 +17,7 @@ import { CharterBadge, CharterDetails, TripExtras, type TripExtra } from "@/comp
 import { CharterTimer } from "@/components/CharterTimer";
 import { TripRouteMap } from "@/components/maps/TripRouteMap";
 import { FlightStatusPanel } from "@/components/booking/FlightStatusPanel";
+import { formatFlorida } from "@/lib/floridaTime";
 
 const LOCATION_LS_KEY = "rm_driver_location_sharing";
 
@@ -744,7 +745,7 @@ function BookingCard({ booking, authHeader, onRefresh }: { booking: BookingRow; 
       {booking.pickupAt && (
         <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5">
           <Clock className="w-3 h-3 flex-shrink-0" />
-          {format(new Date(booking.pickupAt), "MMM d, yyyy 'at' h:mm a")}
+          {formatFlorida(booking.pickupAt, "MMM d, yyyy 'at' h:mm a")}
         </div>
       )}
 
@@ -916,7 +917,7 @@ function AvailableRideCard({
       </div>
       {booking.pickupAt && (
         <div className="text-xs text-muted-foreground mt-1">
-          {format(new Date(booking.pickupAt), "MMM d, yyyy 'at' h:mm a")}
+          {formatFlorida(booking.pickupAt, "MMM d, yyyy 'at' h:mm a")}
         </div>
       )}
 
@@ -1292,7 +1293,7 @@ function TabFinished({ driverId, authHeader }: { driverId: number; authHeader: s
               const tip = b.tipAmount != null ? b.tipAmount : 0;
               return (
                 <tr key={b.id} className="hover:bg-background/50 transition-colors">
-                  <td className="px-5 py-3 whitespace-nowrap">{format(new Date(b.pickupAt), "MMM d, HH:mm")}</td>
+                  <td className="px-5 py-3 whitespace-nowrap">{formatFlorida(b.pickupAt, "MMM d, HH:mm")}</td>
                   <td className="px-5 py-3">{b.passengerName}</td>
                   <td className="px-5 py-3 max-w-[160px] truncate text-muted-foreground" title={`${b.pickupAddress} to ${b.dropoffAddress}`}>
                     {b.pickupAddress.split(",")[0]} → {b.dropoffAddress.split(",")[0]}

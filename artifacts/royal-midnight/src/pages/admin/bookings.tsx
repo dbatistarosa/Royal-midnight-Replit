@@ -17,6 +17,7 @@ import { adminNavItems } from "@/config/portalNav";
 import { EditBookingModal } from "@/components/admin/EditBookingModal";
 import { CharterBadge, CharterDetails, TripExtras, type TripExtra } from "@/components/TripExtrasAndCharter";
 import { CharterTimer } from "@/components/CharterTimer";
+import { FLORIDA_TIME_LABEL, floridaInputToIso, formatFlorida } from "@/lib/floridaTime";
 
 type AirportCode = "FLL" | "MIA" | "PBI";
 function detectAirportCode(address: string): AirportCode | null {
@@ -374,7 +375,7 @@ export default function AdminBookings() {
         passengerPhone: createForm.passengerPhone,
         pickupAddress: createForm.pickupAddress,
         dropoffAddress: createForm.dropoffAddress,
-        pickupAt: new Date(createForm.pickupAt).toISOString(),
+        pickupAt: floridaInputToIso(createForm.pickupAt),
         vehicleClass: createForm.vehicleClass,
         passengers: parseInt(createForm.passengers) || 1,
         luggageCount: parseInt(createForm.luggageCount) || 0,
@@ -709,7 +710,7 @@ export default function AdminBookings() {
   useEffect(() => {
     if (!createForm.pickupAddress || !createForm.dropoffAddress || !createForm.vehicleClass) return;
     const pickupAtForQuote = createForm.pickupAt
-      ? new Date(createForm.pickupAt).toISOString()
+      ? floridaInputToIso(createForm.pickupAt) ?? new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString()
       : new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString();
     const timeout = setTimeout(async () => {
       setIsGettingQuote(true);
@@ -781,7 +782,7 @@ export default function AdminBookings() {
                 <Fragment key={b.id}>
                   <tr className="hover:bg-background/50 transition-colors">
                     <td className="px-5 py-4 font-medium text-muted-foreground">#{b.id}</td>
-                    <td className="px-5 py-4">{format(new Date(b.pickupAt), "MMM d, yyyy HH:mm")}</td>
+                    <td className="px-5 py-4">{formatFlorida(b.pickupAt, "MMM d, yyyy HH:mm")}</td>
                     <td className="px-5 py-4">
                       <div className="font-medium">{b.passengerName}</div>
                       <div className="text-xs text-muted-foreground">{b.passengerEmail}</div>
@@ -1026,7 +1027,7 @@ export default function AdminBookings() {
                               </div>
                               <div>
                                 <p className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1"><Clock className="w-3 h-3" /> Pickup Time</p>
-                                <p className="text-white">{format(new Date(b.pickupAt), "PPP 'at' p")}</p>
+                                <p className="text-white">{formatFlorida(b.pickupAt, "PPP 'at' p")}</p>
                               </div>
                               <div className="flex gap-6">
                                 <div>
@@ -1305,7 +1306,7 @@ export default function AdminBookings() {
 
             {/* Date/time */}
             <div>
-              <label className={LABEL}>Pickup Date & Time *</label>
+              <label className={LABEL}>Pickup Date & Time * · {FLORIDA_TIME_LABEL}</label>
               <Input type="datetime-local" value={createForm.pickupAt} onChange={e => setField("pickupAt", e.target.value)} className={INPUT} />
             </div>
 
