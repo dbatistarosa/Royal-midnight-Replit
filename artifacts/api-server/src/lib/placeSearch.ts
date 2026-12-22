@@ -30,6 +30,9 @@ type SearchBoxSuggestion = {
   distance?: number;
 };
 
+/** Service area is Florida; without this, searches list places in other states. */
+export const FLORIDA_BBOX = "-87.7,24.4,-79.8,31.1";
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Keep a caller's session token only when it is a plain UUID. */
@@ -81,8 +84,7 @@ export async function searchPlaces(opts: {
   url.searchParams.set("limit", String(opts.limit));
   url.searchParams.set("proximity", opts.proximity);
   if (opts.origin) url.searchParams.set("origin", opts.origin);
-  // Service area is Florida; without this a chain name lists branches in other states.
-  url.searchParams.set("bbox", "-87.7,24.4,-79.8,31.1");
+  url.searchParams.set("bbox", FLORIDA_BBOX);
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 4000);

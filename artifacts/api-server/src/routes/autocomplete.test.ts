@@ -53,6 +53,11 @@ it("looks for stops around the pickup", async () => {
   expect(proximityOf("searchbox")).toBe("-80.05,26.71");
   expect(proximityOf("geocoding")).toBe("-80.05,26.71");
 });
+it("only offers addresses in Florida, where trips are sold", async () => {
+  await search({ q: "restaurant row", mode: "dropoff", from: HOME });
+  const typed = asked.filter((u) => u.pathname.includes("geocoding") && u.searchParams.has("autocomplete"));
+  expect(typed.map((u) => u.searchParams.get("bbox"))).toEqual(["-87.7,24.4,-79.8,31.1"]);
+});
 it("looks around South Florida while there is no pickup", async () => {
   await search({ q: "grill", mode: "dropoff" });
   expect(proximityOf("searchbox")).toBe("-80.1,26.0");
