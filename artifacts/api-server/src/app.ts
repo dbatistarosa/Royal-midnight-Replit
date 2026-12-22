@@ -183,6 +183,8 @@ app.use((req, res, next) => {
 app.use("/api", globalLimiter());
 
 app.use("/api", router);
+// Without this, the page fallback below answers unknown addresses with a 200.
+app.use("/api", (_req, res) => { res.status(404).json({ error: "Not found" }); });
 
 // In production, serve the Vite frontend build as static files and handle SPA routing.
 //
