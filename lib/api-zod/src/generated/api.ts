@@ -55,7 +55,9 @@ export const RegisterBody = zod.object({
   email: zod.string().email(),
   password: zod.string(),
   phone: zod.string().nullish(),
-  role: zod.enum(["passenger", "driver"]),
+  // Hand-narrowed: drivers sign up through /auth/driver-register, which also
+  // creates the driver record and its application.
+  role: zod.enum(["passenger"]),
 });
 
 /**

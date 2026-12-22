@@ -11,7 +11,7 @@ import { hashPassword, verifyPassword, isLegacyHash, burnPasswordCheck } from ".
 import { sendPasswordResetEmail, sendDriverApplicationReceived, sendNewDriverApplicationAdmin } from "../lib/mailer.js";
 import { sendOtpSms } from "../lib/sms.js";
 import { storeOtp, verifyOtp } from "../lib/otpStore.js";
-import { createSession, hashSessionToken, revokeSession, revokeAllSessionsForUser, SESSION_TTL_MS } from "../lib/session.js";
+import { createSession, hashSessionToken, revokeSession, revokeAllSessionsForUser, sessionTtlMs } from "../lib/session.js";
 import { validatePassword } from "../lib/passwordPolicy.js";
 import { recordAcceptances } from "../lib/legalAcceptance.js";
 import { ensureUniqueReferralCode, issueRefereeWelcomePromo } from "../lib/referrals.js";
@@ -62,12 +62,12 @@ const otpLimiter = rateLimit({
  *
  *  SameSite=Lax is correct here: the SPA calls the API on its own origin via the
  *  Vercel /api rewrite, so the cookie is never a cross-site request. */
-export function setSessionCookie(res: import("express").Response, token: string): void {
+export function setSessionCookie(res: import("express").Response, token: string, role: string): void {
   res.cookie(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production" || !!process.env.VERCEL_ENV,
     sameSite: "lax",
-    maxAge: SESSION_TTL_MS,
+    maxAge: sessionTtlMs(role),
     path: "/",
   });
 }
@@ -127,7 +127,7 @@ router.post("/auth/register", credentialLimiter, async (req, res): Promise<void>
     .returning();
 
   const token = await createSession(user.id, user.role);
-  setSessionCookie(res, token);
+  setSessionCookie(res, token, user.role);
 
   if (referredByUserId) {
     issueRefereeWelcomePromo(user.name)
@@ -190,7 +190,7 @@ router.post("/auth/login", credentialLimiter, async (req, res): Promise<void> =>
   }
 
   const token = await createSession(user.id, user.role);
-  setSessionCookie(res, token);
+  setSessionCookie(res, token, user.role);
 
   let driverId: number | null = null;
   if (user.role === "driver") {
@@ -373,7 +373,7 @@ router.post("/auth/verify-otp", otpLimiter, async (req, res): Promise<void> => {
   }
 
   const token = await createSession(user.id, user.role);
-  setSessionCookie(res, token);
+  setSessionCookie(res, token, user.role);
 
   res.json(withNativeToken({
     user: {
@@ -514,7 +514,7 @@ router.post("/auth/driver-register", credentialLimiter, async (req, res): Promis
     }
 
     const token = await createSession(user.id, user.role, tx);
-    setSessionCookie(res, token);
+    setSessionCookie(res, token, user.role);
 
     return { user, driver, token };
   });

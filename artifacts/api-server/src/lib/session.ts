@@ -29,7 +29,20 @@ import { db, sessionsTable, usersTable } from "@workspace/db";
  * signs in once more, which is free before launch.
  */
 
-export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+const HOUR_MS = 60 * 60 * 1000;
+
+/** The office reaches every customer, payment and payout, so it signs in each
+ *  day. Everyone else keeps 30 days. */
+export function sessionTtlMs(role: string): number {
+  return role === "admin" ? 12 * HOUR_MS : 30 * 24 * HOUR_MS;
+}
+
+/** The end of a session for the role the account has now: a session issued
+ *  under a longer limit is cut to the current one. */
+export function sessionExpiry(s: { role: string; createdAt: Date; expiresAt: Date | null }): Date {
+  const limit = new Date(s.createdAt.getTime() + sessionTtlMs(s.role));
+  return s.expiresAt && s.expiresAt < limit ? s.expiresAt : limit;
+}
 
 export function hashSessionToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex");
@@ -52,6 +65,7 @@ export async function resolveSession(token: string): Promise<ResolvedSession | n
   const [row] = await db
     .select({
       userId: sessionsTable.userId,
+      createdAt: sessionsTable.createdAt,
       expiresAt: sessionsTable.expiresAt,
       stepUpUntil: sessionsTable.stepUpUntil,
       currentRole: usersTable.role,
@@ -61,8 +75,9 @@ export async function resolveSession(token: string): Promise<ResolvedSession | n
     .where(eq(sessionsTable.token, hashSessionToken(token)));
 
   if (!row) return null;
-  if (row.expiresAt && row.expiresAt < new Date()) return null;
-  return { userId: row.userId, role: row.currentRole, expiresAt: row.expiresAt, stepUpUntil: row.stepUpUntil };
+  const expiresAt = sessionExpiry({ role: row.currentRole, createdAt: row.createdAt, expiresAt: row.expiresAt });
+  if (expiresAt < new Date()) return null;
+  return { userId: row.userId, role: row.currentRole, expiresAt, stepUpUntil: row.stepUpUntil };
 }
 
 type Inserter = Pick<typeof db, "insert">;
@@ -81,7 +96,7 @@ export async function createSession(
     userId,
     token: hashSessionToken(token),
     role,
-    expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+    expiresAt: new Date(Date.now() + sessionTtlMs(role)),
   });
   return token;
 }
