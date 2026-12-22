@@ -1,5 +1,8 @@
 # Royal Midnight — Guía para entregar lo que falta
 
+> **2026-12-22:** el sitio ya está publicado con Stripe LIVE. Lo que esta guía dice de
+> mantener Stripe en TEST vale solo para un entorno de prueba separado.
+
 Fecha: 2026-09-18  
 Propósito: reunir todo lo necesario para completar las pruebas externas y las mejoras que todavía dependen de credenciales, dispositivos, decisiones de producto o servicios externos.
 

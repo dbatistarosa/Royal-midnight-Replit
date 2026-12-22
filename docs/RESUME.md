@@ -1,3 +1,9 @@
+## AVISO 2026-12-22 — producción usa Stripe LIVE
+
+Las notas de abajo que hablan de Stripe TEST son de antes del lanzamiento. En
+producción los cobros son reales: no crear pagos, reservas ni usuarios de prueba
+allí. Las claves TEST son solo para un entorno aparte con su propia base de datos.
+
 ## CHECKPOINT 2026-09-20 — deploy final de la remediación continua
 
 La corrección quedó publicada y subida a GitHub en la rama
