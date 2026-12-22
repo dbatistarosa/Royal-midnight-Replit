@@ -1162,6 +1162,8 @@ export const ListPricingRulesResponseItem = zod.object({
   imageUrl: zod.string().nullish(),
   sortOrder: zod.number(),
   isActive: zod.boolean(),
+  // No chauffeur drives this class today: offered on request, not for sale.
+  onRequest: zod.boolean().optional(),
   createdAt: zod.coerce.date(),
 });
 export const ListPricingRulesResponse = zod.array(ListPricingRulesResponseItem);

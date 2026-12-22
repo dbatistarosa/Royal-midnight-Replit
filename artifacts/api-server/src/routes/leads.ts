@@ -1,10 +1,12 @@
 import { Router } from "express";
 import { z } from "zod/v4";
 import { db, bookingLeadsTable } from "@workspace/db";
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { optionalAuth, requireAdmin } from "../middleware/auth.js";
-import { leadLimiter } from "../lib/rateLimit.js";
+import { leadLimiter, vehicleRequestLimiter } from "../lib/rateLimit.js";
 import { normalizePhone } from "../lib/phone.js";
+import { withMailScope } from "../lib/mailOutbox.js";
+import { sendVehicleRequestAdmin } from "../lib/mailer.js";
 import { rows as resultRows } from "../lib/durability.js";
 
 /**
@@ -30,26 +32,20 @@ const leadSchema = z.object({
   quotedTotal: z.number().min(0).max(1_000_000).optional(),
 });
 
-router.post("/leads", leadLimiter(), optionalAuth, async (req, res): Promise<void> => {
-  const parsed = leadSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: "Invalid lead details" });
-    return;
-  }
-  const d = parsed.data;
-  const phone = normalizePhone(d.phone, d.phoneCountry);
-  if (!phone) {
-    res.status(400).json({ error: "Invalid phone number" });
-    return;
-  }
+/** Lead keys of vehicle requests start with this, which is how the admin list
+ *  tells them from abandoned checkouts without a new column. */
+const REQUEST_KEY_PREFIX = "request-";
 
-  const values = {
+type LeadInput = z.infer<typeof leadSchema>;
+
+function toLeadRow(d: LeadInput, phone: string, userId: number | null) {
+  return {
     leadKey: d.leadKey,
     name: d.name,
     email: d.email.toLowerCase(),
     phone,
     phoneCountry: d.phoneCountry?.toUpperCase() ?? null,
-    userId: req.currentUser?.userId ?? null,
+    userId,
     pickupAddress: d.pickupAddress ?? null,
     dropoffAddress: d.dropoffAddress ?? null,
     pickupAt: d.pickupAt ? new Date(d.pickupAt) : null,
@@ -59,19 +55,91 @@ router.post("/leads", leadLimiter(), optionalAuth, async (req, res): Promise<voi
     charterMode: d.charterMode ?? null,
     quotedTotal: d.quotedTotal != null ? d.quotedTotal.toFixed(2) : null,
   };
+}
 
+async function saveLead(values: ReturnType<typeof toLeadRow>): Promise<number> {
+  const { leadKey: _key, ...update } = values;
+  const [lead] = await db
+    .insert(bookingLeadsTable)
+    .values(values)
+    .onConflictDoUpdate({ target: bookingLeadsTable.leadKey, set: { ...update, updatedAt: sql`now()` } })
+    .returning({ id: bookingLeadsTable.id });
+  return lead.id;
+}
+
+router.post("/leads", leadLimiter(), optionalAuth, async (req, res): Promise<void> => {
+  const parsed = leadSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid lead details" });
+    return;
+  }
+  const phone = normalizePhone(parsed.data.phone, parsed.data.phoneCountry);
+  if (!phone) {
+    res.status(400).json({ error: "Invalid phone number" });
+    return;
+  }
   try {
-    const { leadKey, ...update } = values;
-    const [lead] = await db
-      .insert(bookingLeadsTable)
-      .values(values)
-      .onConflictDoUpdate({ target: bookingLeadsTable.leadKey, set: { ...update, updatedAt: sql`now()` } })
-      .returning({ id: bookingLeadsTable.id });
-    res.status(201).json({ id: lead.id });
+    res.status(201).json({ id: await saveLead(toLeadRow(parsed.data, phone, req.currentUser?.userId ?? null)) });
   } catch (err) {
     req.log.error({ err }, "[leads] could not save booking lead");
     res.status(500).json({ error: "Could not save lead" });
   }
+});
+
+/**
+ * POST /vehicle-requests — the customer wants a ride we cannot cover with our
+ * own chauffeurs and asks us to source it. Nothing is reserved or charged: it
+ * is a lead plus an email to the office.
+ */
+const vehicleRequestSchema = leadSchema.required({
+  pickupAddress: true,
+  dropoffAddress: true,
+  pickupAt: true,
+  vehicleClass: true,
+});
+
+router.post("/vehicle-requests", vehicleRequestLimiter(), optionalAuth, async (req, res): Promise<void> => {
+  const parsed = vehicleRequestSchema.safeParse(req.body);
+  const phone = parsed.success ? normalizePhone(parsed.data.phone, parsed.data.phoneCountry) : null;
+  if (!parsed.success || !phone) {
+    res.status(400).json({ error: "Please check your contact and trip details." });
+    return;
+  }
+  const d = parsed.data;
+  const leadKey = REQUEST_KEY_PREFIX + d.leadKey;
+  const values = { ...toLeadRow(d, phone, req.currentUser?.userId ?? null), leadKey };
+
+  let id: number;
+  try {
+    // The form auto-saves the same person as a checkout lead while they type.
+    // Turn that row into the request instead of listing them twice.
+    await db.update(bookingLeadsTable).set({ leadKey }).where(and(
+      eq(bookingLeadsTable.leadKey, d.leadKey),
+      sql`NOT EXISTS (SELECT 1 FROM booking_leads WHERE lead_key = ${leadKey})`,
+    ));
+    id = await saveLead(values);
+  } catch (err) {
+    req.log.error({ err }, "[leads] could not save vehicle request");
+    res.status(500).json({ error: "We could not save your request." });
+    return;
+  }
+  try {
+    // Scoped to the content, so a double tap sends one email.
+    await withMailScope(`vehicle-request:${JSON.stringify(values)}`, () =>
+      sendVehicleRequestAdmin({
+        ...values,
+        pickupAddress: d.pickupAddress,
+        dropoffAddress: d.dropoffAddress,
+        vehicleClass: d.vehicleClass,
+        pickupAt: new Date(d.pickupAt),
+        quotedTotal: d.quotedTotal ?? null,
+      }),
+    );
+  } catch (err) {
+    // Already saved and visible in Admin → Leads.
+    req.log.error({ err, leadId: id }, "[leads] vehicle request saved but the office email failed");
+  }
+  res.status(201).json({ id });
 });
 
 /**
@@ -82,7 +150,7 @@ router.post("/leads", leadLimiter(), optionalAuth, async (req, res): Promise<voi
  */
 router.get("/admin/leads", requireAdmin, async (_req, res): Promise<void> => {
   const result = await db.execute(sql`
-    SELECT l.id, l.name, l.email, l.phone, l.pickup_address, l.dropoff_address,
+    SELECT l.id, l.lead_key, l.name, l.email, l.phone, l.pickup_address, l.dropoff_address,
            l.pickup_at, l.vehicle_class, l.passengers, l.quoted_total,
            l.created_at, l.updated_at,
            EXISTS (
@@ -128,6 +196,7 @@ router.get("/admin/leads", requireAdmin, async (_req, res): Promise<void> => {
       quotedTotal: r["quoted_total"] != null ? Number(r["quoted_total"]) : null,
       createdAt: iso(r["created_at"]),
       updatedAt: iso(r["updated_at"]),
+      isRequest: String(r["lead_key"] ?? "").startsWith(REQUEST_KEY_PREFIX),
       reachedPayment: r["reached_payment"] === true,
       // Admin-only: the tracking token is what lets the customer pay from the link.
       unpaidBooking: r["unpaid_booking_id"] == null ? null : {

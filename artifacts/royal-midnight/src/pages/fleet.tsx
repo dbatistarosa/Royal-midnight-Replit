@@ -50,6 +50,9 @@ export default function Fleet() {
               <div className="w-full md:w-2/5">
                 <h3 className="text-primary text-sm uppercase tracking-widest mb-4 border-b border-primary/30 pb-2 inline-block">{vehicle.category}</h3>
                 <h2 className="text-2xl sm:text-4xl font-serif text-white mb-4 sm:mb-6">{vehicle.name}</h2>
+                {vehicle.onRequest && (
+                  <span className="inline-block text-[10px] uppercase tracking-widest border border-amber-500/50 text-amber-300 px-2 py-0.5 mb-4">On request</span>
+                )}
                 <p className="text-gray-400 text-base sm:text-lg mb-6 sm:mb-8 leading-relaxed">
                   {vehicle.description} Perfect for airport transfers, executive road shows, or a discrete night out.
                 </p>
@@ -67,7 +70,7 @@ export default function Fleet() {
 
                 <Button asChild className="bg-primary text-black hover:bg-primary/90 font-medium uppercase tracking-widest text-sm px-10 py-6 rounded-none">
                   <Link href={`/book?class=${vehicle.id}`}>
-                    Select Vehicle
+                    {vehicle.onRequest ? "Request Vehicle" : "Select Vehicle"}
                   </Link>
                 </Button>
               </div>

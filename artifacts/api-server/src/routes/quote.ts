@@ -739,6 +739,17 @@ export function readQuoteExtensions(rawBody: unknown): {
   };
 }
 
+/** Not sellable, but still worth a price: the site offers to source the ride
+ *  and needs to say roughly what it would cost. Always an error status, so no
+ *  client can mistake the estimate for something it may charge. */
+export function noChauffeurResponse(quote: QuoteBreakdown) {
+  return {
+    error: "No chauffeur and vehicle in this category are available for that time and area.",
+    code: "FLEET_CAPACITY_UNAVAILABLE",
+    estimate: GetQuoteResponse.partial().parse(quote),
+  };
+}
+
 // The most expensive public endpoint: geocoding plus a Directions call per
 // request, both billed to our Mapbox account.
 router.post("/quote", quoteLimiter(), optionalAuth, async (req, res): Promise<void> => {
@@ -796,10 +807,7 @@ router.post("/quote", quoteLimiter(), optionalAuth, async (req, res): Promise<vo
       luggageCount: luggage,
     });
     if (!fleet.available) {
-      res.status(409).json({
-        error: "No chauffeur and vehicle in this category are available for that time and area.",
-        code: "FLEET_CAPACITY_UNAVAILABLE",
-      });
+      res.status(409).json(noChauffeurResponse(outcome.quote));
       return;
     }
   }

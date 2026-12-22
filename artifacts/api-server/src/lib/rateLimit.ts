@@ -119,6 +119,18 @@ export function leadLimiter(): RateLimitRequestHandler {
   });
 }
 
+/** "Request this vehicle" emails the office on every submission, so it is far
+ *  tighter than lead capture: enough for a front desk, useless for flooding. */
+export function vehicleRequestLimiter(): RateLimitRequestHandler {
+  return rateLimit({
+    ...shared,
+    store: storeFor("vehicle-request"),
+    windowMs: 15 * 60 * 1000,
+    limit: 6,
+    message: { error: "Too many requests. Please call us instead." },
+  });
+}
+
 /** Managing a booking without an account (cancel, optional sign-up) from its
  *  tracking link. A legitimate passenger needs a handful of tries at most;
  *  this keeps anyone from hammering the email check behind a leaked link. */

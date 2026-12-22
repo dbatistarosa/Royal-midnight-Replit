@@ -34,7 +34,7 @@ vi.mock("drizzle-orm", async (original) => ({
 }));
 vi.mock("../lib/serviceZones.js", () => ({ loadZoneCoverage: async () => ({}), isPickupServiceable: (point: unknown) => !!point }));
 
-const { computeQuote } = await import("./quote.js");
+const { computeQuote, noChauffeurResponse } = await import("./quote.js");
 
 const BRICKELL = "1001 Brickell Ave, Miami, Florida 33131, United States";
 const BEACH = "2001 Collins Ave, Miami Beach, Florida 33139, United States";
@@ -145,5 +145,13 @@ describe("hourly charter without intermediate stops", () => {
 
   it("does not sell a transfer from an address to itself", async () => {
     expect(await refusal({ ...trip, dropoffAddress: BRICKELL })).toBe("ROUTE_UNVERIFIED");
+  });
+});
+
+describe("POST /quote when no chauffeur is free", () => {
+  it("still refuses to sell, but says what the ride would cost", async () => {
+    const body = noChauffeurResponse({ vehicleClass: "suv", totalWithTax: 312.4, pickupPoint: { lat: 1, lng: 2 } } as never);
+    expect(body).toMatchObject({ code: "FLEET_CAPACITY_UNAVAILABLE", estimate: { vehicleClass: "suv", totalWithTax: 312.4 } });
+    expect(body.estimate).not.toHaveProperty("pickupPoint");
   });
 });

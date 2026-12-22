@@ -21,6 +21,8 @@ type Lead = {
   createdAt: string;
   updatedAt: string;
   reachedPayment: boolean;
+  /** Asked us to source a vehicle: waiting for an answer, not abandoned. */
+  isRequest: boolean;
   /** Unpaid web checkout that a payment link can finish (pickup > 2h ahead). */
   unpaidBooking: { id: number; payToken: string; amount: number | null; pickupAt: string | null } | null;
 };
@@ -49,7 +51,9 @@ function whatsappLink(lead: Lead): string {
   const digits = lead.phone.replace(/\D/g, "");
   const first = lead.name.split(" ")[0] ?? "";
   const when = lead.pickupAt ? ` on ${formatFlorida(lead.pickupAt, "MMM d")}` : "";
-  const text = `Hi ${first}, this is Royal Midnight. We saw you were booking a ride${when} — can we help you finish your reservation?`;
+  const text = lead.isRequest
+    ? `Hi ${first}, this is Royal Midnight. We received your vehicle request${when} — do you have a moment to go over the details?`
+    : `Hi ${first}, this is Royal Midnight. We saw you were booking a ride${when} — can we help you finish your reservation?`;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
@@ -89,7 +93,7 @@ export default function AdminLeads() {
         <div>
           <h1 className="font-serif text-2xl sm:text-3xl">Checkout Leads</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Saw a price and left their details, but have not booked. Contact them the same day.
+            Vehicle requests are waiting for your answer. The rest saw a price and left their details, but have not booked. Contact them the same day.
           </p>
         </div>
         <button
@@ -112,7 +116,9 @@ export default function AdminLeads() {
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-white font-medium">{lead.name}</p>
-                  {lead.reachedPayment ? (
+                  {lead.isRequest ? (
+                    <span className="text-[10px] uppercase tracking-widest border border-primary/60 text-primary px-2 py-0.5">Vehicle request</span>
+                  ) : lead.reachedPayment ? (
                     <span className="text-[10px] uppercase tracking-widest border border-amber-500/40 text-amber-400 px-2 py-0.5">Reached payment</span>
                   ) : (
                     <span className="text-[10px] uppercase tracking-widest border border-white/15 text-gray-400 px-2 py-0.5">Left at review</span>

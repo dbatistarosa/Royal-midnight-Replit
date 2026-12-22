@@ -8,6 +8,8 @@ export interface VehicleClass {
   passengers: number;
   bags: number;
   image: string;
+  /** No chauffeur drives this class today: customers can request it, not buy it. */
+  onRequest: boolean;
 }
 
 /**
@@ -31,6 +33,7 @@ export function useVehicleClasses() {
       passengers: r.passengers,
       bags: r.bags ?? r.passengers,
       image: r.imageUrl,
+      onRequest: !!r.onRequest,
     }));
 
   return { vehicleClasses, isLoading, error };

@@ -143,9 +143,9 @@ export default function Home() {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent"></div>
                 <div className="absolute bottom-0 left-0 p-8 text-left w-full">
                   <h3 className="text-2xl font-serif text-white mb-2">{vehicle.name}</h3>
-                  <p className="text-primary text-sm uppercase tracking-widest mb-4">Up to {vehicle.passengers} Passengers</p>
+                  <p className="text-primary text-sm uppercase tracking-widest mb-4">Up to {vehicle.passengers} Passengers{vehicle.onRequest && " · On request"}</p>
                   <Link href="/book" className="text-white text-sm uppercase tracking-widest border-b border-primary pb-1 hover:text-primary transition-colors inline-block">
-                    Reserve
+                    {vehicle.onRequest ? "Request" : "Reserve"}
                   </Link>
                 </div>
               </div>

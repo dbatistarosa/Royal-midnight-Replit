@@ -1315,3 +1315,43 @@ ${p.invoicePdfUrl ? `<p style="margin-top:16px;text-align:center"><a href="${p.i
 </p>`);
   await send(p.passengerEmail, `Invoice for added extras — Booking ${bookingRef} — Royal Midnight`, html, "addon_extras_invoice");
 }
+
+/** To the office: someone wants a ride no chauffeur of ours can cover. */
+export async function sendVehicleRequestAdmin(r: {
+  name: string;
+  email: string;
+  phone: string;
+  pickupAddress: string;
+  dropoffAddress: string;
+  pickupAt: Date;
+  vehicleClass: string;
+  passengers: number | null;
+  luggage: number | null;
+  charterMode: string | null;
+  quotedTotal: number | null;
+}) {
+  const appUrl = process.env.APP_URL ?? "https://royalmidnight.com";
+  const vehicle = r.vehicleClass === "business" ? "Business Class Sedan" : r.vehicleClass === "suv" ? "Premium SUV" : r.vehicleClass;
+  const when = r.pickupAt.toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "full", timeStyle: "short" });
+  const html = wrap(`
+<h2 style="color:#c9a84c;font-size:20px;margin:0 0 8px">Vehicle requested — nothing charged</h2>
+<p style="color:#888;font-size:13px;margin:0 0 20px">
+  No chauffeur of ours can cover this ride. Find a vehicle, agree the final price with the customer,
+  then create the booking in Admin and send the invoice.
+</p>
+<table style="width:100%;border-collapse:collapse">
+  ${row("Vehicle", escapeHtml(vehicle))}
+  ${row("Pickup time", `${when} (Florida time)`)}
+  ${row("Pickup", escapeHtml(r.pickupAddress))}
+  ${row("Dropoff", escapeHtml(r.dropoffAddress))}
+  ${row("Type", r.charterMode === "hourly" ? "Hourly charter" : "Transfer")}
+  ${row("Passengers", String(r.passengers ?? "—"))}
+  ${row("Luggage", String(r.luggage ?? "—"))}
+  ${row("Estimate shown", r.quotedTotal != null ? `$${r.quotedTotal.toFixed(2)}` : "—")}
+  ${row("Name", escapeHtml(r.name))}
+  ${row("Phone", escapeHtml(r.phone))}
+  ${row("Email", escapeHtml(r.email))}
+</table>
+<p style="margin-top:24px"><a href="${appUrl}/admin/leads" style="background:#c9a84c;color:#050505;padding:10px 24px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px">OPEN LEADS</a></p>`);
+  await send(ADMIN_EMAIL, `Vehicle request: ${vehicle}, ${when}`, html, "vehicle_request_admin");
+}

@@ -8,7 +8,7 @@ import { format } from "date-fns";
 import { CalendarIcon, Loader2, CheckCircle2, Lock, ChevronLeft, ArrowRight, MapPin, Users, Briefcase, Clock, Plane, CreditCard, Plus, X, Route } from "lucide-react";
 
 import { useGetQuote, QuoteRequestVehicleClass } from "@workspace/api-client-react";
-import { API_BASE } from "@/lib/constants";
+import { API_BASE, PHONE_DISPLAY, PHONE_TEL } from "@/lib/constants";
 import { useVehicleClasses } from "@/hooks/useVehicleClasses";
 import { useAuth } from "@/contexts/auth";
 import { PlacesAutocomplete } from "@/components/maps/PlacesAutocomplete";
@@ -25,6 +25,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
+import { readQuotes, type QuoteProblem, type QuoteResult } from "@/lib/quoteOutcome";
 import { FLORIDA_TIME_LABEL, floridaCalendarDate, floridaToday, floridaWallTimeToIso } from "@/lib/floridaTime";
 
 const bookingSchema = z.object({
@@ -52,27 +53,6 @@ const bookingSchema = z.object({
 });
 
 type BookingFormValues = z.infer<typeof bookingSchema>;
-
-interface QuoteResult {
-  vehicleClass: string;
-  baseFare: number;
-  includedMiles: number;
-  billableMiles: number;
-  distanceCharge: number;
-  airportFee: number;
-  surgeAdjustment: number;
-  subtotal: number;
-  taxRate: number;
-  taxAmount: number;
-  cardProcessingFeeRate: number;
-  cardProcessingFee: number;
-  totalWithTax: number;
-  estimatedDistance: number;
-  estimatedDuration: number;
-  fixedRoutePrice?: number | null;
-  fixedRouteId?: number | null;
-}
-
 
 /** Itemized price breakdown — used in both the vehicle-selection cards and
  *  the final review/payment summary so every fee is visible before paying.
@@ -178,6 +158,16 @@ function PriceBreakdownLines({ quote, isHourly, fees }: {
   );
 }
 
+/** The way out whenever the site cannot sell a ride by itself. */
+function CallOrText() {
+  return (
+    <>
+      Call <a href={`tel:${PHONE_TEL}`} className="text-primary underline underline-offset-2">{PHONE_DISPLAY}</a>
+      {" "}or <a href={`sms:${PHONE_TEL}`} className="text-primary underline underline-offset-2">send a text</a>.
+    </>
+  );
+}
+
 const STEPS = [
   { num: 1, label: "Trip Details" },
   { num: 2, label: "Select Vehicle" },
@@ -209,6 +199,13 @@ export default function Book() {
   const { user, token, isAuthenticated } = useAuth();
   const [step, setStep] = useState<StepKey>(1);
   const [quotes, setQuotes] = useState<Record<string, QuoteResult | null>>({});
+  /** Classes with no chauffeur free: an estimate the customer can ask us to
+   *  source. Kept apart from `quotes` so nothing here can ever reach payment. */
+  const [onRequestQuotes, setOnRequestQuotes] = useState<Record<string, QuoteResult>>({});
+  const [quoteProblem, setQuoteProblem] = useState<QuoteProblem | null>(null);
+  const [isRequesting, setIsRequesting] = useState(false);
+  const [requestError, setRequestError] = useState("");
+  const [requestSent, setRequestSent] = useState(false);
   const [selectedVehicle, setSelectedVehicle] = useState<string | null>(null);
   const { vehicleClasses } = useVehicleClasses();
   const [isGettingQuotes, setIsGettingQuotes] = useState(false);
@@ -411,10 +408,11 @@ export default function Book() {
           pickupAirline,
           dropoffAirline,
           quotes,
+          onRequestQuotes,
         }));
       } catch { /* storage full or unavailable — ignore */ }
     }, 400);
-  }, [step, selectedVehicle, waypoints, charterMode, charterHours, promoCode, promoResult, selectedExtras, pickupAirline, dropoffAirline, quotes, form]);
+  }, [step, selectedVehicle, waypoints, charterMode, charterHours, promoCode, promoResult, selectedExtras, pickupAirline, dropoffAirline, quotes, onRequestQuotes, form]);
 
   // Save whenever state vars or any form field changes
   useEffect(() => {
@@ -466,6 +464,7 @@ export default function Book() {
       if (typeof d.pickupAirline === "string") setPickupAirline(d.pickupAirline);
       if (typeof d.dropoffAirline === "string") setDropoffAirline(d.dropoffAirline);
       if (d.quotes && typeof d.quotes === "object") setQuotes(d.quotes as typeof quotes);
+      if (d.onRequestQuotes && typeof d.onRequestQuotes === "object") setOnRequestQuotes(d.onRequestQuotes as typeof onRequestQuotes);
       if (typeof d.step === "number" && d.step > 1) setStep(d.step as StepKey);
     } catch {
       sessionStorage.removeItem(DRAFT_KEY);
@@ -562,6 +561,7 @@ export default function Book() {
   }, [step]);
 
   const selectedQuote = selectedVehicle ? quotes[selectedVehicle] : null;
+  const selectedRequestQuote = selectedVehicle && !selectedQuote ? onRequestQuotes[selectedVehicle] ?? null : null;
   const selectedVehicleName = vehicleClasses.find(v => v.id === selectedVehicle)?.name ?? "";
   // A class must fit both constraints at once. Passenger capacity alone allowed
   // combinations such as three people plus six bags into a three-bag sedan.
@@ -595,6 +595,7 @@ export default function Book() {
       return;
     }
 
+    setQuoteProblem(null);
     setIsGettingQuotes(true);
     try {
       const quoteExtras = {
@@ -608,52 +609,25 @@ export default function Book() {
         )
       );
 
-      const newQuotes: Record<string, QuoteResult | null> = {};
-      let firstError = "";
-
-      results.forEach((res, i) => {
-        const vc = candidateClasses[i];
-        if (res.status === "fulfilled") {
-          const r = res.value;
-          newQuotes[vc.id] = {
-            vehicleClass: r.vehicleClass,
-            baseFare: r.baseFare,
-            includedMiles: (r as any).includedMiles ?? 0,
-            billableMiles: (r as any).billableMiles ?? r.estimatedDistance,
-            distanceCharge: r.distanceCharge,
-            airportFee: (r as any).airportFee ?? 0,
-            surgeAdjustment: (r as any).surgeAdjustment ?? 0,
-            subtotal: (r as any).subtotal ?? r.estimatedPrice,
-            taxRate: (r as any).taxRate ?? 0.07,
-            taxAmount: (r as any).taxAmount ?? 0,
-            cardProcessingFeeRate: (r as any).cardProcessingFeeRate ?? 0,
-            cardProcessingFee: (r as any).cardProcessingFee ?? 0,
-            totalWithTax: (r as any).totalWithTax ?? r.estimatedPrice,
-            estimatedDistance: r.estimatedDistance,
-            estimatedDuration: r.estimatedDuration,
-            // Flat-rate route fields — without these the whole fixed-price flow
-            // (Flat Rate chip, fareSubtotal, auto-applied total) goes dead.
-            fixedRoutePrice: (r as any).fixedRoutePrice ?? null,
-            fixedRouteId: (r as any).fixedRouteId ?? null,
-          };
-        } else {
-          newQuotes[vc.id] = null;
-          if (!firstError) firstError = (res.reason as any)?.message || "Could not get pricing.";
-        }
-      });
-
-      if (Object.values(newQuotes).every(q => !q)) {
-        toast({ title: "Pricing unavailable", description: firstError, variant: "destructive" });
+      const { quotes: newQuotes, onRequest, problem } = readQuotes(candidateClasses.map(vc => vc.id), results);
+      if (problem) {
+        setQuoteProblem(problem);
         setIsGettingQuotes(false);
         return;
       }
 
       setQuotes(newQuotes);
-      // Keep a deep-linked selection if it's still a valid, successfully-quoted option;
-      // otherwise fall back to the first available class in admin-configured display order.
+      setOnRequestQuotes(onRequest);
+      // Keep a deep-linked selection if it's still a valid option, on sale or on
+      // request; otherwise fall back to the first class in admin-configured
+      // display order, preferring one that can be booked now.
       setSelectedVehicle(prev =>
-        prev && newQuotes[prev] ? prev : (candidateClasses.find(vc => newQuotes[vc.id])?.id ?? null)
+        prev && (newQuotes[prev] || onRequest[prev])
+          ? prev
+          : (candidateClasses.find(vc => newQuotes[vc.id]) ?? candidateClasses.find(vc => onRequest[vc.id]))?.id ?? null
       );
+      setRequestSent(false);
+      setRequestError("");
       setStep(2);
     } catch (err: any) {
       toast({ title: "Error", description: err?.message || "Could not retrieve pricing.", variant: "destructive" });
@@ -681,8 +655,7 @@ export default function Book() {
 
   // Save the contact details as a lead (upsert on a per-tab key). Best-effort
   // and fire-and-forget: it must never block or slow down the checkout.
-  const sendLead = () => {
-    if (!selectedVehicle) return;
+  const leadBody = () => {
     const v = form.getValues();
     let leadKey = sessionStorage.getItem("rm_lead_key");
     if (!leadKey) {
@@ -692,7 +665,7 @@ export default function Book() {
     const pickupAt = v.pickupDate && v.pickupTime
       ? floridaWallTimeToIso(floridaCalendarDate(v.pickupDate), v.pickupTime) ?? undefined
       : undefined;
-    const body = JSON.stringify({
+    return JSON.stringify({
       leadKey,
       name: v.passengerName,
       email: v.passengerEmail,
@@ -705,8 +678,14 @@ export default function Book() {
       passengers: Number(v.passengers),
       luggage: Number(v.luggage),
       charterMode,
-      quotedTotal: selectedQuote?.totalWithTax,
+      quotedTotal: (selectedQuote ?? selectedRequestQuote)?.totalWithTax,
     });
+  };
+
+  const sendLead = () => {
+    // Once requested, the request is the lead.
+    if (!selectedVehicle || isRequesting || requestSent) return;
+    const body = leadBody();
     if (body === lastLeadRef.current) return;
     lastLeadRef.current = body;
     fetch(`${API_BASE}/leads`, {
@@ -730,16 +709,42 @@ export default function Book() {
     if (!complete) return;
     const t = setTimeout(sendLead, 1200);
     return () => clearTimeout(t);
-    // sendLead reads the latest form values itself.
+    // `isRequesting`/`requestSent` cancel a save still waiting when the
+    // customer presses "Request this vehicle". sendLead reads the latest form values itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, selectedVehicle, leadName, leadEmail, leadPhone]);
+  }, [step, selectedVehicle, leadName, leadEmail, leadPhone, isRequesting, requestSent]);
 
   const handleContinueToReview = async () => {
-    if (!selectedVehicle) return;
+    if (!selectedQuote) return;
     const valid = await form.trigger(["passengerName", "passengerEmail", "passengerPhone"]);
     if (!valid) return;
     sendLead();
     setStep(3);
+  };
+
+  /** Ask the office to source a class we have no chauffeur for. No booking, no
+   *  charge: only claim it was sent once the server has saved it. */
+  const handleRequestVehicle = async () => {
+    if (!selectedRequestQuote) return;
+    const valid = await form.trigger(["passengerName", "passengerEmail", "passengerPhone"]);
+    if (!valid) return;
+    setIsRequesting(true);
+    setRequestError("");
+    try {
+      const res = await fetch(`${API_BASE}/vehicle-requests`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { "Authorization": `Bearer ${token}` } : {}) },
+        body: leadBody(),
+      });
+      if (!res.ok) throw new Error(((await res.json().catch(() => null)) as { error?: string } | null)?.error);
+      sessionStorage.removeItem("rm_lead_key");
+      lastLeadRef.current = "";
+      setRequestSent(true);
+    } catch (err) {
+      const reason = err instanceof Error && !(err instanceof TypeError) ? err.message : "";
+      setRequestError(reason || "Your request could not be sent.");
+    }
+    setIsRequesting(false);
   };
 
   const handleConfirmAndPay = async () => {
@@ -1355,6 +1360,13 @@ export default function Book() {
                   </div>
                 </div>
 
+                {quoteProblem && (
+                  <div role="alert" className="border border-amber-500/40 bg-amber-500/5 p-5 text-sm">
+                    <p className="text-white">{quoteProblem.message}</p>
+                    <p className="text-gray-400 mt-1">Need help with this trip? <CallOrText /></p>
+                  </div>
+                )}
+
                 <div className="flex justify-end pt-5">
                   <Button
                     type="button"
@@ -1426,7 +1438,8 @@ export default function Book() {
 
                 {vehicleClasses.map((info) => {
                   const vc = info.id;
-                  const quote = quotes[vc];
+                  const isOnRequest = !quotes[vc] && !!onRequestQuotes[vc];
+                  const quote = quotes[vc] ?? onRequestQuotes[vc];
                   const isDisabled = Number(passengers) > info.passengers || Number(luggage) > info.bags;
                   const isSelected = selectedVehicle === vc;
 
@@ -1435,7 +1448,7 @@ export default function Book() {
                   return (
                     <div
                       key={vc}
-                      onClick={() => !isDisabled && setSelectedVehicle(vc)}
+                      onClick={() => { if (isDisabled) return; setSelectedVehicle(vc); if (vc !== selectedVehicle) { setRequestSent(false); setRequestError(""); } }}
                       className={`cursor-pointer relative overflow-hidden transition-all duration-300 ${
                         isSelected
                           ? "border border-primary/60 shadow-[0_0_40px_rgba(201,168,76,0.12)]"
@@ -1452,6 +1465,9 @@ export default function Book() {
                             <div>
                               {info.category && <p className="text-[10px] uppercase tracking-[0.35em] text-primary mb-2">{info.category}</p>}
                               <h3 className="text-xl sm:text-2xl md:text-3xl font-serif text-white leading-tight">{info.name}</h3>
+                              {isOnRequest && (
+                                <span className="inline-block mt-2 text-[10px] uppercase tracking-widest border border-amber-500/50 text-amber-300 px-2 py-0.5">On request</span>
+                              )}
                             </div>
                             <div className={`w-8 h-8 rounded-full border flex items-center justify-center flex-shrink-0 transition-all ${isSelected ? "border-primary bg-primary/10" : "border-white/15"}`}>
                               {isSelected && <CheckCircle2 className="w-5 h-5 text-primary" />}
@@ -1491,11 +1507,13 @@ export default function Book() {
                               <PriceBreakdownLines quote={quote} isHourly={charterMode === "hourly"} />
                             </div>
                             <div className="mt-5 pt-4 border-t border-white/10">
-                              <p className="text-[10px] uppercase tracking-widest text-gray-600 mb-1">Total</p>
+                              <p className="text-[10px] uppercase tracking-widest text-gray-600 mb-1">{isOnRequest ? "Estimated total" : "Total"}</p>
                               <p className={`text-3xl sm:text-4xl font-serif transition-colors ${isSelected ? "text-primary" : "text-white"}`}>
                                 ${quote.totalWithTax.toFixed(2)}
                               </p>
-                              <p className="text-xs text-gray-700 mt-1">All inclusive — no hidden fees</p>
+                              <p className={`text-xs mt-1 ${isOnRequest ? "text-gray-400" : "text-gray-700"}`}>
+                                {isOnRequest ? "No payment now. We confirm the vehicle and the final price with you first." : "All inclusive — no hidden fees"}
+                              </p>
                             </div>
                           </div>
                         ) : (
@@ -1508,6 +1526,16 @@ export default function Book() {
                   );
                 })}
 
+                {requestSent ? (
+                  <div role="status" className="border border-primary/50 bg-[#0d0b04] p-6 sm:p-8 space-y-2">
+                    <p className="text-lg font-serif text-white flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-primary" /> Request received</p>
+                    <p className="text-sm text-gray-300">
+                      {selectedVehicleName}, {formattedDateTime}. We will contact you at {form.getValues("passengerPhone")} or {form.getValues("passengerEmail")} to tell you whether we can provide it.
+                    </p>
+                    <p className="text-sm text-gray-300">This is not a confirmed reservation yet, and nothing has been charged.</p>
+                    <p className="text-sm text-gray-400">In a hurry? <CallOrText /></p>
+                  </div>
+                ) : (<>
                 {/* Contact details — asked once prices are visible, saved as a lead on Continue */}
                 <div className="bg-[#0a0a0a] border border-white/8 p-5 sm:p-7 md:p-10 space-y-6">
                   <div className="flex items-center gap-3 mb-1">
@@ -1561,18 +1589,38 @@ export default function Book() {
 
                 </div>
 
+                </>)}
+
+                {requestError && !requestSent && (
+                  <div role="alert" className="border border-red-500/40 bg-red-500/5 p-5 text-sm">
+                    <p className="text-white">{requestError}</p>
+                    <p className="text-gray-400 mt-1"><CallOrText /></p>
+                  </div>
+                )}
+
                 <div className="flex justify-between pt-3">
                   <Button type="button" variant="outline" onClick={() => { sessionStorage.removeItem("rm_pending_booking_id"); sessionStorage.removeItem("rm_pending_booking_token"); setPendingBookingId(null); pendingBookingIdRef.current = null; pendingBookingTokenRef.current = null; setStep(1); }} className="border-white/15 text-white/60 hover:text-white hover:bg-white/5 rounded-none uppercase tracking-widest text-xs px-6 h-11">
                     <ChevronLeft className="w-4 h-4 mr-1" /> Back
                   </Button>
+                  {selectedRequestQuote ? !requestSent && (
+                    <Button
+                      type="button"
+                      onClick={handleRequestVehicle}
+                      disabled={isRequesting}
+                      className="bg-primary text-black hover:bg-primary/90 font-semibold uppercase tracking-[0.12em] sm:tracking-[0.2em] text-xs px-5 sm:px-12 h-[52px] rounded-none"
+                    >
+                      {isRequesting ? <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Sending...</> : "Request This Vehicle"}
+                    </Button>
+                  ) : (
                   <Button
                     type="button"
                     onClick={handleContinueToReview}
-                    disabled={!selectedVehicle}
+                    disabled={!selectedQuote}
                     className="bg-primary text-black hover:bg-primary/90 font-semibold uppercase tracking-[0.12em] sm:tracking-[0.2em] text-xs px-5 sm:px-12 h-[52px] rounded-none shadow-[0_0_30px_rgba(201,168,76,0.2)]"
                   >
                     Continue to Review <ArrowRight className="w-4 h-4 ml-2" />
                   </Button>
+                  )}
                 </div>
               </div>
             )}
@@ -1824,6 +1872,7 @@ export default function Book() {
                             <div>
                               <p className="text-sm text-red-400 font-medium mb-1">Payment Error</p>
                               <p className="text-xs text-red-300/80 leading-relaxed">{paymentError}</p>
+                              <p className="text-xs text-gray-400 mt-1"><CallOrText /></p>
                             </div>
                           </div>
                         )}
