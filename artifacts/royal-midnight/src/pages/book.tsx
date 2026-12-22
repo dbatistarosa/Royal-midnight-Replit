@@ -1301,7 +1301,7 @@ export default function Book() {
                       </div>
                       <p className="text-xs text-gray-500">
                         {roundTrip ? "Your chauffeur brings you back to the pickup address. " : "The trip ends at the drop-off address above. "}
-                        At least one stop is required. Your {charterHours} hours start when the trip starts; up to 20 minutes over is free, then each additional hour is charged in full. We check that the miles and driving time fit your {charterHours} hours.
+                        At least one stop is required. Your {charterHours} hours start when the trip starts; up to 20 minutes over is free, then each additional hour is charged in full. Example: 21 to 60 minutes over is 1 extra hour; 61 to 120 minutes is 2. We check that the miles and driving time fit your {charterHours} hours.
                       </p>
                     </div>
                   )}
