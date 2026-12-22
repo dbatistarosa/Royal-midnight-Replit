@@ -1196,14 +1196,16 @@ export default function Book() {
                       </p>
                       {waypoints.map((wp, idx) => (
                         <div key={idx} className="flex items-center gap-2">
-                          <span className="text-xs text-gray-600 w-4 shrink-0">Stop {idx + 1}</span>
-                          <PlacesAutocomplete
-                            value={wp}
-                            onChange={val => setWaypoints(prev => prev.map((w, i) => i === idx ? val : w))}
-                            placeholder="Stop: place name or address"
-                            className={`flex-1 ${inputClass}`}
-                            mode="dropoff"
-                          />
+                          <span className="text-xs text-gray-600 w-12 shrink-0">Stop {idx + 1}</span>
+                          <div className="flex-1 min-w-0">
+                            <PlacesAutocomplete
+                              value={wp}
+                              onChange={val => setWaypoints(prev => prev.map((w, i) => i === idx ? val : w))}
+                              placeholder="Stop: place name or address"
+                              className={inputClass}
+                              mode="dropoff"
+                            />
+                          </div>
                           <button
                             type="button"
                             onClick={() => setWaypoints(prev => prev.filter((_, i) => i !== idx))}
