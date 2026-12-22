@@ -1,6 +1,7 @@
 ﻿import { useState, useEffect, useCallback, useRef } from "react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import { LayoutDashboard, Calendar, Users, Car, Map, DollarSign, Tag, MessageSquare, BarChart, Settings, Plus, Pencil, Trash2, X, Loader2, Wallet, Gift, Building2, Upload, Image as ImageIcon } from "lucide-react";
+import { shrinkPhoto } from "@/lib/images";
 import { API_BASE } from "@/lib/constants";
 import { useAuth } from "@/contexts/auth";
 import { useToast } from "@/hooks/use-toast";
@@ -29,9 +30,10 @@ function VehiclePhotoField({ value, onChange }: { value: string; onChange: (v: s
   const { toast } = useToast();
   const [uploading, setUploading] = useState(false);
 
-  const handleFile = async (file: File) => {
+  const handleFile = async (original: File) => {
     setUploading(true);
     try {
+      const file = await shrinkPhoto(original);
       const res = await fetch(`${API_BASE}/storage/public/uploads/request-url`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -99,7 +101,7 @@ function VehiclePhotoField({ value, onChange }: { value: string; onChange: (v: s
               : <><Upload className="w-3.5 h-3.5 mr-2" />{value ? "Replace photo" : "Upload photo"}</>}
           </Button>
           <p className="text-[11px] text-muted-foreground mt-1.5">
-            PNG, JPEG, WebP, AVIF or GIF, up to 8 MB. Appears on the Fleet page as soon as you save.
+            PNG, JPEG, WebP, AVIF or GIF, up to 8 MB after resizing. Large photos are reduced automatically. Appears on the Fleet page as soon as you save.
           </p>
         </div>
       </div>

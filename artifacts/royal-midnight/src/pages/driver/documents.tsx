@@ -24,7 +24,7 @@ const DOC_TYPES = ["Driver License", "Vehicle Registration", "Insurance"] as con
 function SubmittedFileLink({ fileUrl }: { fileUrl: string }) {
   const { url, loading } = useSignedDocUrl(fileUrl);
 
-  if (loading) return <span className="text-gray-500 text-xs">Loading file…</span>;
+  if (loading) return <span className="text-gray-400 text-xs">Loading file…</span>;
   if (!url) return null;
 
   return (
@@ -87,7 +87,7 @@ const STATUS_CONFIG: Record<DocStatus, { label: string; icon: React.ElementType;
   expiring:       { label: "Expiring Soon",         icon: AlertTriangle,  classes: "text-amber-400 bg-amber-400/10 border-amber-400/20",  dotClass: "bg-amber-400" },
   expired:        { label: "Expired",               icon: XCircle,        classes: "text-red-400 bg-red-400/10 border-red-400/20",        dotClass: "bg-red-400" },
   pending_review: { label: "Pending Admin Review",  icon: Clock,          classes: "text-sky-400 bg-sky-400/10 border-sky-400/20",        dotClass: "bg-sky-400" },
-  no_expiry:      { label: "No expiry on file",     icon: AlertTriangle,  classes: "text-gray-500 bg-gray-500/10 border-gray-500/20",     dotClass: "bg-gray-500" },
+  no_expiry:      { label: "No expiry on file",     icon: AlertTriangle,  classes: "text-gray-400 bg-gray-500/10 border-gray-500/20",     dotClass: "bg-gray-500" },
 };
 
 function DocCard({
@@ -227,7 +227,7 @@ function DocCard({
           {/* File picker */}
           <div>
             <label className="text-xs text-gray-400 uppercase tracking-widest block mb-2">
-              Select File <span className="text-gray-600">(PDF, JPG, or PNG)</span>
+              Select File <span className="text-gray-400">(PDF, JPG, or PNG)</span>
             </label>
             <div
               className="relative border border-dashed border-white/20 p-6 flex flex-col items-center gap-2 cursor-pointer hover:border-primary/40 transition-colors"
@@ -263,7 +263,7 @@ function DocCard({
           {/* New expiry date */}
           <div>
             <label className="text-xs text-gray-400 uppercase tracking-widest block mb-2">
-              New Expiry Date <span className="text-gray-600">(optional — admin will verify)</span>
+              New Expiry Date <span className="text-gray-400">(optional — admin will verify)</span>
             </label>
             <input
               type="date"
@@ -313,7 +313,7 @@ function ComplianceHoldScreen({ driverName, docs }: { driverName: string; docs: 
                 <XCircle className="w-4 h-4 text-red-400 flex-shrink-0" />
                 {dt}
                 {docs.currentExpiries[dt] && (
-                  <span className="text-gray-500 text-xs ml-auto">Expired {docs.currentExpiries[dt]}</span>
+                  <span className="text-gray-400 text-xs ml-auto">Expired {docs.currentExpiries[dt]}</span>
                 )}
               </div>
             ))}
@@ -327,7 +327,7 @@ function ComplianceHoldScreen({ driverName, docs }: { driverName: string; docs: 
           <Upload className="w-4 h-4" />
           Upload Documents Now
         </a>
-        <p className="text-xs text-gray-600 mt-4">
+        <p className="text-xs text-gray-400 mt-4">
           Your hold will be lifted once an admin approves your renewed documents.
         </p>
       </div>

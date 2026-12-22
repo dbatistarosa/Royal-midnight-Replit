@@ -1,3 +1,4 @@
+import logo from "@/assets/logo.webp";
 import { Link, useLocation } from "wouter";
 import { PageSeo } from "@/components/PageSeo";
 import { useForm } from "react-hook-form";
@@ -72,7 +73,7 @@ export default function Signup() {
       <div className="w-full max-w-md">
         <div className="text-center mb-12">
           <Link href="/" className="block mb-8">
-            <img src="/royal-midnight-logo-transparent.png" alt="Royal Midnight" className="h-28 w-auto mx-auto max-w-xs object-contain" />
+            <img src={logo} width={400} height={298} alt="Royal Midnight" className="h-28 w-auto mx-auto max-w-xs object-contain" />
           </Link>
           <h1 className="text-3xl font-serif text-white mb-2">Create Account</h1>
           <p className="text-gray-400 text-sm">Join the Royal Midnight experience</p>
@@ -114,7 +115,7 @@ export default function Signup() {
 
               <FormField control={form.control} name="phone" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">Phone Number <span className="text-gray-600">(optional)</span></FormLabel>
+                  <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">Phone Number <span className="text-gray-400">(optional)</span></FormLabel>
                   <FormControl>
                     <Input
                       type="tel"
@@ -168,7 +169,7 @@ export default function Signup() {
           </Form>
 
           <div className="mt-8 pt-6 border-t border-white/10 text-center">
-            <p className="text-gray-500 text-sm">
+            <p className="text-gray-400 text-sm">
               Already have an account?{" "}
               <Link href="/auth/login" className="text-primary hover:text-primary/80 transition-colors">
                 Sign in

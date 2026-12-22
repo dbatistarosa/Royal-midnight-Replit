@@ -47,7 +47,7 @@ function wrap(body: string) {
   return `<!DOCTYPE html><html><body style="font-family:Georgia,serif;background:#050505;color:#e8e0d0;margin:0;padding:0">
 <div style="max-width:600px;margin:0 auto;padding:32px 24px">
 <div style="border-bottom:1px solid #c9a84c;padding-bottom:20px;margin-bottom:24px;text-align:center">
-  <img src="https://royalmidnight.com/royal-midnight-logo-original.png" alt="Royal Midnight" style="height:90px;width:auto;display:inline-block;max-width:300px" />
+  <img src="https://www.royalmidnight.com/royal-midnight-logo.png" alt="Royal Midnight" style="height:90px;width:auto;display:inline-block;max-width:300px" />
 </div>
 ${body}
 <div style="border-top:1px solid #333;margin-top:32px;padding-top:16px;font-size:11px;color:#666;text-align:center">
@@ -116,7 +116,7 @@ export async function sendBookingConfirmationPassenger(b: BookingEmailData) {
   const manageUrl = b.trackingToken
     ? `${appUrl}/booking-confirmation/${encodeURIComponent(b.trackingToken)}`
     : `${appUrl}/passenger/rides`;
-  const refNum = `RM-${String(b.id).padStart(4, "0")}`;
+  const refNum = `RM-${String(b.id).padStart(6, "0")}`;
   const vehicleLabel = b.vehicleClass === "business" ? "Business Class Sedan" : b.vehicleClass === "suv" ? "Premium SUV" : b.vehicleClass;
   const dateStr = new Date(b.pickupAt).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "full", timeStyle: "short" });
 
@@ -184,7 +184,7 @@ ${b.trackingToken && b.hasAccount === false ? `<p style="color:#888;font-size:12
 
 export async function sendNewBookingAdmin(b: BookingEmailData) {
   const appUrl = process.env.APP_URL ?? "https://royalmidnight.com";
-  const refNum = `RM-${String(b.id).padStart(4, "0")}`;
+  const refNum = `RM-${String(b.id).padStart(6, "0")}`;
   const vehicleLabel = b.vehicleClass === "business" ? "Business Class Sedan" : b.vehicleClass === "suv" ? "Premium SUV" : b.vehicleClass;
   const html = wrap(`
 <h2 style="color:#c9a84c;font-size:20px;margin:0 0 4px">New Paid Booking — ${refNum}</h2>
@@ -209,7 +209,7 @@ export async function sendNewBookingAdmin(b: BookingEmailData) {
 export async function sendNewBookingAvailableToDrivers(b: BookingEmailData, driverEmails: string[]) {
   if (driverEmails.length === 0) return;
   const appUrl = process.env.APP_URL ?? "https://royalmidnight.com";
-  const refNum = `RM-${String(b.id).padStart(4, "0")}`;
+  const refNum = `RM-${String(b.id).padStart(6, "0")}`;
   const earnings = b.driverEarnings != null ? `$${b.driverEarnings.toFixed(2)}` : "—";
   const vehicleLabel = b.vehicleClass === "business" ? "Business Class Sedan" : b.vehicleClass === "suv" ? "Premium SUV" : b.vehicleClass;
   const dateStr = new Date(b.pickupAt).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "full", timeStyle: "short" });
@@ -240,7 +240,7 @@ export async function sendNewBookingAvailableToDrivers(b: BookingEmailData, driv
 // self-accept flow) — the driver otherwise has no signal a trip exists for them.
 export async function sendBookingAssignedDriver(b: BookingEmailData, driverEmail: string) {
   const appUrl = process.env.APP_URL ?? "https://royalmidnight.com";
-  const refNum = `RM-${String(b.id).padStart(4, "0")}`;
+  const refNum = `RM-${String(b.id).padStart(6, "0")}`;
   const earnings = b.driverEarnings != null ? `$${b.driverEarnings.toFixed(2)}` : "—";
   const vehicleLabel = b.vehicleClass === "business" ? "Business Class Sedan" : b.vehicleClass === "suv" ? "Premium SUV" : b.vehicleClass;
   const dateStr = new Date(b.pickupAt).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "full", timeStyle: "short" });
@@ -291,7 +291,7 @@ export async function sendDriverAcceptedPassenger(
 <h2 style="color:#22c55e;font-size:20px;margin:0 0 8px">Your Driver is Confirmed</h2>
 <p style="color:#888;font-size:13px;margin:0 0 20px">Great news, ${escapeHtml(b.passengerName.split(" ")[0])}. A driver has been assigned to your reservation. Details are below.</p>
 <table style="width:100%;border-collapse:collapse">
-  ${row("Booking #", `RM-${String(b.id).padStart(4, "0")}`)}
+  ${row("Booking #", `RM-${String(b.id).padStart(6, "0")}`)}
   ${row("Driver", escapeHtml(driverName))}
   ${row("Phone", escapeHtml(driverPhone))}
   ${row("Vehicle", escapeHtml(vehicleDescription))}
@@ -305,7 +305,7 @@ export async function sendDriverAcceptedPassenger(
   Please be ready at the pickup location at the scheduled time.<br>
   <strong style="color:#c9a84c">Royal Midnight Luxury Transportation</strong>
 </p>`);
-  await send(b.passengerEmail, `Your Driver is Confirmed — Royal Midnight #RM-${String(b.id).padStart(4, "0")}`, html, "driver_accepted_passenger");
+  await send(b.passengerEmail, `Your Driver is Confirmed — Royal Midnight #RM-${String(b.id).padStart(6, "0")}`, html, "driver_accepted_passenger");
 }
 
 export async function sendDriverAcceptedAdmin(b: BookingEmailData, driverName: string, driverEmail: string) {
@@ -336,7 +336,7 @@ export async function sendDriverUnassignedAdmin(bookingId: number, driverName: s
 }
 
 export async function sendInvoiceToPassenger(b: BookingEmailData, invoiceUrl: string, invoicePdfUrl: string | null) {
-  const bookingRef = `RM-${String(b.id).padStart(4, "0")}`;
+  const bookingRef = `RM-${String(b.id).padStart(6, "0")}`;
   const appUrl = process.env.APP_URL ?? "https://royalmidnight.com";
   const html = wrap(`
 <h2 style="color:#c9a84c;font-size:20px;margin:0 0 8px">Your Invoice is Ready</h2>
@@ -363,7 +363,7 @@ ${invoicePdfUrl ? `<p style="margin-top:16px;text-align:center"><a href="${invoi
 
 export async function sendBookingCancelledPassenger(b: BookingEmailData, cancellationFee: number) {
   const appUrl = process.env.APP_URL ?? "https://royalmidnight.com";
-  const bookingRef = `RM-${String(b.id).padStart(4, "0")}`;
+  const bookingRef = `RM-${String(b.id).padStart(6, "0")}`;
   const refundAmount = Math.max(0, b.priceQuoted - cancellationFee);
   const html = wrap(`
 <h2 style="color:#ef4444;font-size:20px;margin:0 0 8px">Booking Cancelled</h2>
@@ -391,7 +391,7 @@ export async function sendBookingCancelledPassenger(b: BookingEmailData, cancell
 
 export async function sendDriverOnWay(b: BookingEmailData) {
   const appUrl = process.env.APP_URL ?? "https://royalmidnight.com";
-  const bookingRef = `RM-${String(b.id).padStart(4, "0")}`;
+  const bookingRef = `RM-${String(b.id).padStart(6, "0")}`;
   const html = wrap(`
 <h2 style="color:#c9a84c;font-size:20px;margin:0 0 8px">Your Driver Is On the Way</h2>
 <p style="color:#888;font-size:13px;margin:0 0 20px">Hi ${escapeHtml(b.passengerName.split(" ")[0])}, your Royal Midnight driver is heading to your pickup location now.</p>
@@ -412,7 +412,7 @@ export async function sendDriverOnWay(b: BookingEmailData) {
 
 export async function sendDriverArrived(b: BookingEmailData) {
   const appUrl = process.env.APP_URL ?? "https://royalmidnight.com";
-  const bookingRef = `RM-${String(b.id).padStart(4, "0")}`;
+  const bookingRef = `RM-${String(b.id).padStart(6, "0")}`;
   const html = wrap(`
 <h2 style="color:#22c55e;font-size:20px;margin:0 0 8px">Your Driver Has Arrived</h2>
 <p style="color:#888;font-size:13px;margin:0 0 20px">Hi ${escapeHtml(b.passengerName.split(" ")[0])}, your Royal Midnight driver is at your pickup location.</p>
@@ -433,7 +433,7 @@ export async function sendDriverArrived(b: BookingEmailData) {
 
 export async function sendTripCompletionEmail(b: BookingEmailData, tipAmount?: number | null, extraCharge?: number | null) {
   const appUrl = process.env.APP_URL ?? "https://royalmidnight.com";
-  const bookingRef = `RM-${String(b.id).padStart(4, "0")}`;
+  const bookingRef = `RM-${String(b.id).padStart(6, "0")}`;
   const total = b.priceQuoted
     + (tipAmount != null && tipAmount > 0 ? tipAmount : 0)
     + (extraCharge != null && extraCharge > 0 ? extraCharge : 0);
@@ -470,7 +470,7 @@ export async function sendAccountInvitation({
   bookingId: number;
 }) {
   const appUrl = process.env.APP_URL ?? "https://royalmidnight.com";
-  const bookingRef = `RM-${String(bookingId).padStart(4, "0")}`;
+  const bookingRef = `RM-${String(bookingId).padStart(6, "0")}`;
   const signupUrl = `${appUrl}/sign-up?email=${encodeURIComponent(passengerEmail)}`;
   const html = wrap(`
 <h2 style="color:#c9a84c;font-size:20px;margin:0 0 8px">Your Booking Is Ready</h2>
@@ -515,7 +515,7 @@ export async function sendBookingUpdatedPassenger(
   changes: Array<{ label: string; from: string; to: string }>,
 ) {
   if (changes.length === 0) return;
-  const refNum = `RM-${String(b.id).padStart(4, "0")}`;
+  const refNum = `RM-${String(b.id).padStart(6, "0")}`;
   const dateStr = new Date(b.pickupAt).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "full", timeStyle: "short" });
 
   const changeRows = changes.map(c => `
@@ -572,7 +572,7 @@ export type ReminderEmailData = {
 };
 
 export async function sendTripReminderPassenger(b: ReminderEmailData, leadLabel = "1 Hour") {
-  const bookingRef = `RM-${String(b.id).padStart(4, "0")}`;
+  const bookingRef = `RM-${String(b.id).padStart(6, "0")}`;
   const html = wrap(`
 <h2 style="color:#c9a84c;font-size:20px;margin:0 0 8px">Reminder: Your Ride is in ${escapeHtml(leadLabel)}</h2>
 <p style="color:#888;font-size:13px;margin:0 0 20px">Hi ${escapeHtml(b.passengerName.split(" ")[0])}, this is a reminder that your Royal Midnight ride is scheduled in approximately ${escapeHtml(leadLabel.toLowerCase())}. Please be ready at your pickup location.</p>
@@ -595,7 +595,7 @@ export async function sendTripReminderPassenger(b: ReminderEmailData, leadLabel 
 }
 
 export async function sendTripReminderDriver(b: ReminderEmailData, driverEmail: string, leadLabel = "1 Hour") {
-  const bookingRef = `RM-${String(b.id).padStart(4, "0")}`;
+  const bookingRef = `RM-${String(b.id).padStart(6, "0")}`;
   const earnings = b.driverEarnings != null ? `$${b.driverEarnings.toFixed(2)}` : "—";
   const html = wrap(`
 <h2 style="color:#c9a84c;font-size:20px;margin:0 0 8px">Reminder: Upcoming Pickup in ${escapeHtml(leadLabel)}</h2>
@@ -631,7 +631,6 @@ export async function sendWeeklyDriverPayout(params: {
   tipsTotal: number;
   driverNet: number;
   bankName: string | null;
-  routingNumber: string | null;
   /** Last four digits, already decrypted by the caller. */
   accountLast4: string | null;
   legalName: string | null;
@@ -695,8 +694,7 @@ export async function sendWeeklyPayoutAdminReport(params: {
     tipsTotal: number;
     driverNet: number;
     bankName: string | null;
-    routingNumber: string | null;
-    /** Last four digits, already decrypted by the caller. */
+      /** Last four digits, already decrypted by the caller. */
     accountLast4: string | null;
     legalName: string | null;
   }>;
@@ -721,7 +719,6 @@ export async function sendWeeklyPayoutAdminReport(params: {
   <td style="padding:10px 8px;text-align:right;color:#9ca3af;">${p.tipsTotal > 0 ? `<span style="color:#c9a84c">+$${p.tipsTotal.toFixed(2)}</span>` : "—"}</td>
   <td style="padding:10px 8px;text-align:right;color:#c9a84c;font-weight:600;">$${p.driverNet.toFixed(2)}</td>
   <td style="padding:10px 8px;color:#9ca3af;font-size:12px;">${p.bankName ? escapeHtml(p.bankName) : '<span style="color:#ef4444">Missing</span>'}</td>
-  <td style="padding:10px 8px;color:#9ca3af;font-size:12px;font-family:monospace;">${p.routingNumber ? escapeHtml(p.routingNumber) : '—'}</td>
   <td style="padding:10px 8px;color:#9ca3af;font-size:12px;font-family:monospace;">${p.accountLast4 ? `****${escapeHtml(p.accountLast4)}` : '—'}</td>
 </tr>`).join("");
 
@@ -752,7 +749,6 @@ export async function sendWeeklyPayoutAdminReport(params: {
       <th style="padding:8px;text-align:right;color:#9ca3af;text-transform:uppercase;font-size:11px;">Tips</th>
       <th style="padding:8px;text-align:right;color:#9ca3af;text-transform:uppercase;font-size:11px;">Total to Driver</th>
       <th style="padding:8px;text-align:left;color:#9ca3af;text-transform:uppercase;font-size:11px;">Bank</th>
-      <th style="padding:8px;text-align:left;color:#9ca3af;text-transform:uppercase;font-size:11px;">Routing</th>
       <th style="padding:8px;text-align:left;color:#9ca3af;text-transform:uppercase;font-size:11px;">Account</th>
     </tr>
   </thead>
@@ -902,10 +898,8 @@ export async function sendComplianceLockoutAdmin(params: {
   docType: string;
   expiryDate: string;
   ridesUnassigned: number;
-  /** Upcoming rides left with the held driver as a listed exception. */
-  ridesKept?: number[];
 }) {
-  const { driverName, driverEmail, docType, expiryDate, ridesUnassigned, ridesKept = [] } = params;
+  const { driverName, driverEmail, docType, expiryDate, ridesUnassigned } = params;
   const html = wrap(`
 <h2 style="color:#ef4444;margin:0 0 8px;font-size:22px;font-weight:600">🚨 URGENT: Driver Account Locked Out</h2>
 <p style="color:#9ca3af;margin:0 0 20px;font-size:14px">Royal Midnight — Compliance Enforcement</p>
@@ -921,10 +915,7 @@ export async function sendComplianceLockoutAdmin(params: {
 <p style="color:#e5e7eb;font-size:14px;margin:0 0 16px">
   ${ridesUnassigned > 0
     ? `<strong style="color:#f97316">${ridesUnassigned} upcoming ride${ridesUnassigned !== 1 ? "s have" : " has"} been automatically moved back to the Unassigned Dispatch pool.</strong> Please reassign them immediately.`
-    : ridesKept.length === 0 ? "No upcoming rides were affected." : ""}
-  ${ridesKept.length > 0
-    ? `<br/>Kept with this driver as an exception: ${ridesKept.map(id => "#" + id).join(", ")}.`
-    : ""}
+    : "No upcoming rides were affected."}
 </p>
 <p style="color:#9ca3af;font-size:14px;margin:0 0 24px">
   The driver's account will automatically unlock once you approve their renewed ${escapeHtml(docType)} in the Fleet → Compliance tab.
@@ -982,7 +973,7 @@ export async function sendReferralRewardEmail(params: { referrerName: string; re
 
 export async function sendReviewRequestEmail(b: BookingEmailData) {
   const appUrl = process.env.APP_URL ?? "https://royalmidnight.com";
-  const bookingRef = `RM-${String(b.id).padStart(4, "0")}`;
+  const bookingRef = `RM-${String(b.id).padStart(6, "0")}`;
   const html = wrap(`
 <h2 style="color:#c9a84c;font-size:20px;margin:0 0 8px">How Was Your Ride?</h2>
 <p style="color:#888;font-size:13px;margin:0 0 20px">Hi ${escapeHtml(b.passengerName.split(" ")[0])}, thank you again for riding with Royal Midnight. Your feedback helps us keep every chauffeur and vehicle at the standard you expect — it only takes a minute.</p>
@@ -1009,7 +1000,7 @@ export async function sendReviewRequestEmail(b: BookingEmailData) {
  * there was no point at which anyone in the office was told.
  */
 export async function sendTripReminderAdmin(b: ReminderEmailData, leadLabel: string) {
-  const bookingRef = `RM-${String(b.id).padStart(4, "0")}`;
+  const bookingRef = `RM-${String(b.id).padStart(6, "0")}`;
   const html = wrap(`
 <h2 style="color:#c9a84c;font-size:20px;margin:0 0 8px">Upcoming Trip in ${escapeHtml(leadLabel)}</h2>
 <p style="color:#888;font-size:13px;margin:0 0 20px">Operations reminder — no action needed unless the driver has not confirmed.</p>
@@ -1042,7 +1033,7 @@ export async function sendDriverReleasedAdmin(params: {
   warningCount: number;
   suspended: boolean;
 }) {
-  const bookingRef = `RM-${String(params.bookingId).padStart(4, "0")}`;
+  const bookingRef = `RM-${String(params.bookingId).padStart(6, "0")}`;
   const html = wrap(`
 <h2 style="color:#e11d48;font-size:20px;margin:0 0 8px">Driver removed — no confirmation</h2>
 <p style="color:#888;font-size:13px;margin:0 0 20px">
@@ -1073,7 +1064,7 @@ export async function sendDriverNoConfirmationWarning(params: {
   warningCount: number;
   suspended: boolean;
 }) {
-  const bookingRef = `RM-${String(params.bookingId).padStart(4, "0")}`;
+  const bookingRef = `RM-${String(params.bookingId).padStart(6, "0")}`;
   const html = wrap(`
 <h2 style="color:#e11d48;font-size:20px;margin:0 0 8px">Trip ${bookingRef} was removed from your schedule</h2>
 <p style="color:#888;font-size:13px;margin:0 0 20px">
@@ -1179,7 +1170,7 @@ export async function sendExtraTimeChargedEmail(p: {
   total: number;
   byInvoice?: boolean;
 }) {
-  const bookingRef = `RM-${String(p.bookingId).padStart(4, "0")}`;
+  const bookingRef = `RM-${String(p.bookingId).padStart(6, "0")}`;
   const html = wrap(`
 <h2 style="color:#c9a84c;font-family:Georgia,serif;margin:0 0 6px">Additional time — ${bookingRef}</h2>
 <p style="color:#e8e0d0">Hello ${escapeHtml(String(p.passengerName ?? "").split(" ")[0] ?? "")},</p>
@@ -1213,7 +1204,7 @@ export async function sendExtraTimeInvoiceEmail(p: {
   total: number;
   invoiceUrl: string;
 }) {
-  const bookingRef = `RM-${String(p.bookingId).padStart(4, "0")}`;
+  const bookingRef = `RM-${String(p.bookingId).padStart(6, "0")}`;
   const html = wrap(`
 <h2 style="color:#c9a84c;font-family:Georgia,serif;margin:0 0 6px">Additional time — ${bookingRef}</h2>
 <p style="color:#e8e0d0">Hello ${escapeHtml(String(p.passengerName ?? "").split(" ")[0] ?? "")},</p>
@@ -1260,7 +1251,7 @@ export async function sendCharterExtendedEmail(p: {
   cardProcessingFee: number;
   total: number;
 }) {
-  const bookingRef = `RM-${String(p.bookingId).padStart(4, "0")}`;
+  const bookingRef = `RM-${String(p.bookingId).padStart(6, "0")}`;
   const html = wrap(`
 <h2 style="color:#c9a84c;font-family:Georgia,serif;margin:0 0 6px">Charter extended — ${bookingRef}</h2>
 <p style="color:#e8e0d0">Hello ${escapeHtml(String(p.passengerName ?? "").split(" ")[0] ?? "")},</p>
@@ -1284,7 +1275,7 @@ export async function sendCharterEndingSoonEmail(p: {
   minutesRemaining: number;
   hourlyRate: number;
 }) {
-  const bookingRef = `RM-${String(p.bookingId).padStart(4, "0")}`;
+  const bookingRef = `RM-${String(p.bookingId).padStart(6, "0")}`;
   const html = wrap(`
 <h2 style="color:#c9a84c;font-family:Georgia,serif;margin:0 0 6px">Your charter is ending soon — ${bookingRef}</h2>
 <p style="color:#e8e0d0">Hello ${escapeHtml(String(p.passengerName ?? "").split(" ")[0] ?? "")},</p>
@@ -1309,7 +1300,7 @@ export async function sendAddonExtrasChargedEmail(p: {
   cardProcessingFee: number;
   total: number;
 }) {
-  const bookingRef = `RM-${String(p.bookingId).padStart(4, "0")}`;
+  const bookingRef = `RM-${String(p.bookingId).padStart(6, "0")}`;
   const html = wrap(`
 <h2 style="color:#c9a84c;font-family:Georgia,serif;margin:0 0 6px">Add-ons confirmed — ${bookingRef}</h2>
 <p style="color:#e8e0d0">Hello ${escapeHtml(String(p.passengerName ?? "").split(" ")[0] ?? "")},</p>
@@ -1341,7 +1332,7 @@ export async function sendAddonInvoiceToPassenger(p: {
   invoiceUrl: string;
   invoicePdfUrl: string | null;
 }) {
-  const bookingRef = `RM-${String(p.bookingId).padStart(4, "0")}`;
+  const bookingRef = `RM-${String(p.bookingId).padStart(6, "0")}`;
   const appUrl = process.env.APP_URL ?? "https://royalmidnight.com";
   const html = wrap(`
 <h2 style="color:#c9a84c;font-size:20px;margin:0 0 8px">Invoice for Added Extras</h2>
@@ -1403,4 +1394,27 @@ export async function sendVehicleRequestAdmin(r: {
 </table>
 <p style="margin-top:24px"><a href="${appUrl}/admin/leads" style="background:#c9a84c;color:#050505;padding:10px 24px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px">OPEN LEADS</a></p>`);
   await send(ADMIN_EMAIL, `Vehicle request: ${vehicle}, ${when}`, html, "vehicle_request_admin");
+}
+
+export type WaitingTicket = { id: number; name: string; subject: string; created_at: string | Date };
+
+export async function sendTicketsWaitingAdmin(tickets: WaitingTicket[]) {
+  const html = wrap(`
+<h2 style="color:#c9a84c;font-family:Georgia,serif;margin:0 0 6px">Customers waiting for a reply</h2>
+<p style="color:#9ca3af;margin:0 0 20px;font-size:14px">These messages have had no answer for more than 24 hours.</p>
+<table style="width:100%;border-collapse:collapse;margin-bottom:20px">
+  ${tickets.map((t) => row(`#${t.id} ${escapeHtml(t.name)}`, escapeHtml(t.subject))).join("")}
+</table>
+<p style="color:#6b7280;font-size:12px">Reply from the Support screen in the admin portal. This list comes once a day until each one is answered.</p>`);
+  await send(ADMIN_EMAIL, `${tickets.length} support ${tickets.length === 1 ? "message" : "messages"} waiting over 24 hours`, html, "support_waiting");
+}
+
+export async function sendDocumentRejectedEmail(p: { driverName: string; driverEmail: string; docType: string; reason: string }) {
+  const html = wrap(`
+<h2 style="color:#c9a84c;font-family:Georgia,serif;margin:0 0 6px">Please upload your ${escapeHtml(p.docType)} again</h2>
+<p style="color:#e8e0d0">Hi ${escapeHtml(p.driverName)},</p>
+<p style="color:#9ca3af;line-height:1.6">We could not accept the <strong style="color:#e8e0d0">${escapeHtml(p.docType)}</strong> you sent.</p>
+<p style="color:#9ca3af;line-height:1.6"><strong style="color:#e8e0d0">Reason:</strong> ${escapeHtml(p.reason)}</p>
+<p style="color:#9ca3af;line-height:1.6">Sign in to the Royal Midnight Driver app and upload a new copy.</p>`);
+  await send(p.driverEmail, `Action required: Re-upload your ${p.docType}`, html, "document_rejected");
 }

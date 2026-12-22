@@ -115,7 +115,7 @@ function AdminInner() {
                   {bookings?.map((booking) => (
                     <tr key={booking.id} className="hover:bg-white/5 transition-colors">
                       <td className="py-4 px-4 sm:px-0">
-                        <div className="font-mono mb-1">RM-{booking.id.toString().padStart(4, "0")}</div>
+                        <div className="font-mono mb-1">RM-{booking.id.toString().padStart(6, "0")}</div>
                         <div className="text-muted-foreground text-xs flex items-center gap-1">
                           <Calendar className="w-3 h-3" />
                           {formatFlorida(booking.pickupAt, "MMM d, HH:mm")}

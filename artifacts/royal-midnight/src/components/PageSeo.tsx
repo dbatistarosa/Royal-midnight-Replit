@@ -13,18 +13,35 @@ interface PageSeoProps {
   schema?: object | object[];
 }
 
+const SECTIONS: Record<string, string> = { services: "Services", airports: "Airport car service" };
+
+/** Home > Services > this page, for pages inside a section. */
+export function breadcrumbSchema(path: string, name: string): object | null {
+  const [section, page] = path.split("/").filter(Boolean);
+  if (!section || !page || !SECTIONS[section]) return null;
+  // /airports has no page of its own; its parent is the airport service.
+  const parent = section === "airports" ? "/services/airport-transfers" : `/${section}`;
+  const crumbs = [["Home", "/"], [SECTIONS[section], parent], [name, path]];
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map(([label, to], i) => ({ "@type": "ListItem", position: i + 1, name: label, item: BASE_URL + to })),
+  };
+}
+
 export function PageSeo({ title, description, path = "", image = DEFAULT_IMAGE, noIndex = false, schema }: PageSeoProps) {
   // Only brand the title when it is not branded already; otherwise the home
   // page read "Royal Midnight — … | Royal Midnight" and Google cut it to "| Royal".
   const fullTitle = title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
   const canonicalUrl = `${BASE_URL}${path}`;
-  const schemaList = schema ? (Array.isArray(schema) ? schema : [schema]) : [];
+  const breadcrumbs = breadcrumbSchema(path, fullTitle.replace(/ [–|] Royal Midnight$/, ""));
+  const schemaList = [schema ?? [], breadcrumbs ?? []].flat();
 
   return (
     <Helmet>
       <title>{fullTitle}</title>
       <meta name="description" content={description} />
-      <link rel="canonical" href={canonicalUrl} />
+      {!noIndex && <link rel="canonical" href={canonicalUrl} />}
       {noIndex && <meta name="robots" content="noindex,nofollow" />}
 
       <meta property="og:type" content="website" />
@@ -41,7 +58,9 @@ export function PageSeo({ title, description, path = "", image = DEFAULT_IMAGE, 
       <meta name="twitter:description" content={description} />
       <meta name="twitter:image" content={image} />
 
-      {schemaList.map((s, i) => (
+      {/* Written into <head> when the site is built. React must not render it
+          in the browser too: it is not there in the page it attaches to. */}
+      {import.meta.env.SSR && schemaList.map((s, i) => (
         <script key={i} type="application/ld+json">{JSON.stringify(s)}</script>
       ))}
     </Helmet>

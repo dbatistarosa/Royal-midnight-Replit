@@ -6,7 +6,7 @@ import { geocodeMapbox, getDirectionsDistance } from "./quote.js";
 import { mapsLimiter } from "../lib/rateLimit.js";
 import { getOrSetCache } from "../lib/cache.js";
 import { randomUUID } from "node:crypto";
-import { searchPlaces, sanitizeSessionToken, type PlaceSuggestion } from "../lib/placeSearch.js";
+import { FLORIDA_BBOX, searchPlaces, sanitizeSessionToken, type PlaceSuggestion } from "../lib/placeSearch.js";
 
 const router: IRouter = Router();
 
@@ -100,7 +100,7 @@ router.get("/autocomplete", mapsLimiter(), async (req, res): Promise<void> => {
     // overlap across users typing the same hotel/airport/street name is
     // exactly what a 24h TTL is sized to catch.
     const proximity = from ? from.join(",") : "-80.1,26.0";
-    const cacheKey = `autocomplete-near:${proximity}:${query.toLowerCase()}`;
+    const cacheKey = `autocomplete-near-fl:${proximity}:${query.toLowerCase()}`;
     const sessionToken = sanitizeSessionToken(req.query["session"]) ?? randomUUID();
 
     // Hotels, restaurants and other businesses by name. Optional on purpose:
@@ -118,6 +118,7 @@ router.get("/autocomplete", mapsLimiter(), async (req, res): Promise<void> => {
       url.searchParams.set("autocomplete", "true");
       url.searchParams.set("country", "us");
       url.searchParams.set("limit", "5");
+      url.searchParams.set("bbox", FLORIDA_BBOX);
 
       url.searchParams.set("proximity", proximity);
 

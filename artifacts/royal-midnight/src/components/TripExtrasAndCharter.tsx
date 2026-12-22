@@ -73,7 +73,7 @@ export function CharterBadge({ booking, className = "" }: { booking: CharterInfo
   const hours = n(booking.charterHours)!;
   const miles = includedMiles(booking);
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] uppercase tracking-widest border border-primary/30 bg-primary/10 text-primary ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-xs uppercase tracking-widest border border-primary/30 bg-primary/10 text-primary ${className}`}>
       <Clock className="w-3 h-3" />
       {hours} hr{hours === 1 ? "" : "s"} hourly
       {miles != null && <span className="text-primary/60">· {miles} mi incl.</span>}
@@ -99,14 +99,14 @@ export function CharterDetails({
 
   return (
     <div className="mt-3 pt-3 border-t border-primary/20">
-      <p className="text-[10px] uppercase tracking-widest text-primary mb-2 flex items-center gap-1.5">
+      <p className="text-xs uppercase tracking-widest text-primary mb-2 flex items-center gap-1.5">
         <Clock className="w-3 h-3" /> Hourly Charter
       </p>
       <div className="grid grid-cols-2 gap-x-4 gap-y-2">
         <div className="flex items-start gap-2">
           <Clock className="w-3.5 h-3.5 text-primary/70 flex-shrink-0 mt-0.5" />
           <div>
-            <p className="text-[10px] uppercase tracking-widest text-gray-600">Booked Time</p>
+            <p className="text-xs uppercase tracking-widest text-gray-400">Booked Time</p>
             <p className="text-xs text-gray-300">{hours} hour{hours === 1 ? "" : "s"}</p>
           </div>
         </div>
@@ -114,13 +114,13 @@ export function CharterDetails({
           <div className="flex items-start gap-2">
             <Gauge className="w-3.5 h-3.5 text-primary/70 flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-[10px] uppercase tracking-widest text-gray-600">Included Miles</p>
+              <p className="text-xs uppercase tracking-widest text-gray-400">Included Miles</p>
               <p className="text-xs text-gray-300">{miles} mi</p>
             </div>
           </div>
         )}
       </div>
-      <p className="text-[11px] text-gray-500 mt-2 leading-relaxed">
+      <p className="text-[11px] text-gray-400 mt-2 leading-relaxed">
         {audience === "driver"
           ? "The clock starts when you pick the passenger up. Finishing early changes nothing. Past 20 minutes over, another full hour is charged."
           : audience === "passenger"
@@ -146,7 +146,7 @@ export function TripExtras({
 
   return (
     <div className="mt-3 pt-3 border-t border-primary/20">
-      <p className="text-[10px] uppercase tracking-widest text-primary mb-2 flex items-center gap-1.5">
+      <p className="text-xs uppercase tracking-widest text-primary mb-2 flex items-center gap-1.5">
         <Package className="w-3 h-3" /> Add-ons for this trip
       </p>
       <div className="space-y-1.5">
@@ -157,13 +157,13 @@ export function TripExtras({
               <Icon className="w-3.5 h-3.5 text-primary/70 flex-shrink-0" />
               <span className="text-xs text-gray-300 flex-1">
                 {e.name}
-                {e.quantity > 1 && <span className="text-gray-500"> × {e.quantity}</span>}
+                {e.quantity > 1 && <span className="text-gray-400"> × {e.quantity}</span>}
               </span>
               {audience === "driver" ? (
                 e.paidToDriver ? (
                   <span className="text-xs text-emerald-400">+${(n(e.total) ?? 0).toFixed(2)} to you</span>
                 ) : (
-                  <span className="text-[11px] text-gray-600">included</span>
+                  <span className="text-[11px] text-gray-400">included</span>
                 )
               ) : (
                 <span className="text-xs text-gray-400">${(n(e.total) ?? 0).toFixed(2)}</span>

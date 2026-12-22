@@ -248,7 +248,7 @@ function DriverTrackingMap({ bookingId, token, status }: DriverTrackingMapProps)
           <span className={`w-2 h-2 rounded-full animate-pulse ${status === "on_way" ? "bg-sky-400" : "bg-violet-400"}`} />
           <span className="text-xs uppercase tracking-widest font-medium">{trackingLabel}</span>
         </div>
-        <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
           {lastUpdated && <span className={isLocationStale ? "text-amber-300" : undefined}>{isLocationStale ? "Signal may be delayed" : `Updated ${formatDistanceToNow(lastUpdated)} ago`}</span>}
           {location?.available && <button type="button" onClick={recenterOnDriver} className="inline-flex items-center gap-1 text-primary hover:text-primary/80" aria-label="Center map on driver"><LocateFixed className="w-3.5 h-3.5" /> Center</button>}
         </div>

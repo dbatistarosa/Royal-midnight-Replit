@@ -1,14 +1,15 @@
 import { Plane, CheckCircle2 } from "lucide-react";
 import { Link } from "wouter";
 import { PageSeo } from "@/components/PageSeo";
+import { AIRPORTS } from "@/lib/constants";
 import { SCHEMA } from "@/config/schema";
 
 export default function AirportTransfers() {
   return (
     <div className="py-24">
       <PageSeo
-        title="Airport Transfers FLL, MIA & PBI | Luxury Black Car South Florida"
-        description="Luxury airport transfers serving Fort Lauderdale (FLL), Miami (MIA), and Palm Beach (PBI). Flat-rate pricing, real-time flight tracking, professional meet & greet. Book your South Florida airport transfer."
+        title="FLL, MIA & PBI Airport Car Service – Royal Midnight"
+        description="Private car to and from Fort Lauderdale (FLL), Miami (MIA) and Palm Beach (PBI) airports. 60 minutes of waiting included on arrivals."
         path="/services/airport-transfers"
         schema={SCHEMA.airportTransfers}
       />
@@ -21,6 +22,14 @@ export default function AirportTransfers() {
           </p>
         </div>
 
+        <nav aria-label="Airports" className="flex flex-wrap gap-4 mb-16">
+          {AIRPORTS.map((a) => (
+            <Link key={a.value} href={`/airports/${a.value.toLowerCase()}`} className="border border-border hover:border-primary rounded-md px-5 py-3 transition-colors">
+              {a.label}
+            </Link>
+          ))}
+        </nav>
+
         <div className="grid md:grid-cols-2 gap-12 items-start mb-16">
           <div>
             <h2 className="font-serif text-2xl mb-6">The Departure Experience</h2>
@@ -30,7 +39,7 @@ export default function AirportTransfers() {
             
             <h2 className="font-serif text-2xl mb-6 mt-12">The Arrival Experience</h2>
             <p className="text-muted-foreground mb-6">
-              We monitor your flight in real-time. Whether you land early or are delayed, your chauffeur will be waiting in the arrivals hall or curbside, ready to provide immediate relief from the chaos of travel.
+              Give us your flight number and our team can check its status before pickup. Your chauffeur will be waiting in the arrivals hall or curbside, ready to provide immediate relief from the chaos of travel.
             </p>
           </div>
 
@@ -39,7 +48,7 @@ export default function AirportTransfers() {
             <h3 className="font-serif text-2xl mb-6">Included in every transfer:</h3>
             <ul className="space-y-4">
               {[
-                "Real-time flight tracking",
+                "Flight status check when you give us your flight number",
                 "60 minutes complimentary wait time for arrivals",
                 "Meet & Greet service in arrivals hall",
                 "Luggage assistance",

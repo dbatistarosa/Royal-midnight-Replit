@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/auth";
 import { API_BASE } from "@/lib/constants";
+import { PageSeo } from "@/components/PageSeo";
 import { useUpload } from "@workspace/object-storage-web";
 
 type CatalogEntry = {
@@ -77,13 +78,13 @@ function DocUploadField({ label, hint, accept = "image/*,.pdf", objectPath, onCh
   return (
     <div className="space-y-2">
       <p className="text-gray-400 uppercase tracking-widest text-xs">{label}</p>
-      {hint && <p className="text-gray-600 text-xs">{hint}</p>}
+      {hint && <p className="text-gray-400 text-xs">{hint}</p>}
 
       {objectPath ? (
         <div className="flex items-center gap-3 bg-primary/5 border border-primary/20 p-3">
           <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0" />
           <span className="text-white text-sm flex-1 truncate">{fileName ?? "Uploaded"}</span>
-          <button type="button" onClick={handleRemove} className="text-gray-600 hover:text-white transition-colors">
+          <button type="button" onClick={handleRemove} className="text-gray-400 hover:text-white transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -97,13 +98,13 @@ function DocUploadField({ label, hint, accept = "image/*,.pdf", objectPath, onCh
           {isUploading ? (
             <>
               <Loader2 className="w-5 h-5 text-primary animate-spin" />
-              <span className="text-xs text-gray-500">Uploading... {progress}%</span>
+              <span className="text-xs text-gray-400">Uploading... {progress}%</span>
             </>
           ) : (
             <>
-              <Upload className="w-5 h-5 text-gray-600 group-hover:text-primary transition-colors" />
-              <span className="text-xs text-gray-500 group-hover:text-gray-300 transition-colors">
-                Click to upload <span className="text-gray-700">— JPG, PNG, or PDF</span>
+              <Upload className="w-5 h-5 text-gray-400 group-hover:text-primary transition-colors" />
+              <span className="text-xs text-gray-400 group-hover:text-gray-300 transition-colors">
+                Click to upload <span className="text-gray-400">— JPG, PNG, or PDF</span>
               </span>
             </>
           )}
@@ -360,7 +361,7 @@ export default function DriverOnboarding() {
           <p className="text-gray-400 text-sm leading-relaxed mb-2">
             Thank you for applying to join the Royal Midnight fleet. Our team will review your credentials and vehicle details.
           </p>
-          <p className="text-gray-500 text-sm leading-relaxed mb-6">
+          <p className="text-gray-400 text-sm leading-relaxed mb-6">
             You will be notified once your application is approved. This typically takes 1–2 business days.
           </p>
           <div className="bg-primary/5 border border-primary/20 p-4 mb-10 text-left">
@@ -382,12 +383,17 @@ export default function DriverOnboarding() {
 
   return (
     <div className="min-h-screen bg-[#050505]">
+      <PageSeo
+        title="Drive with Us in South Florida – Royal Midnight"
+        description="Apply to drive with Royal Midnight in Miami, Fort Lauderdale and Palm Beach. Send your license, insurance and vehicle details online."
+        path="/driver/onboarding"
+      />
       <div className="relative pt-28 pb-10 overflow-hidden">
         <div className="absolute inset-0 opacity-20" style={{ backgroundImage: "radial-gradient(ellipse at 50% 0%, rgba(201,168,76,0.15) 0%, transparent 70%)" }} />
         <div className="relative container mx-auto px-4 max-w-3xl text-center">
           <p className="text-xs uppercase tracking-[0.4em] text-primary mb-3">Join the Fleet</p>
           <h1 className="text-4xl md:text-5xl font-serif text-white mb-3">Chauffeur Application</h1>
-          <p className="text-gray-500 text-sm">Complete all four steps to submit your application for review.</p>
+          <p className="text-gray-400 text-sm">Complete all four steps to submit your application for review.</p>
 
           <div className="flex items-center justify-center mt-10 gap-0">
             {STEPS.map((s, i) => (
@@ -397,7 +403,7 @@ export default function DriverOnboarding() {
                     ${step > s.num ? "bg-primary text-black" : step === s.num ? "border-2 border-primary text-primary bg-primary/10" : "border border-white/15 text-white/25 bg-white/3"}`}>
                     {step > s.num ? <CheckCircle2 className="w-4 h-4" /> : s.num}
                   </div>
-                  <span className={`text-[10px] uppercase tracking-[0.15em] hidden md:block transition-colors ${step === s.num ? "text-primary" : step > s.num ? "text-white/50" : "text-white/20"}`}>
+                  <span className={`text-xs uppercase tracking-[0.15em] hidden md:block transition-colors ${step === s.num ? "text-primary" : step > s.num ? "text-white/50" : "text-white/20"}`}>
                     {s.label}
                   </span>
                 </div>
@@ -419,7 +425,7 @@ export default function DriverOnboarding() {
             <Form {...form1}>
               <form onSubmit={handleStep1} className="p-8 md:p-10 space-y-6">
                 <div>
-                  <p className="text-[10px] uppercase tracking-[0.3em] text-primary mb-1">Step 1 of 4</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-primary mb-1">Step 1 of 4</p>
                   <h2 className="text-2xl font-serif text-white">Personal Information</h2>
                 </div>
 
@@ -470,7 +476,7 @@ export default function DriverOnboarding() {
                 </div>
 
                 <div className="flex justify-between pt-2">
-                  <Link href="/auth/login" className="text-gray-600 text-xs hover:text-gray-400 transition-colors flex items-center gap-1">
+                  <Link href="/auth/login" className="text-gray-400 text-xs hover:text-gray-400 transition-colors flex items-center gap-1">
                     <ChevronLeft className="w-3 h-3" /> Already registered? Sign in
                   </Link>
                   <Button type="submit" className="bg-primary text-black hover:bg-primary/90 rounded-none uppercase tracking-[0.2em] text-xs px-10 h-11">
@@ -486,9 +492,9 @@ export default function DriverOnboarding() {
             <Form {...form2}>
               <form onSubmit={handleStep2} className="p-8 md:p-10 space-y-6">
                 <div>
-                  <p className="text-[10px] uppercase tracking-[0.3em] text-primary mb-1">Step 2 of 4</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-primary mb-1">Step 2 of 4</p>
                   <h2 className="text-2xl font-serif text-white">Service Area</h2>
-                  <p className="text-sm text-gray-500 mt-1">Select the South Florida airport region you will primarily serve.</p>
+                  <p className="text-sm text-gray-400 mt-1">Select the South Florida airport region you will primarily serve.</p>
                 </div>
 
                 <FormField control={form2.control} name="serviceArea" render={({ field }) => (
@@ -527,7 +533,7 @@ export default function DriverOnboarding() {
                         className={`border p-4 text-left transition-all ${isSelected ? "border-primary/50 bg-primary/5" : "border-white/8 hover:border-white/20"}`}
                       >
                         <p className={`text-sm font-medium ${isSelected ? "text-primary" : "text-white"}`}>{a.sub}</p>
-                        <p className="text-xs text-gray-500 mt-0.5">{a.label}</p>
+                        <p className="text-xs text-gray-400 mt-0.5">{a.label}</p>
                       </button>
                     );
                   })}
@@ -550,9 +556,9 @@ export default function DriverOnboarding() {
             <Form {...form3}>
               <form onSubmit={handleStep3} className="p-8 md:p-10 space-y-6">
                 <div>
-                  <p className="text-[10px] uppercase tracking-[0.3em] text-primary mb-1">Step 3 of 4</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-primary mb-1">Step 3 of 4</p>
                   <h2 className="text-2xl font-serif text-white">Vehicle Information</h2>
-                  <p className="text-sm text-gray-500 mt-1">Select your vehicle from the approved Royal Midnight fleet catalog.</p>
+                  <p className="text-sm text-gray-400 mt-1">Select your vehicle from the approved Royal Midnight fleet catalog.</p>
                 </div>
 
                 {catalog.length === 0 ? (
@@ -560,7 +566,7 @@ export default function DriverOnboarding() {
                     <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
                     <div>
                       <p className="text-amber-300 font-medium text-sm">No approved vehicles in catalog</p>
-                      <p className="text-gray-500 text-xs mt-1">Vehicle registration is temporarily unavailable. Please contact Royal Midnight to be notified when vehicle types are available.</p>
+                      <p className="text-gray-400 text-xs mt-1">Vehicle registration is temporarily unavailable. Please contact Royal Midnight to be notified when vehicle types are available.</p>
                     </div>
                   </div>
                 ) : (
@@ -623,7 +629,7 @@ export default function DriverOnboarding() {
                           </SelectContent>
                         </Select>
                         {matchedEntry && (
-                          <p className="text-xs text-gray-500 mt-1">Accepted: {matchedEntry.minYear} – {CURRENT_YEAR}</p>
+                          <p className="text-xs text-gray-400 mt-1">Accepted: {matchedEntry.minYear} – {CURRENT_YEAR}</p>
                         )}
                         <FormMessage className="text-red-400 text-xs" />
                       </FormItem>
@@ -704,7 +710,7 @@ export default function DriverOnboarding() {
                       </FormControl>
                       <div>
                         <FormLabel className="text-sm text-white cursor-pointer">Child car seat available</FormLabel>
-                        <p className="text-xs text-gray-500 mt-0.5">I can provide a compliant child safety seat upon request</p>
+                        <p className="text-xs text-gray-400 mt-0.5">I can provide a compliant child safety seat upon request</p>
                       </div>
                     </FormItem>
                   )} />
@@ -728,15 +734,15 @@ export default function DriverOnboarding() {
             <Form {...form4}>
               <form onSubmit={handleStep4} className="p-8 md:p-10 space-y-8">
                 <div>
-                  <p className="text-[10px] uppercase tracking-[0.3em] text-primary mb-1">Step 4 of 4</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-primary mb-1">Step 4 of 4</p>
                   <h2 className="text-2xl font-serif text-white">Documents</h2>
-                  <p className="text-sm text-gray-500 mt-1">Provide your credentials for our compliance review.</p>
+                  <p className="text-sm text-gray-400 mt-1">Provide your credentials for our compliance review.</p>
                 </div>
 
                 {/* Profile Photo */}
                 <div className="space-y-4">
-                  <p className="text-xs uppercase tracking-widest text-gray-500 pb-1 border-b border-white/8">Profile Photo <span className="text-gray-700">(optional)</span></p>
-                  <p className="text-xs text-gray-600">A clear headshot helps passengers identify you. Professional attire preferred.</p>
+                  <p className="text-xs uppercase tracking-widest text-gray-400 pb-1 border-b border-white/8">Profile Photo <span className="text-gray-400">(optional)</span></p>
+                  <p className="text-xs text-gray-400">A clear headshot helps passengers identify you. Professional attire preferred.</p>
                   <DocUploadField
                     label="Chauffeur Photo"
                     hint="JPG or PNG — your face should be clearly visible"
@@ -748,7 +754,7 @@ export default function DriverOnboarding() {
 
                 {/* Driver's License */}
                 <div className="space-y-4">
-                  <p className="text-xs uppercase tracking-widest text-gray-500 pb-1 border-b border-white/8">Driver's License</p>
+                  <p className="text-xs uppercase tracking-widest text-gray-400 pb-1 border-b border-white/8">Driver's License</p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form4.control} name="licenseNumber" render={({ field }) => (
                       <FormItem>
@@ -775,7 +781,7 @@ export default function DriverOnboarding() {
 
                 {/* Vehicle Registration */}
                 <div className="space-y-4">
-                  <p className="text-xs uppercase tracking-widest text-gray-500 pb-1 border-b border-white/8">Vehicle Registration</p>
+                  <p className="text-xs uppercase tracking-widest text-gray-400 pb-1 border-b border-white/8">Vehicle Registration</p>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <FormField control={form4.control} name="regVin" render={({ field }) => (
                       <FormItem>
@@ -806,7 +812,7 @@ export default function DriverOnboarding() {
 
                 {/* Insurance */}
                 <div className="space-y-4">
-                  <p className="text-xs uppercase tracking-widest text-gray-500 pb-1 border-b border-white/8">Insurance Certificate</p>
+                  <p className="text-xs uppercase tracking-widest text-gray-400 pb-1 border-b border-white/8">Insurance Certificate</p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form4.control} name="insuranceExpiry" render={({ field }) => (
                       <FormItem>
@@ -823,7 +829,7 @@ export default function DriverOnboarding() {
                   />
                 </div>
 
-                <div className="bg-primary/5 border border-primary/15 p-4 text-xs text-gray-500">
+                <div className="bg-primary/5 border border-primary/15 p-4 text-xs text-gray-400">
                   All three documents are required. By submitting, you confirm all provided information is accurate and that you meet Royal Midnight's professional chauffeur standards.
                 </div>
 

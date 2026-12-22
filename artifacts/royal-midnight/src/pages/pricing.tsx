@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { Loader2 } from "lucide-react";
 import { useListPricingRules } from "@workspace/api-client-react";
+import { PopularRoutes } from "@/components/PopularRoutes";
 import { PageSeo } from "@/components/PageSeo";
 
 export default function Pricing() {
@@ -13,18 +14,21 @@ export default function Pricing() {
   return (
     <div className="py-24">
       <PageSeo
-        title="Pricing & Rates | Flat-Rate Luxury Black Car Service South Florida"
-        description="Transparent flat-rate pricing for Royal Midnight's luxury black car service in South Florida. No surge pricing, no hidden fees. See exact rates for airport transfers and hourly chauffeur."
+        title="Black Car Rates in South Florida – Royal Midnight"
+        description="Full prices for popular airport trips from FLL, MIA and PBI, plus hourly rates. Tax, airport and card fees are included in every total."
         path="/pricing"
       />
       <div className="container mx-auto max-w-6xl px-4">
         <div className="text-center mb-16">
           <h1 className="font-serif text-4xl md:text-6xl mb-6">Transparent Pricing</h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            No surge pricing. No hidden fees. Just uncompromising quality at clear, predictable rates.
+            No surge pricing. Tax, airport fee and card fee are listed line by line before you pay.
           </p>
         </div>
 
+        <PopularRoutes />
+
+        <h2 className="font-serif text-3xl mb-8">How the fare is calculated</h2>
         {isLoading ? (
           <div className="flex justify-center py-24"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
         ) : (
@@ -33,13 +37,13 @@ export default function Pricing() {
             <div key={tier.id} className="bg-card border border-border rounded-lg p-6 flex flex-col">
               <h3 className="font-serif text-2xl mb-2">{tier.name}</h3>
               {tier.onRequest && (
-                <div><span className="inline-block text-[10px] uppercase tracking-widest border border-amber-500/50 text-amber-300 px-2 py-0.5 mb-4">On request</span></div>
+                <div><span className="inline-block text-xs uppercase tracking-widest border border-amber-500/50 text-amber-300 px-2 py-0.5 mb-4">On request</span></div>
               )}
               <p className="text-muted-foreground text-sm mb-4">{tier.description}</p>
 
               <div className="mb-6 pb-6 border-b border-border">
                 <div className="text-3xl font-bold text-primary mb-1">${tier.baseFare.toFixed(0)}</div>
-                <div className="text-sm text-muted-foreground">Base transfer rate</div>
+                <div className="text-sm text-muted-foreground">Base fare{!!tier.includedMiles && `, first ${tier.includedMiles} miles included`}</div>
               </div>
 
               <div className="space-y-3 mb-8 flex-1 text-sm">
@@ -50,7 +54,7 @@ export default function Pricing() {
                   </div>
                 )}
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Per Mile:</span>
+                  <span className="text-muted-foreground">{tier.includedMiles ? "Each extra mile:" : "Per mile:"}</span>
                   <span>${tier.ratePerMile.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between">

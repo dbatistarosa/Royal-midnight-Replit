@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { loadStripe } from "@stripe/stripe-js";
+import { loadStripe } from "@stripe/stripe-js/pure";
 import {
   Elements,
   PaymentElement,
@@ -147,7 +147,7 @@ function CheckoutForm({ amount, isTestMode, returnUrl, onSuccess, onProcessing, 
         </div>
       )}
       {!stripeReady && !loadError && (
-        <div className="flex items-center justify-center gap-2 py-8 text-sm text-gray-500">
+        <div className="flex items-center justify-center gap-2 py-8 text-sm text-gray-400">
           <Loader2 className="w-4 h-4 animate-spin" />
           Loading payment form…
         </div>

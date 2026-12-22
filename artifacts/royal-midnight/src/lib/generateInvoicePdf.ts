@@ -74,7 +74,7 @@ export async function generateInvoicePdf(data: InvoiceData): Promise<void> {
   doc.text("ROYAL MIDNIGHT", 48, 48);
 
   // Ref number (right-aligned)
-  const refStr = `RM-${String(data.bookingId).padStart(4, "0")}`;
+  const refStr = `RM-${String(data.bookingId).padStart(6, "0")}`;
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   doc.setTextColor(...muted);

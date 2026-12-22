@@ -1,6 +1,6 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Loader2, Clock, XCircle } from "lucide-react";
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { Analytics } from "@vercel/analytics/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -10,6 +10,8 @@ import { AuthProvider } from "@/contexts/auth";
 import { DriverStatusProvider, useDriverStatus } from "@/contexts/driverStatus";
 import { AuthGuard } from "@/components/layout/AuthGuard";
 import NotFound from "@/pages/not-found";
+import { trackPage } from "@/lib/analytics";
+import { lazyPage } from "@/lib/lazyPage";
 import { withoutSecrets } from "@/lib/privateUrl";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
@@ -17,28 +19,31 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 // Pages
 import Home from "@/pages/home";
-import Fleet from "@/pages/fleet";
-import Book from "@/pages/book";
+const AirportFLL = lazyPage("/airports/fll", () => import("@/pages/airports/fll"));
+const AirportMIA = lazyPage("/airports/mia", () => import("@/pages/airports/mia"));
+const AirportPBI = lazyPage("/airports/pbi", () => import("@/pages/airports/pbi"));
+const Fleet = lazyPage("/fleet", () => import("@/pages/fleet"));
+const Book = lazyPage("/book", () => import("@/pages/book"));
 const BookingConfirmation = lazy(() => import("@/pages/booking-confirmation"));
 const PayPage = lazy(() => import("@/pages/pay"));
 const Track = lazy(() => import("@/pages/track"));
-import About from "@/pages/about";
-import Services from "@/pages/services";
-import AirportTransfers from "@/pages/services/airport-transfers";
-import HourlyChauffeur from "@/pages/services/hourly-chauffeur";
-import Corporate from "@/pages/services/corporate";
-import Events from "@/pages/services/events";
-import Contact from "@/pages/contact";
-import FAQ from "@/pages/faq";
-import Terms from "@/pages/terms";
-import Privacy from "@/pages/privacy";
-import Pricing from "@/pages/pricing";
+const About = lazyPage("/about", () => import("@/pages/about"));
+const Services = lazyPage("/services", () => import("@/pages/services"));
+const AirportTransfers = lazyPage("/services/airport-transfers", () => import("@/pages/services/airport-transfers"));
+const HourlyChauffeur = lazyPage("/services/hourly-chauffeur", () => import("@/pages/services/hourly-chauffeur"));
+const Corporate = lazyPage("/services/corporate", () => import("@/pages/services/corporate"));
+const Events = lazyPage("/services/events", () => import("@/pages/services/events"));
+const Contact = lazyPage("/contact", () => import("@/pages/contact"));
+const FAQ = lazyPage("/faq", () => import("@/pages/faq"));
+const Terms = lazyPage("/terms", () => import("@/pages/terms"));
+const Privacy = lazyPage("/privacy", () => import("@/pages/privacy"));
+const Pricing = lazyPage("/pricing", () => import("@/pages/pricing"));
 
 // Auth
-import Login from "@/pages/auth/login";
-import Signup from "@/pages/auth/signup";
-import ResetPassword from "@/pages/auth/reset-password";
-import VerifyEmail from "@/pages/auth/verify-email";
+const Login = lazy(() => import("@/pages/auth/login"));
+const Signup = lazy(() => import("@/pages/auth/signup"));
+const ResetPassword = lazy(() => import("@/pages/auth/reset-password"));
+const VerifyEmail = lazy(() => import("@/pages/auth/verify-email"));
 
 // Passenger Portal
 const PassengerDashboard = lazy(() => import("@/pages/passenger/dashboard"));
@@ -50,15 +55,15 @@ const PassengerSupport = lazy(() => import("@/pages/passenger/support"));
 const PassengerReports = lazy(() => import("@/pages/passenger/reports"));
 
 // Driver Portal
-const DriverOnboarding = lazy(() => import("@/pages/driver/onboarding"));
+const DriverOnboarding = lazyPage("/driver/onboarding", () => import("@/pages/driver/onboarding"));
 const DriverDashboard = lazy(() => import("@/pages/driver/dashboard"));
 const DriverHistory = lazy(() => import("@/pages/driver/history"));
 const DriverEarnings = lazy(() => import("@/pages/driver/earnings"));
 const DriverStats = lazy(() => import("@/pages/driver/stats"));
 const DriverProfile = lazy(() => import("@/pages/driver/profile"));
 const DriverPayout = lazy(() => import("@/pages/driver/payout"));
-import DriverAgreement from "@/pages/driver-agreement";
-import DriverApp from "@/pages/driver-app";
+const DriverAgreement = lazyPage("/driver-agreement", () => import("@/pages/driver-agreement"));
+const DriverApp = lazyPage("/driver-app", () => import("@/pages/driver-app"));
 const DriverDocuments = lazy(() => import("@/pages/driver/documents"));
 const DriverVehicles = lazy(() => import("@/pages/driver/vehicles"));
 
@@ -89,7 +94,7 @@ const AdminSettings = lazy(() => import("@/pages/admin/settings"));
 const AdminPayouts = lazy(() => import("@/pages/admin/payouts"));
 const AdminGeoZones = lazy(() => import("@/pages/admin/geo-zones"));
 
-const queryClient = new QueryClient({
+export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: 1,
@@ -98,13 +103,22 @@ const queryClient = new QueryClient({
   },
 });
 
-const PORTAL_PATHS = ["/passenger", "/driver", "/admin", "/corporate", "/auth"];
+/** Keeps the menu on screen while the next page's code arrives. */
+function PageSlot({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={<div role="status" className="min-h-screen grid place-items-center">Loading…</div>}>{children}</Suspense>;
+}
+
+function PageViews() {
+  const [path] = useLocation();
+  useEffect(() => trackPage(path), [path]);
+  return null;
+}
 
 function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-black text-foreground flex flex-col font-sans">
       <Navbar />
-      <main className="flex-1 pt-24">{children}</main>
+      <main className="flex-1 pt-24"><PageSlot>{children}</PageSlot></main>
       <Footer />
     </div>
   );
@@ -114,7 +128,7 @@ function PortalWrapper({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-black text-foreground font-sans">
       <Navbar />
-      <main className="pt-20">{children}</main>
+      <main className="pt-20"><PageSlot>{children}</PageSlot></main>
     </div>
   );
 }
@@ -157,7 +171,7 @@ function DriverApprovalGate({ children }: { children: React.ReactNode }) {
               <p className="text-sm text-gray-300">{driverRecord.rejectionReason}</p>
             </div>
           )}
-          <p className="text-xs text-gray-600">Contact support@royalmidnight.com for assistance.</p>
+          <p className="text-xs text-gray-400">Contact support@royalmidnight.com for assistance.</p>
         </div>
       </div>
     );
@@ -180,7 +194,7 @@ function DriverApprovalGate({ children }: { children: React.ReactNode }) {
               Once approved, you will receive an email with instructions for setting up your payment and billing information.
             </p>
           </div>
-          <p className="text-xs text-gray-600">Questions? Contact support@royalmidnight.com</p>
+          <p className="text-xs text-gray-400">Questions? Contact support@royalmidnight.com</p>
         </div>
       </div>
     );
@@ -389,6 +403,15 @@ function Router() {
       <Route path="/services">
         <Layout><Services /></Layout>
       </Route>
+      <Route path="/airports/fll">
+        <Layout><AirportFLL /></Layout>
+      </Route>
+      <Route path="/airports/mia">
+        <Layout><AirportMIA /></Layout>
+      </Route>
+      <Route path="/airports/pbi">
+        <Layout><AirportPBI /></Layout>
+      </Route>
       <Route path="/fleet">
         <Layout><Fleet /></Layout>
       </Route>
@@ -451,7 +474,8 @@ function App({ ssrPath }: AppProps = {}) {
             <TooltipProvider>
               <ErrorBoundary>
                 <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")} ssrPath={ssrPath}>
-                  <Suspense fallback={<div role="status" className="min-h-screen grid place-items-center">Loading…</div>}><Router /></Suspense>
+                  <PageViews />
+                  <Router />
                 </WouterRouter>
               </ErrorBoundary>
               <Toaster />

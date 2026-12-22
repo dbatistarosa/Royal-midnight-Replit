@@ -73,7 +73,7 @@ function DriverInfoCard({ driverId }: { driverId: number }) {
 
   return (
     <div className="mt-4 pt-4 border-t border-white/8">
-      <p className="text-[10px] uppercase tracking-widest text-primary mb-3">Your Chauffeur</p>
+      <p className="text-xs uppercase tracking-widest text-primary mb-3">Your Chauffeur</p>
       <div className="flex items-center gap-4">
         {picUrl ? (
           <img src={picUrl} alt={driver.name} className="w-12 h-12 object-cover border border-primary/30 flex-shrink-0" />
@@ -115,7 +115,7 @@ function BookingDetailPanel({ booking }: { booking: Booking }) {
           <div className="flex items-start gap-2">
             <Car className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground/60 mb-0.5">Vehicle</p>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">Vehicle</p>
               <p className="text-sm">{vehicleLabel(booking.vehicleClass)}</p>
             </div>
           </div>
@@ -124,7 +124,7 @@ function BookingDetailPanel({ booking }: { booking: Booking }) {
           <div className="flex items-start gap-2">
             <Users className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground/60 mb-0.5">Passengers</p>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">Passengers</p>
               <p className="text-sm">{booking.passengers}</p>
             </div>
           </div>
@@ -133,7 +133,7 @@ function BookingDetailPanel({ booking }: { booking: Booking }) {
           <div className="flex items-start gap-2">
             <Briefcase className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground/60 mb-0.5">Luggage</p>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">Luggage</p>
               <p className="text-sm">{booking.luggageCount} {booking.luggageCount === 1 ? "bag" : "bags"}</p>
             </div>
           </div>
@@ -142,7 +142,7 @@ function BookingDetailPanel({ booking }: { booking: Booking }) {
           <div className="flex items-start gap-2">
             <Plane className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground/60 mb-0.5">Flight</p>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">Flight</p>
               <p className="text-sm">{booking.flightNumber}</p>
             </div>
           </div>
@@ -151,7 +151,7 @@ function BookingDetailPanel({ booking }: { booking: Booking }) {
           <div className="flex items-start gap-2">
             <Phone className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground/60 mb-0.5">Phone</p>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">Phone</p>
               <p className="text-sm">{booking.passengerPhone}</p>
             </div>
           </div>
@@ -165,10 +165,10 @@ function BookingDetailPanel({ booking }: { booking: Booking }) {
             <div className="flex items-start gap-2">
               <DollarSign className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
               <div>
-                <p className="text-[10px] uppercase tracking-widest text-muted-foreground/60 mb-0.5">Total Charged</p>
+                <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">Total Charged</p>
                 <p className="text-sm font-medium text-primary">${(booking.priceQuoted + extra).toFixed(2)}</p>
                 {extra > 0 && (
-                  <p className="text-[10px] text-amber-300/80 mt-0.5">
+                  <p className="text-xs text-amber-300/80 mt-0.5">
                     includes ${extra.toFixed(2)} extra time
                   </p>
                 )}
@@ -179,14 +179,14 @@ function BookingDetailPanel({ booking }: { booking: Booking }) {
         <div className="flex items-start gap-2">
           <Clock className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
           <div>
-            <p className="text-[10px] uppercase tracking-widest text-muted-foreground/60 mb-0.5">Pickup Time</p>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">Pickup Time</p>
             <p className="text-sm">{formatFlorida(booking.pickupAt, "PPP 'at' p 'ET'")}</p>
           </div>
         </div>
       </div>
       {booking.promoCode && (
         <div className="flex items-center gap-2 text-sm text-green-400">
-          <span className="text-[10px] uppercase tracking-widest text-muted-foreground/60">Promo:</span>
+          <span className="text-xs uppercase tracking-widest text-muted-foreground/60">Promo:</span>
           <span className="font-mono">{booking.promoCode}</span>
           {booking.discountAmount != null && (
             <span className="text-green-400">−${booking.discountAmount.toFixed(2)}</span>
@@ -197,7 +197,7 @@ function BookingDetailPanel({ booking }: { booking: Booking }) {
         <div className="flex items-start gap-2">
           <MessageSquare className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
           <div>
-            <p className="text-[10px] uppercase tracking-widest text-muted-foreground/60 mb-0.5">Special Requests</p>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">Special Requests</p>
             <p className="text-sm text-muted-foreground italic">{booking.specialRequests}</p>
           </div>
         </div>
@@ -269,7 +269,7 @@ function RideCard({ booking, isPast }: { booking: Booking; isPast?: boolean }) {
       {/* Toggle button */}
       <button
         onClick={() => setExpanded(e => !e)}
-        className="mt-3 w-full flex items-center justify-center gap-1.5 text-[10px] uppercase tracking-widest text-muted-foreground/50 hover:text-primary transition-colors py-2 border-t border-white/6"
+        className="mt-3 w-full flex items-center justify-center gap-1.5 text-xs uppercase tracking-widest text-muted-foreground/50 hover:text-primary transition-colors py-2 border-t border-white/6"
       >
         {expanded ? (
           <><ChevronUp className="w-3 h-3" /> Hide Details</>

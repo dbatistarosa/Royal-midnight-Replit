@@ -1,10 +1,14 @@
 import { createRoot, hydrateRoot } from "react-dom/client";
-import App from "./App";
+import App, { queryClient } from "./App";
 import "./index.css";
 import { setAuthTokenGetter } from "@workspace/api-client-react";
 import { initSentry } from "./lib/sentry";
+import { startAnalytics } from "./lib/analytics";
+import { preloadPages } from "./lib/lazyPage";
+import { seedSiteData, SITE_DATA_ID, type SiteData } from "./lib/siteData";
 
 initSentry();
+startAnalytics(import.meta.env.VITE_GA_MEASUREMENT_ID, window.location.pathname);
 
 // No bootstrap token getter on the web build: the session lives in an HttpOnly
 // cookie that is sent automatically with same-origin API requests, and is
@@ -13,10 +17,22 @@ initSentry();
 
 const rootEl = document.getElementById("root")!;
 
-// Prerendered marketing pages ship real markup inside #root; hydrate it instead
-// of wiping and re-rendering. Portal/auth routes still get the empty SPA shell.
+// The page was rendered with these prices; start from the same ones so the
+// first render matches, then refresh them.
+const siteData = document.getElementById(SITE_DATA_ID)?.textContent;
+if (siteData) {
+  try {
+    seedSiteData(queryClient, JSON.parse(siteData) as SiteData, 0);
+  } catch {
+    /* The page asks the API for them anyway. */
+  }
+}
+
+// Prerendered pages ship real markup inside #root; load that page's code first
+// and hydrate it. Portals get the empty shell.
 if (rootEl.hasChildNodes()) {
-  hydrateRoot(rootEl, <App />);
+  const hydrate = () => hydrateRoot(rootEl, <App />);
+  preloadPages(window.location.pathname).then(hydrate, hydrate);
 } else {
   createRoot(rootEl).render(<App />);
 }

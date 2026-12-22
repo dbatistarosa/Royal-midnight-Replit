@@ -7,3 +7,9 @@ export function cardOwnerMatches(
 ): boolean {
   return booking != null && intent.metadata["bookingId"] === String(booking.id) && booking.userId === userId;
 }
+
+/** The account whose saved card pays what comes after the trip: an assistant
+ *  who books for a traveler pays with their own card, never the traveler's. */
+export function bookingPayerId(booking: { userId: number | null; bookedByUserId: number | null }): number | null {
+  return booking.bookedByUserId ?? booking.userId;
+}

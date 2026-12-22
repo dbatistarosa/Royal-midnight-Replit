@@ -38,7 +38,7 @@ interface StatCardProps {
 function StatCard({ label, value, sub, color = "text-foreground", borderColor = "border-border" }: StatCardProps) {
   return (
     <div className={`bg-card border ${borderColor} rounded-none p-5`}>
-      <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-2">{label}</p>
+      <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">{label}</p>
       <p className={`text-2xl font-serif font-semibold ${color}`}>{value}</p>
       {sub && <p className="text-xs text-muted-foreground mt-1">{sub}</p>}
     </div>

@@ -140,7 +140,7 @@ function VehiclesInner() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
                   <p className="font-medium">{[v.color, v.year, v.make, v.model].filter(Boolean).join(" ") || "Vehicle"}</p>
-                  {v.isDefault && <span className="text-[10px] uppercase tracking-widest bg-primary/10 text-primary border border-primary/20 px-2 py-0.5 rounded-full">Default</span>}
+                  {v.isDefault && <span className="text-xs uppercase tracking-widest bg-primary/10 text-primary border border-primary/20 px-2 py-0.5 rounded-full">Default</span>}
                 </div>
                 <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
                   {v.vehicleClass && <span className="capitalize">{v.vehicleClass.replace("_", " ")}</span>}

@@ -1,3 +1,4 @@
+import logo from "@/assets/logo.webp";
 import { Link } from "wouter";
 import { PHONE_DISPLAY, PHONE_TEL } from "@/lib/constants";
 
@@ -8,7 +9,7 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
           <div className="col-span-1 md:col-span-2">
             <Link href="/" className="block mb-6">
-              <img src="/royal-midnight-logo-transparent.png" alt="Royal Midnight" className="h-28 w-auto max-w-xs object-contain object-left" />
+              <img src={logo} width={400} height={298} alt="Royal Midnight" className="h-28 w-auto max-w-xs object-contain object-left" />
             </Link>
             <p className="text-gray-400 text-sm max-w-sm leading-relaxed mb-8">
               South Florida's premier black car service. Discretion, reliability, and first-class comfort. Covering FLL, MIA, and PBI airports.
@@ -37,6 +38,14 @@ export function Footer() {
           </div>
 
           <div>
+            <h4 className="text-white uppercase tracking-widest text-xs font-bold mb-6">Airports</h4>
+            <ul className="space-y-4 mb-10">
+              {["FLL", "MIA", "PBI"].map((code) => (
+                <li key={code}>
+                  <Link href={`/airports/${code.toLowerCase()}`} className="text-gray-400 hover:text-primary text-sm transition-colors">{code} car service</Link>
+                </li>
+              ))}
+            </ul>
             <h4 className="text-white uppercase tracking-widest text-xs font-bold mb-6">Connect</h4>
             <ul className="space-y-4">
               <li>
@@ -50,14 +59,14 @@ export function Footer() {
         </div>
         
         <div className="pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between">
-          <p className="text-gray-500 text-xs">
+          <p className="text-gray-400 text-xs">
             &copy; {new Date().getFullYear()} Royal Midnight Chauffeur Service. All rights reserved.
           </p>
           <div className="flex space-x-6 mt-4 md:mt-0">
-            <Link href="/privacy" className="text-gray-500 text-xs hover:text-white transition-colors">Privacy Policy</Link>
-            <Link href="/terms" className="text-gray-500 text-xs hover:text-white transition-colors">Terms of Service</Link>
-            <Link href="/driver-app" className="text-gray-500 text-xs hover:text-white transition-colors">Chauffeur App</Link>
-            <Link href="/driver-agreement" className="text-gray-500 text-xs hover:text-white transition-colors">Chauffeur Agreement</Link>
+            <Link href="/privacy" className="text-gray-400 text-xs hover:text-white transition-colors">Privacy Policy</Link>
+            <Link href="/terms" className="text-gray-400 text-xs hover:text-white transition-colors">Terms of Service</Link>
+            <Link href="/driver-app" className="text-gray-400 text-xs hover:text-white transition-colors">Chauffeur App</Link>
+            <Link href="/driver-agreement" className="text-gray-400 text-xs hover:text-white transition-colors">Chauffeur Agreement</Link>
           </div>
         </div>
       </div>

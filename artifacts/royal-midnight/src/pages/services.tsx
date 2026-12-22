@@ -6,7 +6,7 @@ const services = [
   {
     id: "airport-transfers",
     title: "Airport Transfers",
-    description: "Seamless travel to and from FLL, MIA, and PBI with real-time flight tracking.",
+    description: "Seamless travel to and from FLL, MIA, and PBI with 60 minutes of waiting included.",
     icon: Plane,
     href: "/services/airport-transfers"
   },
@@ -37,8 +37,8 @@ export default function Services() {
   return (
     <div className="py-24">
       <PageSeo
-        title="Our Services — Luxury Transportation"
-        description="Royal Midnight offers airport transfers, hourly chauffeur service, corporate accounts, and special event transportation across South Florida. Flat-rate luxury rides, no surge pricing."
+        title="Chauffeur Services – Royal Midnight"
+        description="Airport transfers, hourly chauffeur, corporate accounts and event transportation across South Florida, with the full price shown before you book."
         path="/services"
       />
       <div className="container mx-auto max-w-6xl px-4">

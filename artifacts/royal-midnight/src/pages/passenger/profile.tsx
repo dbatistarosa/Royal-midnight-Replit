@@ -110,7 +110,7 @@ function ManagedTravelersPanel({ userId, token }: { userId: number; token: strin
                   <button
                     onClick={() => handleRemove(t.travelerId)}
                     disabled={removing === t.travelerId}
-                    className="text-gray-600 hover:text-red-400 p-1 transition-colors"
+                    className="text-gray-400 hover:text-red-400 p-1 transition-colors"
                   >
                     {removing === t.travelerId ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                   </button>

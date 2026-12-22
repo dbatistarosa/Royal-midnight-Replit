@@ -1,3 +1,4 @@
+import logo from "@/assets/logo.webp";
 import { Link, useLocation } from "wouter";
 import { Menu, X, User, LogOut, LayoutDashboard, Car, Phone } from "lucide-react";
 import { PHONE_DISPLAY, PHONE_TEL } from "@/lib/constants";
@@ -82,7 +83,7 @@ export function Navbar() {
     >
       <div className="container mx-auto px-6 flex items-center justify-between">
         <Link href="/" className="flex items-center">
-          <img src="/royal-midnight-logo-transparent.png" alt="Royal Midnight" className="h-24 w-auto max-w-[260px] object-contain object-left" />
+          <img src={logo} width={400} height={298} alt="Royal Midnight" className="h-24 w-auto max-w-[260px] object-contain object-left" />
         </Link>
 
         {/* Desktop Nav */}
@@ -115,7 +116,7 @@ export function Navbar() {
                 <div className="absolute right-0 top-full mt-2 w-52 bg-black border border-white/10 shadow-2xl py-1 z-50">
                   <div className="px-4 py-3 border-b border-white/10">
                     <p className="text-white text-sm font-medium truncate">{user.name}</p>
-                    <p className="text-gray-500 text-xs truncate">{user.email}</p>
+                    <p className="text-gray-400 text-xs truncate">{user.email}</p>
                   </div>
                   <Link
                     href={portalLink}
@@ -172,17 +173,27 @@ export function Navbar() {
           )}
         </div>
 
-        {/* Mobile: call button stays in the bar, not hidden behind the menu */}
-        <div className="lg:hidden flex items-center gap-5">
+        {/* Phones get Reserve in the bar and the number inside the menu, so
+            the easiest tap is a booking and not a call. Tablets fit both. */}
+        <div className="lg:hidden flex items-center gap-4 sm:gap-5">
           <a
             href={`tel:${PHONE_TEL}`}
             aria-label={`Call ${PHONE_DISPLAY}`}
-            className="flex items-center justify-center w-10 h-10 border border-primary/40 text-primary hover:bg-primary/10 transition-colors"
+            className={`${isDriver ? "flex" : "hidden md:flex"} items-center justify-center w-11 h-11 border border-primary/40 text-primary hover:bg-primary/10 transition-colors`}
           >
             <Phone size={18} />
           </a>
+          {!isDriver && (
+            <Link
+              href="/book"
+              onClick={() => { setMobileMenuOpen(false); window.scrollTo({ top: 0 }); }}
+              className="flex items-center justify-center h-11 px-4 sm:px-6 bg-primary text-black hover:bg-primary/90 font-medium uppercase tracking-wider text-xs transition-colors"
+            >
+              Reserve
+            </Link>
+          )}
           <button
-            className="text-white"
+            className="text-white flex items-center justify-center w-11 h-11 -mr-2.5"
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           >
@@ -227,6 +238,13 @@ export function Navbar() {
               </Link>
             </Button>
           )}
+          <a
+            href={`tel:${PHONE_TEL}`}
+            className="flex items-center gap-3 text-sm tracking-wider text-gray-300"
+          >
+            <Phone className="w-4 h-4" />
+            Call {PHONE_DISPLAY}
+          </a>
         </div>
       )}
     </nav>

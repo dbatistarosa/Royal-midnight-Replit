@@ -24,7 +24,7 @@ import {
   isFieldEncryptionConfigError,
   getFieldEncryptionStatus,
 } from "../lib/encrypt.js";
-import { getMailerStatus, ADMIN_EMAIL, escapeHtml } from "../lib/mailer.js";
+import { getMailerStatus, ADMIN_EMAIL, sendDocumentRejectedEmail } from "../lib/mailer.js";
 import { serializeBooking } from "../lib/serializeBooking.js";
 import { loadCompletedBookingMoney } from "../lib/fareBreakdown.js";
 import {
@@ -1293,18 +1293,11 @@ router.post(
       .from(driversTable)
       .where(eq(driversTable.id, doc.driverId));
     if (driver) {
-      const resend = new Resend(process.env["RESEND_API_KEY"]);
-      await resend.emails
-        .send({
-          from: ADMIN_EMAIL,
-          to: driver.email,
-          subject: `Action required: Re-upload your ${doc.docType}`,
-          html: `<p>Hi ${escapeHtml(driver.name)},</p>
-        <p>Your <strong>${escapeHtml(doc.docType)}</strong> submission was not accepted.</p>
-        <p><strong>Reason:</strong> ${escapeHtml(reason.trim())}</p>
-        <p>Please log in to the Royal Midnight Driver app and upload a new copy.</p>`,
-        })
-        .catch(() => {});
+      // The rejection is saved already; the queue retries the email by itself.
+      await sendDocumentRejectedEmail({
+        driverName: driver.name, driverEmail: driver.email,
+        docType: doc.docType, reason: reason.trim(),
+      }).catch(err => req.log.error({ err, docId }, "Could not queue the document rejection email"));
     }
 
     res.json({ success: true, docId, driverId: doc.driverId });

@@ -55,7 +55,7 @@ function StatCard({ label, value, sub, icon: Icon, color, borderColor }: StatCar
   return (
     <div className={`bg-card border ${borderColor ?? "border-border"} rounded-none p-5`}>
       <div className="flex items-start justify-between mb-3">
-        <p className="text-[10px] uppercase tracking-widest text-muted-foreground leading-tight">{label}</p>
+        <p className="text-xs uppercase tracking-widest text-muted-foreground leading-tight">{label}</p>
         <Icon className={`w-4 h-4 shrink-0 ${color}`} />
       </div>
       <p className={`text-2xl font-serif font-semibold ${color}`}>{value}</p>

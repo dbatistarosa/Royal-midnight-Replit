@@ -91,7 +91,7 @@ export function CharterTimer({
     <div className={`mt-3 border ${tone.border} ${tone.bg} px-4 py-3`}>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className={`text-[10px] uppercase tracking-widest ${tone.label} flex items-center gap-1.5 mb-1`}>
+          <p className={`text-xs uppercase tracking-widest ${tone.label} flex items-center gap-1.5 mb-1`}>
             <Clock className="w-3 h-3" /> Charter running
           </p>
           <p className={`font-mono text-2xl ${tone.text} tabular-nums`}>
@@ -99,7 +99,7 @@ export function CharterTimer({
           </p>
         </div>
         <div className="text-right">
-          <p className="text-[10px] uppercase tracking-widest text-gray-600 mb-1">
+          <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">
             {state === "running" ? "Time left" : "Over by"}
           </p>
           <p className={`text-sm ${tone.text}`}>
@@ -128,7 +128,7 @@ export function CharterTimer({
         </p>
       )}
 
-      <p className="text-[11px] text-gray-500 mt-2">
+      <p className="text-[11px] text-gray-400 mt-2">
         {`Started at ${formatFlorida(started, "h:mm a")}, ends at ${formatFlorida(started + contractedMin * 60_000, "h:mm a")} (Florida time).`}
         {state === "running" && " Finishing early does not reduce the fare."}
       </p>

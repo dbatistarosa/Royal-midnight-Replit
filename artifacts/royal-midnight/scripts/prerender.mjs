@@ -2,35 +2,11 @@ import { build } from "vite";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { PUBLIC_ROUTES, ROUTES_WITH_PRICES, SITE, sitemap } from "./routes.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "dist/public");
 const serverOutDir = join(root, "dist/server");
-
-// Public marketing routes only — mirrors public/sitemap.xml. Portal/auth routes
-// (/admin, /driver, /passenger, /corporate, /auth, /book/:id, /track/:id) are
-// intentionally excluded; they stay served by the SPA fallback as before.
-const ROUTES = [
-  "/",
-  "/about",
-  "/services",
-  "/services/airport-transfers",
-  "/services/hourly-chauffeur",
-  "/services/corporate",
-  "/services/events",
-  "/fleet",
-  "/pricing",
-  "/contact",
-  "/faq",
-  "/book",
-  "/privacy",
-  "/terms",
-  // A prospective chauffeur reads this before signing up, and an existing one
-  // may need to produce it later — it belongs with the other legal pages
-  // rather than behind a client-side render.
-  "/driver-agreement",
-  "/driver-app",
-];
 
 // React 19 renders react-helmet-async's <title>/<meta>/<link>/<script> tags
 // inline (no head-context capture in SSR — see entry-server.tsx). Pull them
@@ -48,8 +24,29 @@ function extractHeadTags(html) {
 // per-page ones extracted below end up duplicating rather than replacing them.
 const STATIC_TITLE_PATTERN = /<title>[\s\S]*?<\/title>/;
 const STATIC_DESCRIPTION_PATTERN = /<meta\s+name="description"[^>]*>/;
+const STATIC_ROBOTS_PATTERN = /<meta\s+name="robots"[^>]*>/;
 
-function splice(template, path, html) {
+/** Public data from the live site, or null: the build must not depend on it. */
+async function fetchPublic(path) {
+  try {
+    const res = await fetch(`${process.env.PRERENDER_API ?? SITE}/api${path}`, { signal: AbortSignal.timeout(20_000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn(`prerender: ${path} is not available (${err.message}); pages will load it in the browser`);
+    return null;
+  }
+}
+
+/** Point the business data at the social profiles saved in Admin > Settings. */
+function addProfiles(template, settings) {
+  const links = ["social_instagram_url", "social_facebook_url", "social_google_profile_url"]
+    .map((key) => settings?.[key])
+    .filter((url) => typeof url === "string" && /^https:\/\//.test(url));
+  return template.replace('"sameAs": []', () => `"sameAs": ${JSON.stringify(links).replace(/</g, "\\u003c")}`);
+}
+
+function splice(template, path, html, data) {
   const ogMarker = "<!-- Open Graph -->";
   const tailMarker = "<!-- Favicon -->";
   const ogIdx = template.indexOf(ogMarker);
@@ -58,22 +55,32 @@ function splice(template, path, html) {
     throw new Error(`prerender: could not find head markers while rendering ${path}`);
   }
 
+  // React hides a page that failed to render behind its loading message.
+  if (html.includes("<!--$!-->")) throw new Error(`prerender: ${path} did not render`);
   const { headTags, body } = extractHeadTags(html);
   if (!headTags.some((t) => t.startsWith("<title>"))) {
     throw new Error(`prerender: no <title> found in rendered output for ${path} — PageSeo likely missing`);
   }
 
-  const prefix = template
+  let prefix = template
     .slice(0, ogIdx)
     .replace(STATIC_TITLE_PATTERN, "")
     .replace(STATIC_DESCRIPTION_PATTERN, "");
+  if (headTags.some((t) => t.includes('name="robots"'))) prefix = prefix.replace(STATIC_ROBOTS_PATTERN, "");
   const tail = template.slice(tailIdx);
   const withHead = prefix + headTags.join("") + "\n    " + tail;
-  return withHead.replace('<div id="root"></div>', `<div id="root">${body}</div>`);
+  // Read by src/main.tsx so the first render matches this HTML.
+  const dataTag = data
+    ? `\n    <script type="application/json" id="rm-site-data">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`
+    : "";
+  return withHead.replace('<div id="root"></div>', () => `<div id="root">${body}</div>${dataTag}`);
 }
 
 async function main() {
-  const template = await readFile(join(outDir, "index.html"), "utf-8");
+  const [pricing, popularRoutes, settings] = await Promise.all(
+    ["/pricing", "/popular-routes", "/settings/public"].map(fetchPublic),
+  );
+  const template = addProfiles(await readFile(join(outDir, "index.html"), "utf-8"), settings);
 
   // Vite's React plugin selects its production JSX runtime from NODE_ENV.
   // This process is the production prerender phase, so make that mode
@@ -96,19 +103,35 @@ async function main() {
     },
   });
 
-  const { render } = await import(
-    `${pathToFileURL(join(serverOutDir, "entry-server.js")).href}?v=${Date.now()}`,
-  );
+  // No cache-busting query here: the page files import this same address, and
+  // under another one they would load a second React.
+  const { render } = await import(pathToFileURL(join(serverOutDir, "entry-server.js")).href);
 
-  for (const route of ROUTES) {
-    const { html } = await render(route);
-    const page = splice(template, route, html);
+  const siteData = {
+    ...(Array.isArray(pricing) && { pricing }),
+    ...(Array.isArray(popularRoutes) && popularRoutes.length > 0 && { popularRoutes }),
+  };
+  const hasData = Object.keys(siteData).length > 0;
 
-    const outPath = route === "/" ? join(outDir, "index.html") : join(outDir, route.slice(1), "index.html");
+  const write = async (file, content) => {
+    const outPath = join(outDir, file);
     await mkdir(dirname(outPath), { recursive: true });
-    await writeFile(outPath, page, "utf-8");
-    console.log(`prerendered ${route} -> ${outPath.replace(root, "")}`);
+    await writeFile(outPath, content, "utf-8");
+    console.log(`wrote ${file}`);
+  };
+
+  // Portals and private links: no content, and nothing for a search engine.
+  await write("app.html", template.replace(STATIC_ROBOTS_PATTERN, '<meta name="robots" content="noindex, nofollow" />'));
+
+  for (const route of PUBLIC_ROUTES) {
+    const data = hasData && ROUTES_WITH_PRICES.has(route) ? siteData : undefined;
+    const { html } = await render(route, data);
+    await write(route === "/" ? "index.html" : `${route.slice(1)}/index.html`, splice(template, route, html, data));
   }
+
+  // Vercel answers with this file, and status 404, when no address matches.
+  await write("404.html", splice(template, "/404", (await render("/404")).html));
+  await write("sitemap.xml", sitemap());
 }
 
 main().catch((err) => {

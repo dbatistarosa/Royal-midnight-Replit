@@ -192,7 +192,7 @@ async function sendStageEmails(row: ReminderRow, label: string, stageKey: "24h" 
     sendChauffeurIntroSms(
       row.passengerPhone ?? null,
       driver.name,
-      `RM-${String(row.id).padStart(4, "0")}`,
+      `RM-${String(row.id).padStart(6, "0")}`,
       new Date(row.pickupAt).toISOString(),
     ).catch(smsErr => logger.warn({ smsErr, bookingId: row.id }, "chauffeur intro SMS failed (non-fatal)"));
   }
@@ -260,7 +260,7 @@ async function releaseUnconfirmedDrivers(failures: JobFailures): Promise<void> {
         bookingId: booking.id,
         reason: "no_confirmation",
         notes:
-          `Did not mark On the Way for RM-${String(booking.id).padStart(4, "0")} ` +
+          `Did not mark On the Way for RM-${String(booking.id).padStart(6, "0")} ` +
           `within the ${graceMinutes}-minute confirmation window before pickup`,
       });
 

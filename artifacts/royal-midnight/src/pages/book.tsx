@@ -15,6 +15,9 @@ import { PlacesAutocomplete } from "@/components/maps/PlacesAutocomplete";
 import { StripePaymentForm } from "@/components/payment/StripePaymentForm";
 import { AIRLINES_BY_AIRPORT, type FloridaAirportCode } from "@/data/airlines";
 import { PageSeo } from "@/components/PageSeo";
+import { PriceBreakdown } from "@/components/booking/PriceBreakdown";
+import { PURCHASE_PENDING_KEY, track } from "@/lib/analytics";
+import { readTripLink } from "@/lib/tripLink";
 import { PhoneInput, splitPhone, toE164 } from "@/components/booking/PhoneInput";
 import { isValidPhoneNumber, type CountryCode } from "libphonenumber-js";
 
@@ -55,109 +58,8 @@ const bookingSchema = z.object({
 
 type BookingFormValues = z.infer<typeof bookingSchema>;
 
-/** Itemized price breakdown — used in both the vehicle-selection cards and
- *  the final review/payment summary so every fee is visible before paying.
- *  Fare lines (what the chauffeur service itself costs) are listed first;
- *  taxes, airport fee, and card processing are grouped as "External Fees"
- *  with a (?) explainer, since they are pass-through costs, not our fare. */
 /** Rounding to cents, in one place — the same operation the server applies. */
 const round2 = (n: number) => Math.round(n * 100) / 100;
-
-/**
- * `taxAmount` / `cardProcessingFee` come from the quote, which is priced before
- * add-ons are chosen. On the review step, where they have been, the caller
- * passes the recomputed figures via `fees` so the disclosure the customer reads
- * matches the amount their card is about to be charged.
- */
-function PriceBreakdownLines({ quote, isHourly, fees }: {
-  quote: QuoteResult;
-  isHourly: boolean;
-  fees?: { taxAmount: number; cardProcessingFee: number; extrasTotal: number };
-}) {
-  const [showFeeInfo, setShowFeeInfo] = useState(false);
-  const isFlat = quote.fixedRoutePrice != null;
-  const fareTotal = isFlat
-    ? quote.fixedRoutePrice!
-    : round2(quote.baseFare + quote.distanceCharge + (quote.surgeAdjustment ?? 0));
-  const taxAmount = fees?.taxAmount ?? quote.taxAmount;
-  const cardProcessingFee = fees?.cardProcessingFee ?? quote.cardProcessingFee;
-  const extrasTotal = fees?.extrasTotal ?? 0;
-  const externalFees = round2(quote.airportFee + taxAmount + cardProcessingFee);
-
-  return (
-    <>
-      {/* ── Fare ── */}
-      {isFlat ? (
-        <div className="flex justify-between items-center">
-          <span className="text-primary/90 flex items-center gap-2">
-            <span className="text-[9px] uppercase tracking-widest border border-primary/40 text-primary px-1.5 py-0.5">Flat Rate</span>
-            <span className="text-gray-400">All-inclusive route price</span>
-          </span>
-          <span className="text-gray-200 font-medium">${fareTotal.toFixed(2)}</span>
-        </div>
-      ) : (
-        // One line for the whole fare. The base/extra-miles/surge split — and the
-        // mileage itself — used to be itemised here; the customer only needs the
-        // number they are being charged, and the breakdown invited questions
-        // about distance that the flat-rate routes don't even have an answer for.
-        <div className="flex justify-between items-center">
-          <span className="text-gray-400">Fare Price</span>
-          <span className="text-gray-200 font-medium">${fareTotal.toFixed(2)}</span>
-        </div>
-      )}
-
-      {extrasTotal > 0 && (
-        <div className="flex justify-between items-center">
-          <span className="text-gray-400">Add-ons</span>
-          <span className="text-gray-200 font-medium">${extrasTotal.toFixed(2)}</span>
-        </div>
-      )}
-
-      <div className="h-px bg-white/8 my-1" />
-
-      {/* ── External fees (tax + airport + card processing) ── */}
-      <div className="flex justify-between items-center text-gray-500">
-        <span className="flex items-center gap-1.5 relative">
-          External Fees
-          <button
-            type="button"
-            aria-label="What are external fees?"
-            onClick={() => setShowFeeInfo(v => !v)}
-            onBlur={() => setShowFeeInfo(false)}
-            className="group inline-flex items-center justify-center w-4 h-4 rounded-full border border-gray-600 text-[10px] text-gray-500 hover:border-primary/60 hover:text-primary transition-colors"
-          >
-            ?
-            <span className={`${showFeeInfo ? "block" : "hidden"} group-hover:block absolute bottom-full left-0 mb-2 w-64 z-20 bg-[#111] border border-white/15 p-3 text-left normal-case tracking-normal shadow-xl`}>
-              <span className="block text-[11px] text-gray-300 leading-relaxed mb-2">
-                These are external charges collected on top of the fare — they include government taxes,
-                airport access fees, and card processing. They are not part of Royal Midnight's service fare.
-              </span>
-              <span className="block space-y-1">
-                <span className="flex justify-between text-[11px] text-gray-500">
-                  <span>Florida tax ({(quote.taxRate * 100).toFixed(0)}%)</span>
-                  <span>${taxAmount.toFixed(2)}</span>
-                </span>
-                {quote.airportFee > 0 && (
-                  <span className="flex justify-between text-[11px] text-gray-500">
-                    <span>Airport fee</span>
-                    <span>${quote.airportFee.toFixed(2)}</span>
-                  </span>
-                )}
-                {cardProcessingFee > 0 && (
-                  <span className="flex justify-between text-[11px] text-gray-500">
-                    <span>Card processing ({(quote.cardProcessingFeeRate * 100).toFixed(1)}%)</span>
-                    <span>${cardProcessingFee.toFixed(2)}</span>
-                  </span>
-                )}
-              </span>
-            </span>
-          </button>
-        </span>
-        <span className="text-gray-300">${externalFees.toFixed(2)}</span>
-      </div>
-    </>
-  );
-}
 
 /** The way out whenever the site cannot sell a ride by itself. */
 function CallOrText() {
@@ -362,12 +264,14 @@ export default function Book() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const [tripLink] = useState(() => readTripLink(searchParams));
   const form = useForm<BookingFormValues>({
     resolver: zodResolver(bookingSchema),
     defaultValues: {
-      pickupAddress: searchParams.get("pickup") || "",
-      dropoffAddress: searchParams.get("dropoff") || "",
-      passengers: 1,
+      pickupAddress: tripLink.pickup,
+      dropoffAddress: tripLink.dropoff,
+      pickupDate: tripLink.date,
+      passengers: tripLink.passengers,
       luggage: 0,
       passengerName: user?.name || "",
       passengerEmail: user?.email || "",
@@ -375,7 +279,7 @@ export default function Book() {
       flightNumber: "",
       specialRequests: "",
       phoneCountry: "US",
-      pickupTime: "12:00",
+      pickupTime: tripLink.time,
     },
   });
 
@@ -664,12 +568,16 @@ export default function Book() {
       const { quotes: newQuotes, onRequest, problem } = readQuotes(candidateClasses.map(vc => vc.id), results);
       if (problem) {
         setQuoteProblem(problem);
+        track("quote_unavailable", { reason: problem.code ?? "error", charter_mode: charterMode });
         setIsGettingQuotes(false);
         return;
       }
 
       setQuotes(newQuotes);
       setOnRequestQuotes(onRequest);
+      const onSale = Object.values(newQuotes).flatMap(q => q ?? []);
+      if (onSale.length > 0) track("view_quote", { value: Math.min(...onSale.map(q => q.totalWithTax)), currency: "USD", charter_mode: charterMode });
+      else track("quote_unavailable", { reason: "on_request", charter_mode: charterMode });
       // Keep a deep-linked selection if it's still a valid option, on sale or on
       // request; otherwise fall back to the first class in admin-configured
       // display order, preferring one that can be booked now.
@@ -704,6 +612,7 @@ export default function Book() {
   // never block the booking.
   // Last lead payload sent, so the auto-save below only posts real changes.
   const lastLeadRef = useRef<string>("");
+  const leadTrackedRef = useRef(false);
 
   // Save the contact details as a lead (upsert on a per-tab key). Best-effort
   // and fire-and-forget: it must never block or slow down the checkout.
@@ -745,6 +654,11 @@ export default function Book() {
       headers: { "Content-Type": "application/json", ...(token ? { "Authorization": `Bearer ${token}` } : {}) },
       keepalive: true,
       body,
+    }).then(res => {
+      if (res.ok && !leadTrackedRef.current) {
+        leadTrackedRef.current = true;
+        track("lead_saved", { vehicle_class: selectedVehicle });
+      }
     }).catch(() => { lastLeadRef.current = ""; /* lead capture is best-effort */ });
   };
 
@@ -771,6 +685,7 @@ export default function Book() {
     const valid = await form.trigger(["passengerName", "passengerEmail", "passengerPhone"]);
     if (!valid) return;
     sendLead();
+    track("begin_checkout", { value: selectedQuote.totalWithTax, currency: "USD", vehicle_class: selectedVehicle ?? undefined });
     setStep(3);
   };
 
@@ -993,6 +908,7 @@ export default function Book() {
         customerSessionClientSecret?: string | null;
       };
 
+      sessionStorage.setItem(PURCHASE_PENDING_KEY, "1");
       setPaymentClientSecret(clientSecret);
       setCustomerSessionClientSecret(savedCardSession ?? null);
       setPaymentPublishableKey(publishableKey);
@@ -1104,6 +1020,16 @@ export default function Book() {
     setLocation(bookingToken ? `/booking-confirmation/${bookingToken}` : "/passenger/rides");
   };
 
+  // A link with the whole trip (the home page form) goes straight to prices.
+  const autoQuoted = useRef(false);
+  useEffect(() => {
+    if (autoQuoted.current || !tripLink.complete || charterMode !== "route" || vehicleClasses.length === 0) return;
+    autoQuoted.current = true;
+    void handleGetQuotes();
+    // Once, as soon as the vehicle list has loaded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vehicleClasses.length]);
+
   const handlePaymentError = (message: string) => {
     setPaymentError(message);
     setPaymentClientSecret(null);
@@ -1116,8 +1042,8 @@ export default function Book() {
   return (
     <div className="min-h-screen bg-[#050505]">
       <PageSeo
-        title="Book a Ride | Reserve Luxury Black Car Service South Florida"
-        description="Reserve your Royal Midnight luxury black car online in minutes. Instant flat-rate pricing for airport transfers at FLL, MIA &amp; PBI, hourly chauffeur, and executive transportation. No surge pricing."
+        title="Book a Black Car Online – Royal Midnight"
+        description="Enter your trip, compare vehicles and see the full price with tax and fees before you pay. Airport and hourly service across Florida."
         path="/book"
       />
       {/* Hero banner */}
@@ -1127,7 +1053,7 @@ export default function Book() {
         <div className="relative container mx-auto px-4 max-w-4xl text-center">
           <p className="text-xs uppercase tracking-[0.4em] text-primary mb-3">South Florida Luxury Transportation</p>
           <h1 className="text-3xl sm:text-5xl md:text-6xl font-serif text-white mb-4">Reserve Your Ride</h1>
-          <p className="text-gray-500 text-sm tracking-wide">Professional chauffeur service — FLL, MIA &amp; PBI</p>
+          <p className="text-gray-400 text-sm tracking-wide">Professional chauffeur service — FLL, MIA &amp; PBI</p>
 
           {/* Step indicators */}
           <div className="flex items-center justify-center mt-8 sm:mt-10 gap-0">
@@ -1138,7 +1064,7 @@ export default function Book() {
                     ${step > s.num ? "bg-primary text-black" : step === s.num ? "border-2 border-primary text-primary bg-primary/10" : "border border-white/15 text-white/25 bg-white/3"}`}>
                     {step > s.num ? <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : s.num}
                   </div>
-                  <span className={`text-[9px] sm:text-[10px] uppercase tracking-[0.1em] sm:tracking-[0.15em] transition-colors ${step === s.num ? "text-primary" : step > s.num ? "text-white/50" : "text-white/20"}`}>
+                  <span className={`text-xs sm:text-xs uppercase tracking-[0.1em] sm:tracking-[0.15em] transition-colors ${step === s.num ? "text-primary" : step > s.num ? "text-white/50" : "text-white/20"}`}>
                     {s.label}
                   </span>
                 </div>
@@ -1168,7 +1094,7 @@ export default function Book() {
                   <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-start">
                     <FormField control={form.control} name="pickupAddress" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px] flex items-center gap-1.5 mb-2">
+                        <FormLabel className="text-gray-400 uppercase tracking-widest text-xs flex items-center gap-1.5 mb-2">
                           <MapPin className="w-3 h-3 text-primary" /> Pickup Location
                         </FormLabel>
                         <FormControl>
@@ -1193,8 +1119,8 @@ export default function Book() {
 
                     <FormField control={form.control} name="dropoffAddress" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px] flex items-center gap-1.5 mb-2">
-                          <MapPin className="w-3 h-3 text-gray-600" /> Dropoff Location
+                        <FormLabel className="text-gray-400 uppercase tracking-widest text-xs flex items-center gap-1.5 mb-2">
+                          <MapPin className="w-3 h-3 text-gray-400" /> Dropoff Location
                         </FormLabel>
                         {isRoundTrip ? (
                           <p className="border border-white/8 px-3 py-2.5 text-sm text-gray-400">
@@ -1222,12 +1148,12 @@ export default function Book() {
                   {/* Waypoints (multi-stop) */}
                   {waypoints.length > 0 && (
                     <div className="space-y-2">
-                      <p className="text-[10px] uppercase tracking-widest text-primary flex items-center gap-1.5">
+                      <p className="text-xs uppercase tracking-widest text-primary flex items-center gap-1.5">
                         <Route className="w-3 h-3" /> Intermediate Stops
                       </p>
                       {waypoints.map((wp, idx) => (
                         <div key={idx} className="flex items-center gap-2">
-                          <span className="text-xs text-gray-600 w-12 shrink-0">Stop {idx + 1}</span>
+                          <span className="text-xs text-gray-400 w-12 shrink-0">Stop {idx + 1}</span>
                           <div className="flex-1 min-w-0">
                             <PlacesAutocomplete
                               value={wp}
@@ -1244,7 +1170,7 @@ export default function Book() {
                               type="button"
                               onClick={() => setWaypoints(prev => prev.filter((_, i) => i !== idx))}
                               aria-label={`Remove stop ${idx + 1}`}
-                              className="text-gray-600 hover:text-white p-1"
+                              className="text-gray-400 hover:text-white p-1"
                             >
                               <X className="w-4 h-4" />
                             </button>
@@ -1304,7 +1230,7 @@ export default function Book() {
 
                     {charterMode === "hourly" && (
                       <div className="flex items-center gap-2">
-                        <label className="text-xs text-gray-500 uppercase tracking-widest">Hours</label>
+                        <label className="text-xs text-gray-400 uppercase tracking-widest">Hours</label>
                         <div className="flex items-center gap-1 border border-white/15 bg-white/5">
                           <button
                             type="button"
@@ -1317,9 +1243,9 @@ export default function Book() {
                           <span className="px-2 text-sm text-white w-6 text-center">{charterHours}</span>
                           <button type="button" onClick={() => setCharterHours(h => Math.min(24, h + 1))} className="px-2 py-1 text-gray-400 hover:text-white text-sm">+</button>
                         </div>
-                        <span className="text-xs text-gray-600">hr{charterHours !== 1 ? "s" : ""}</span>
+                        <span className="text-xs text-gray-400">hr{charterHours !== 1 ? "s" : ""}</span>
                         {minCharterHours > 1 && (
-                          <span className="text-xs text-gray-600">· {minCharterHours}-hour minimum</span>
+                          <span className="text-xs text-gray-400">· {minCharterHours}-hour minimum</span>
                         )}
                       </div>
                     )}
@@ -1340,7 +1266,7 @@ export default function Book() {
                           </button>
                         ))}
                       </div>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-gray-400">
                         {roundTrip ? "Your chauffeur brings you back to the pickup address. " : "The trip ends at the drop-off address above. "}
                         Your {charterHours} hours include {charterHours * 30} miles for the whole trip, counting every stop and the way {roundTrip ? "back" : "to the drop-off"}. At least one stop is required. Your {charterHours} hours start when the trip starts; up to 20 minutes over is free, then each additional hour is charged in full. Example: 21 to 60 minutes over is 1 extra hour; 61 to 120 minutes is 2. We check that the miles and driving time fit your {charterHours} hours.
                       </p>
@@ -1352,8 +1278,8 @@ export default function Book() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {pickupAirportCode && (
                         <div>
-                          <label className="text-gray-500 uppercase tracking-widest text-[10px] flex items-center gap-1.5 mb-2">
-                            <Plane className="w-3 h-3 text-primary" /> Pickup Airline <span className="normal-case text-gray-700 ml-1">optional</span>
+                          <label className="text-gray-400 uppercase tracking-widest text-xs flex items-center gap-1.5 mb-2">
+                            <Plane className="w-3 h-3 text-primary" /> Pickup Airline <span className="normal-case text-gray-400 ml-1">optional</span>
                           </label>
                           <Select value={pickupAirline} onValueChange={setPickupAirline}>
                             <SelectTrigger className={`${inputClass} [&>span]:text-white`}>
@@ -1369,8 +1295,8 @@ export default function Book() {
                       )}
                       {dropoffAirportCode && (
                         <div>
-                          <label className="text-gray-500 uppercase tracking-widest text-[10px] flex items-center gap-1.5 mb-2">
-                            <Plane className="w-3 h-3 text-gray-500" /> Dropoff Airline <span className="normal-case text-gray-700 ml-1">optional</span>
+                          <label className="text-gray-400 uppercase tracking-widest text-xs flex items-center gap-1.5 mb-2">
+                            <Plane className="w-3 h-3 text-gray-400" /> Dropoff Airline <span className="normal-case text-gray-400 ml-1">optional</span>
                           </label>
                           <Select value={dropoffAirline} onValueChange={setDropoffAirline}>
                             <SelectTrigger className={`${inputClass} [&>span]:text-white`}>
@@ -1391,15 +1317,15 @@ export default function Book() {
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2">
                     <FormField control={form.control} name="pickupDate" render={({ field }) => (
                       <FormItem className="flex flex-col col-span-2 md:col-span-1">
-                        <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px] flex items-center gap-1.5 mb-2">
+                        <FormLabel className="text-gray-400 uppercase tracking-widest text-xs flex items-center gap-1.5 mb-2">
                           <CalendarIcon className="w-3 h-3" /> Date
                         </FormLabel>
                         <Popover>
                           <PopoverTrigger asChild>
                             <FormControl>
                               <Button variant="outline" className={`w-full ${inputClass} justify-start font-normal border-white/12 bg-white/4 hover:bg-white/8`}>
-                                {field.value ? format(field.value, "MMM d, yyyy") : <span className="text-gray-600">Pick a date</span>}
-                                <CalendarIcon className="ml-auto h-3.5 w-3.5 text-gray-600" />
+                                {field.value ? format(field.value, "MMM d, yyyy") : <span className="text-gray-400">Pick a date</span>}
+                                <CalendarIcon className="ml-auto h-3.5 w-3.5 text-gray-400" />
                               </Button>
                             </FormControl>
                           </PopoverTrigger>
@@ -1413,7 +1339,7 @@ export default function Book() {
 
                     <FormField control={form.control} name="pickupTime" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px] flex items-center gap-1.5 mb-2">
+                        <FormLabel className="text-gray-400 uppercase tracking-widest text-xs flex items-center gap-1.5 mb-2">
                           <Clock className="w-3 h-3" /> {FLORIDA_TIME_LABEL}
                         </FormLabel>
                         <FormControl>
@@ -1425,7 +1351,7 @@ export default function Book() {
 
                     <FormField control={form.control} name="passengers" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px] flex items-center gap-1.5 mb-2">
+                        <FormLabel className="text-gray-400 uppercase tracking-widest text-xs flex items-center gap-1.5 mb-2">
                           <Users className="w-3 h-3" /> Passengers
                         </FormLabel>
                         <Select onValueChange={field.onChange} value={String(field.value)}>
@@ -1444,7 +1370,7 @@ export default function Book() {
 
                     <FormField control={form.control} name="luggage" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px] flex items-center gap-1.5 mb-2">
+                        <FormLabel className="text-gray-400 uppercase tracking-widest text-xs flex items-center gap-1.5 mb-2">
                           <Briefcase className="w-3 h-3" /> Luggage
                         </FormLabel>
                         <Select onValueChange={field.onChange} value={String(field.value)}>
@@ -1497,7 +1423,7 @@ export default function Book() {
                     <span className="text-gray-400 truncate">{dropoffAddress}</span>
                   </div>
                   {quotes.business && (
-                    <span className="sm:ml-auto flex items-center gap-1 text-gray-600 text-xs whitespace-nowrap">
+                    <span className="sm:ml-auto flex items-center gap-1 text-gray-400 text-xs whitespace-nowrap">
                       <Clock className="w-3 h-3" /> {charterMode === "hourly" ? [`${charterHours} hours`, drivingSummary(quotes.business)].filter(Boolean).join(" · ") : `~${quotes.business.estimatedDuration} min · ${quotes.business.estimatedDistance} mi`}
                     </span>
                   )}
@@ -1506,7 +1432,7 @@ export default function Book() {
                 {/* Booking For — shown when EA has managed travelers */}
                 {managedTravelers.length > 0 && (
                   <div className="bg-[#0a0a0a] border border-white/8 px-4 sm:px-6 py-4 space-y-2">
-                    <p className="text-[10px] uppercase tracking-widest text-primary flex items-center gap-1.5">
+                    <p className="text-xs uppercase tracking-widest text-primary flex items-center gap-1.5">
                       <Users className="w-3 h-3" /> Booking For
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -1530,14 +1456,14 @@ export default function Book() {
                       ))}
                     </div>
                     {bookingForTravelerId !== null && (
-                      <p className="text-xs text-gray-600">
+                      <p className="text-xs text-gray-400">
                         This booking will be linked to {managedTravelers.find(t => t.travelerId === bookingForTravelerId)?.travelerName ?? "the selected traveler"}'s account.
                       </p>
                     )}
                   </div>
                 )}
 
-                <p className="text-center text-xs uppercase tracking-[0.3em] text-gray-600 py-1">Select your vehicle</p>
+                <p className="text-center text-xs uppercase tracking-[0.3em] text-gray-400 py-1">Select your vehicle</p>
 
                 {vehicleClasses.map((info) => {
                   const vc = info.id;
@@ -1551,7 +1477,7 @@ export default function Book() {
                   return (
                     <div
                       key={vc}
-                      onClick={() => { if (isDisabled) return; setSelectedVehicle(vc); if (vc !== selectedVehicle) { setRequestSent(false); setRequestError(""); } }}
+                      onClick={() => { if (isDisabled) return; setSelectedVehicle(vc); track("select_vehicle", { vehicle_class: vc }); if (vc !== selectedVehicle) { setRequestSent(false); setRequestError(""); } }}
                       className={`cursor-pointer relative overflow-hidden transition-all duration-300 ${
                         isSelected
                           ? "border border-primary/60 shadow-[0_0_40px_rgba(201,168,76,0.12)]"
@@ -1566,10 +1492,10 @@ export default function Book() {
                         <div className={`p-6 sm:p-8 md:p-10 relative ${isSelected ? "bg-gradient-to-br from-[#0d0b06] to-[#080808]" : "bg-[#080808]"}`}>
                           <div className="flex items-start justify-between mb-5">
                             <div>
-                              {info.category && <p className="text-[10px] uppercase tracking-[0.35em] text-primary mb-2">{info.category}</p>}
+                              {info.category && <p className="text-xs uppercase tracking-[0.35em] text-primary mb-2">{info.category}</p>}
                               <h3 className="text-xl sm:text-2xl md:text-3xl font-serif text-white leading-tight">{info.name}</h3>
                               {isOnRequest && (
-                                <span className="inline-block mt-2 text-[10px] uppercase tracking-widest border border-amber-500/50 text-amber-300 px-2 py-0.5">On request</span>
+                                <span className="inline-block mt-2 text-xs uppercase tracking-widest border border-amber-500/50 text-amber-300 px-2 py-0.5">On request</span>
                               )}
                             </div>
                             <div className={`w-8 h-8 rounded-full border flex items-center justify-center flex-shrink-0 transition-all ${isSelected ? "border-primary bg-primary/10" : "border-white/15"}`}>
@@ -1577,26 +1503,26 @@ export default function Book() {
                             </div>
                           </div>
 
-                          <p className="text-sm text-gray-500 leading-relaxed mb-5 max-w-md">{info.description}</p>
+                          <p className="text-sm text-gray-400 leading-relaxed mb-5 max-w-md">{info.description}</p>
 
                           <div className="flex flex-wrap gap-5 sm:gap-8">
                             <div>
-                              <p className="text-[10px] uppercase tracking-widest text-gray-700 mb-1">Passengers</p>
+                              <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">Passengers</p>
                               <p className="text-sm text-white flex items-center gap-1.5">
-                                <Users className="w-3.5 h-3.5 text-gray-500" /> Up to {info.passengers}
+                                <Users className="w-3.5 h-3.5 text-gray-400" /> Up to {info.passengers}
                               </p>
                             </div>
                             <div>
-                              <p className="text-[10px] uppercase tracking-widest text-gray-700 mb-1">Luggage</p>
+                              <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">Luggage</p>
                               <p className="text-sm text-white flex items-center gap-1.5">
-                                <Briefcase className="w-3.5 h-3.5 text-gray-500" /> Up to {info.bags} bags
+                                <Briefcase className="w-3.5 h-3.5 text-gray-400" /> Up to {info.bags} bags
                               </p>
                             </div>
                             {quote && (
                               <div>
-                                <p className="text-[10px] uppercase tracking-widest text-gray-700 mb-1">{charterMode === "hourly" ? "Booked Time" : "Est. Time"}</p>
+                                <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">{charterMode === "hourly" ? "Booked Time" : "Est. Time"}</p>
                                 <p className="text-sm text-white flex items-center gap-1.5">
-                                  <Clock className="w-3.5 h-3.5 text-gray-500" /> {charterMode === "hourly" ? `${charterHours} hours` : `${quote.estimatedDuration} min`}
+                                  <Clock className="w-3.5 h-3.5 text-gray-400" /> {charterMode === "hourly" ? `${charterHours} hours` : `${quote.estimatedDuration} min`}
                                 </p>
                               </div>
                             )}
@@ -1607,20 +1533,20 @@ export default function Book() {
                         {quote ? (
                           <div className={`border-t md:border-t-0 md:border-l ${isSelected ? "border-primary/20 bg-[#0d0b04]" : "border-white/8 bg-[#060606]"} p-6 sm:p-8 md:p-10 flex flex-col justify-between`}>
                             <div className="space-y-3 text-sm">
-                              <PriceBreakdownLines quote={quote} isHourly={charterMode === "hourly"} />
+                              <PriceBreakdown quote={quote} />
                             </div>
                             <div className="mt-5 pt-4 border-t border-white/10">
-                              <p className="text-[10px] uppercase tracking-widest text-gray-600 mb-1">{isOnRequest ? "Estimated total" : "Total"}</p>
+                              <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">{isOnRequest ? "Estimated total" : "Total"}</p>
                               <p className={`text-3xl sm:text-4xl font-serif transition-colors ${isSelected ? "text-primary" : "text-white"}`}>
                                 ${quote.totalWithTax.toFixed(2)}
                               </p>
-                              <p className={`text-xs mt-1 ${isOnRequest ? "text-gray-400" : "text-gray-700"}`}>
-                                {isOnRequest ? "No payment now. We confirm the vehicle and the final price with you first." : "All inclusive — no hidden fees"}
+                              <p className={`text-xs mt-1 ${isOnRequest ? "text-gray-400" : "text-gray-400"}`}>
+                                {isOnRequest ? "No payment now. We confirm the vehicle and the final price with you first." : "Tax and all fees included"}
                               </p>
                             </div>
                           </div>
                         ) : (
-                          <div className="flex items-center justify-center p-8 text-gray-600 text-sm">
+                          <div className="flex items-center justify-center p-8 text-gray-400 text-sm">
                             <Loader2 className="w-4 h-4 animate-spin mr-2" /> Calculating...
                           </div>
                         )}
@@ -1645,26 +1571,26 @@ export default function Book() {
                     <div className="w-5 h-px bg-primary" />
                     <p className="text-xs uppercase tracking-[0.3em] text-primary">Passenger Information</p>
                   </div>
-                  <p className="text-xs text-gray-500 -mt-3">No account needed. We use these only to confirm your ride and reach you about it.</p>
+                  <p className="text-xs text-gray-400">No account needed. We use these only to confirm your ride and reach you about it.</p>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <FormField control={form.control} name="passengerName" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px]">Full Name</FormLabel>
+                        <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">Full Name</FormLabel>
                         <FormControl><Input placeholder="John Smith" className={inputClass} {...field} /></FormControl>
                         <FormMessage className="text-red-400 text-xs" />
                       </FormItem>
                     )} />
                     <FormField control={form.control} name="passengerEmail" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px]">Email Address</FormLabel>
+                        <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">Email Address</FormLabel>
                         <FormControl><Input type="email" placeholder="john@example.com" className={inputClass} {...field} /></FormControl>
                         <FormMessage className="text-red-400 text-xs" />
                       </FormItem>
                     )} />
                     <FormField control={form.control} name="passengerPhone" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px]">Phone Number</FormLabel>
+                        <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">Phone Number</FormLabel>
                         <FormControl>
                           <PhoneInput
                             value={field.value}
@@ -1681,8 +1607,8 @@ export default function Book() {
                     )} />
                     <FormField control={form.control} name="flightNumber" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px]">
-                          Flight Number <span className="normal-case text-gray-700 ml-1">optional</span>
+                        <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">
+                          Flight Number <span className="normal-case text-gray-400 ml-1">optional</span>
                         </FormLabel>
                         <FormControl><Input placeholder="AA1234" autoComplete="off" autoCapitalize="characters" className={inputClass} {...field} /></FormControl>
                         <FormMessage className="text-red-400 text-xs" />
@@ -1736,7 +1662,7 @@ export default function Book() {
                   <div className="h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
                   <div className="p-8 space-y-7">
                     <div>
-                      <p className="text-[10px] uppercase tracking-[0.3em] text-primary mb-1">Booking Summary</p>
+                      <p className="text-xs uppercase tracking-[0.3em] text-primary mb-1">Booking Summary</p>
                       <h2 className="text-xl font-serif text-white">{selectedVehicleName}</h2>
                     </div>
 
@@ -1750,11 +1676,11 @@ export default function Book() {
                         </div>
                         <div className="flex-1 space-y-4">
                           <div>
-                            <p className="text-[10px] uppercase tracking-widest text-gray-600 mb-0.5">Pickup</p>
+                            <p className="text-xs uppercase tracking-widest text-gray-400 mb-0.5">Pickup</p>
                             <p className="text-sm text-white leading-snug">{form.getValues("pickupAddress")}</p>
                           </div>
                           <div>
-                            <p className="text-[10px] uppercase tracking-widest text-gray-600 mb-0.5">Dropoff</p>
+                            <p className="text-xs uppercase tracking-widest text-gray-400 mb-0.5">Dropoff</p>
                             <p className="text-sm text-white leading-snug">{form.getValues("dropoffAddress")}</p>
                           </div>
                         </div>
@@ -1779,7 +1705,7 @@ export default function Book() {
                         ...(dropoffAirline ? [{ label: "Dropoff Airline", value: dropoffAirline }] : []),
                       ].map(item => (
                         <div key={item.label}>
-                          <p className="text-[10px] uppercase tracking-widest text-gray-600 mb-0.5">{item.label}</p>
+                          <p className="text-xs uppercase tracking-widest text-gray-400 mb-0.5">{item.label}</p>
                           <p className="text-sm text-gray-300 leading-snug">{item.value}</p>
                         </div>
                       ))}
@@ -1788,10 +1714,9 @@ export default function Book() {
                     {/* Price breakdown — every fee disclosed before payment.
                         Handles both computed fares and flat-rate routes. */}
                     <div className="border-t border-white/8 pt-5 space-y-3 text-sm">
-                      <p className="text-[10px] uppercase tracking-widest text-gray-600">Price Breakdown</p>
-                      <PriceBreakdownLines
+                      <p className="text-xs uppercase tracking-widest text-gray-400">Price Breakdown</p>
+                      <PriceBreakdown
                         quote={selectedQuote}
-                        isHourly={charterMode === "hourly"}
                         fees={{ taxAmount, cardProcessingFee, extrasTotal }}
                       />
                     </div>
@@ -1819,13 +1744,13 @@ export default function Book() {
                   <div className="h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
                   <div className="p-8 space-y-6">
                     <div>
-                      <p className="text-[10px] uppercase tracking-[0.3em] text-primary mb-1">Secure Payment</p>
+                      <p className="text-xs uppercase tracking-[0.3em] text-primary mb-1">Secure Payment</p>
                       <h2 className="text-xl font-serif text-white">Complete Your Reservation</h2>
                     </div>
 
                     {paymentClientSecret && paymentPublishableKey ? (
                       <div className="space-y-4">
-                        <p className="text-xs text-gray-600 uppercase tracking-widest">Powered by Stripe</p>
+                        <p className="text-xs text-gray-400 uppercase tracking-widest">Powered by Stripe</p>
                         <StripePaymentForm
                           clientSecret={paymentClientSecret}
                           customerSessionClientSecret={customerSessionClientSecret}
@@ -1840,7 +1765,7 @@ export default function Book() {
                           }}
                         />
                         {paymentError && <p className="text-red-400 text-sm p-3 border border-red-900/40 bg-red-900/8">{paymentError}</p>}
-                        <button type="button" onClick={() => { setPaymentClientSecret(null); setCustomerSessionClientSecret(null); setPaymentPublishableKey(null); setStripeReturnUrl(null); setPaymentError(""); }} className="text-xs text-gray-700 hover:text-gray-500 transition-colors">
+                        <button type="button" onClick={() => { setPaymentClientSecret(null); setCustomerSessionClientSecret(null); setPaymentPublishableKey(null); setStripeReturnUrl(null); setPaymentError(""); }} className="text-xs text-gray-400 hover:text-gray-500 transition-colors">
                           Cancel
                         </button>
                       </div>
@@ -1848,21 +1773,21 @@ export default function Book() {
                       <div className="space-y-5">
                         {/* Amount callout */}
                         <div className="bg-primary/5 border border-primary/15 p-5 text-center">
-                          <p className="text-[10px] uppercase tracking-[0.3em] text-gray-600 mb-1">You will be charged</p>
+                          <p className="text-xs uppercase tracking-[0.3em] text-gray-400 mb-1">You will be charged</p>
                           {promoResult?.valid && promoResult.discountAmount != null && (
-                            <p className="text-sm text-gray-500 line-through">${baseTotal.toFixed(2)}</p>
+                            <p className="text-sm text-gray-400 line-through">${baseTotal.toFixed(2)}</p>
                           )}
                           <p className="text-4xl font-serif text-primary">${effectiveTotal.toFixed(2)}</p>
                           {promoResult?.valid && promoResult.discountAmount != null
                             ? <p className="text-xs text-green-400 mt-1">Promo applied — saving ${promoResult.discountAmount.toFixed(2)}</p>
-                            : <p className="text-xs text-gray-700 mt-1">All inclusive — no hidden fees</p>
+                            : <p className="text-xs text-gray-400 mt-1">Tax and all fees included</p>
                           }
                         </div>
 
                         {/* Paid Add-ons */}
                         {availableExtras.length > 0 && (
                           <div>
-                            <p className="text-[10px] uppercase tracking-[0.3em] text-gray-600 mb-3">Add-ons</p>
+                            <p className="text-xs uppercase tracking-[0.3em] text-gray-400 mb-3">Add-ons</p>
                             <div className="space-y-2">
                               {availableExtras.map(extra => (
                                 <button
@@ -1883,7 +1808,7 @@ export default function Book() {
                                   <span className="text-sm">
                                     {extra.icon && <span className="mr-2">{extra.icon}</span>}
                                     {extra.name}
-                                    {extra.description && <span className="block text-xs text-gray-600 mt-0.5">{extra.description}</span>}
+                                    {extra.description && <span className="block text-xs text-gray-400 mt-0.5">{extra.description}</span>}
                                   </span>
                                   <span className={`text-sm font-medium ml-3 ${selectedExtras.has(extra.id) ? "text-primary" : ""}`}>
                                     +${extra.price.toFixed(2)}
@@ -1896,7 +1821,7 @@ export default function Book() {
 
                         {/* Promo code */}
                         <div>
-                          <p className="text-[10px] uppercase tracking-[0.3em] text-gray-600 mb-2">Promo Code</p>
+                          <p className="text-xs uppercase tracking-[0.3em] text-gray-400 mb-2">Promo Code</p>
                           <div className="flex gap-2">
                             <Input
                               value={promoCode}
@@ -1924,8 +1849,8 @@ export default function Book() {
 
                         {/* Cancellation Policy */}
                         <div className="border border-amber-900/30 bg-amber-950/10 p-4">
-                          <p className="text-[10px] uppercase tracking-[0.3em] text-amber-500/70 mb-3 flex items-center gap-1.5">
-                            <span className="inline-block w-3.5 h-3.5 rounded-full border border-amber-500/50 text-center leading-[13px] text-[9px]">!</span>
+                          <p className="text-xs uppercase tracking-[0.3em] text-amber-500/70 mb-3 flex items-center gap-1.5">
+                            <span className="inline-block w-3.5 h-3.5 rounded-full border border-amber-500/50 text-center leading-[13px] text-xs">!</span>
                             Cancellation Policy
                           </p>
                           <div className="space-y-2">
@@ -1935,7 +1860,7 @@ export default function Book() {
                               { time: "12+ hours before", fee: "0%", desc: "Full refund" },
                             ].map(tier => (
                               <div key={tier.time} className="flex items-center justify-between text-xs">
-                                <span className="text-gray-500">{tier.time}</span>
+                                <span className="text-gray-400">{tier.time}</span>
                                 <span className={`font-medium ${tier.fee === "0%" ? "text-green-400" : tier.fee === "100%" ? "text-red-400/80" : "text-amber-400/80"}`}>
                                   {tier.fee} fee &middot; {tier.desc}
                                 </span>
@@ -1951,14 +1876,14 @@ export default function Book() {
                             <div>
                               <p className="text-xs uppercase tracking-widest text-primary mb-0.5">Card on File</p>
                               <p className="text-sm text-white capitalize">{savedCards[0].brand} ••••{savedCards[0].last4} · {savedCards[0].expMonth}/{savedCards[0].expYear}</p>
-                              <p className="text-xs text-gray-600 mt-0.5">Choose a saved card below, or enter a different one. It remains available for tips and authorized trip adjustments.</p>
+                              <p className="text-xs text-gray-400 mt-0.5">Choose a saved card below, or enter a different one. It remains available for tips and authorized trip adjustments.</p>
                             </div>
                           </div>
                         )}
                         {user && !savedCards.length && (
                           <div className="border border-white/8 bg-white/3 p-4 flex items-center gap-3">
-                            <CreditCard className="w-4 h-4 text-gray-600 flex-shrink-0" />
-                            <p className="text-xs text-gray-600">Your card will be saved after payment for future tips and charges.</p>
+                            <CreditCard className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                            <p className="text-xs text-gray-400">Your card will be saved after payment for future tips and charges.</p>
                           </div>
                         )}
 
@@ -1966,7 +1891,7 @@ export default function Book() {
                           <Lock className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
                           <div>
                             <p className="text-xs text-white font-medium">256-bit SSL Encryption</p>
-                            <p className="text-xs text-gray-600 mt-0.5">Payment secured by Stripe. Your card information is never stored on our servers.</p>
+                            <p className="text-xs text-gray-400 mt-0.5">Payment secured by Stripe. Your card information is never stored on our servers.</p>
                           </div>
                         </div>
 

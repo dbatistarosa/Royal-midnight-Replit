@@ -89,7 +89,7 @@ export function TripRouteMap({ pickupAddress, dropoffAddress, stops = [] }: Prop
           map.fitBounds(bounds, { padding: 42, maxZoom: 13, duration: 0 });
           coordinates.forEach((point, index) => {
             const element = document.createElement("div");
-            element.className = "w-6 h-6 rounded-full border-2 border-white shadow-lg flex items-center justify-center text-[10px] font-bold text-black";
+            element.className = "w-6 h-6 rounded-full border-2 border-white shadow-lg flex items-center justify-center text-xs font-bold text-black";
             element.style.backgroundColor = index === 0 ? "#c9a84c" : index === coordinates.length - 1 ? "#60a5fa" : "#d1d5db";
             element.textContent = index === 0 ? "P" : index === coordinates.length - 1 ? "D" : String(index);
             markers.push(new mapboxgl.Marker({ element }).setLngLat(point).addTo(map));
@@ -117,7 +117,7 @@ export function TripRouteMap({ pickupAddress, dropoffAddress, stops = [] }: Prop
 
   if (error) {
     return (
-      <div className="border border-white/10 bg-white/[0.02] p-4 text-xs text-gray-500 flex items-center gap-2">
+      <div className="border border-white/10 bg-white/[0.02] p-4 text-xs text-gray-400 flex items-center gap-2">
         <Map className="w-4 h-4 text-primary" /> {error}
       </div>
     );

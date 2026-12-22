@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { PURCHASE_PENDING_KEY, track } from "@/lib/analytics";
 import { useRoute, Link } from "wouter";
 import { Helmet } from "react-helmet-async";
 import { API_BASE } from "@/lib/constants";
@@ -123,6 +124,13 @@ export default function BookingConfirmation() {
     return () => clearTimeout(t);
   }, [token, paymentConfirming]);
 
+  useEffect(() => {
+    if (!booking || ["awaiting_payment", "cancelled"].includes(booking.status)) return;
+    if (!sessionStorage.getItem(PURCHASE_PENDING_KEY)) return;
+    sessionStorage.removeItem(PURCHASE_PENDING_KEY);
+    track("purchase", { transaction_id: String(booking.id), value: Number(booking.priceQuoted) || 0, currency: "USD" });
+  }, [booking]);
+
   // If booking is loaded and still awaiting_payment, poll for webhook confirmation.
   // The direct /payments/confirm call above is the fast path; this is the safety net.
   useEffect(() => {
@@ -233,32 +241,32 @@ export default function BookingConfirmation() {
           {!isCancelled && (
             <>
               <div className="inline-block bg-white/5 border border-white/10 px-8 py-4 mb-10">
-                <span className="block text-xs uppercase tracking-widest text-gray-500 mb-1">Reference Number</span>
+                <span className="block text-xs uppercase tracking-widest text-gray-400 mb-1">Reference Number</span>
                 <span className="text-2xl font-mono text-primary tracking-widest">RM-{booking.id.toString().padStart(6, "0")}</span>
               </div>
 
               {/* Itinerary */}
               <div className="text-left bg-white/5 border border-white/8 p-6 sm:p-8 mb-4 space-y-5">
-                <p className="text-[10px] uppercase tracking-[0.3em] text-primary mb-4">Itinerary</p>
+                <p className="text-xs uppercase tracking-[0.3em] text-primary mb-4">Itinerary</p>
                 <div className="space-y-4 text-sm">
                   <div className="flex gap-3">
                     <Calendar className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                     <div>
-                      <p className="text-gray-500 uppercase tracking-widest text-xs mb-0.5">Date &amp; Time</p>
+                      <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">Date &amp; Time</p>
                       <p className="text-white">{formatFlorida(booking.pickupAt, "EEEE, MMMM d, yyyy 'at' h:mm a 'ET'")}</p>
                     </div>
                   </div>
                   <div className="flex gap-3">
                     <MapPin className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                     <div>
-                      <p className="text-gray-500 uppercase tracking-widest text-xs mb-0.5">Pick-up</p>
+                      <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">Pick-up</p>
                       <p className="text-white">{booking.pickupAddress}</p>
                     </div>
                   </div>
                   <div className="flex gap-3">
                     <MapPin className="w-4 h-4 text-primary/40 mt-0.5 flex-shrink-0" />
                     <div>
-                      <p className="text-gray-500 uppercase tracking-widest text-xs mb-0.5">Drop-off</p>
+                      <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">Drop-off</p>
                       <p className="text-white">{booking.dropoffAddress}</p>
                     </div>
                   </div>
@@ -266,7 +274,7 @@ export default function BookingConfirmation() {
                     <div className="flex gap-3">
                       <Plane className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="text-gray-500 uppercase tracking-widest text-xs mb-0.5">Flight</p>
+                        <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">Flight</p>
                         <p className="text-white">{booking.flightNumber}</p>
                       </div>
                     </div>
@@ -276,13 +284,13 @@ export default function BookingConfirmation() {
 
               {/* Vehicle & Passengers */}
               <div className="text-left bg-white/5 border border-white/8 p-6 sm:p-8 mb-4">
-                <p className="text-[10px] uppercase tracking-[0.3em] text-primary mb-4">Vehicle &amp; Passengers</p>
+                <p className="text-xs uppercase tracking-[0.3em] text-primary mb-4">Vehicle &amp; Passengers</p>
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   {booking.vehicleClass && (
                     <div className="flex gap-3">
                       <Car className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="text-gray-500 uppercase tracking-widest text-xs mb-0.5">Vehicle</p>
+                        <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">Vehicle</p>
                         <p className="text-white capitalize">
                           {vehicleClasses.find(c => c.id === booking.vehicleClass)?.name ?? booking.vehicleClass}
                         </p>
@@ -293,7 +301,7 @@ export default function BookingConfirmation() {
                     <div className="flex gap-3">
                       <Users className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="text-gray-500 uppercase tracking-widest text-xs mb-0.5">Passengers</p>
+                        <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">Passengers</p>
                         <p className="text-white">{booking.passengers}</p>
                       </div>
                     </div>
@@ -302,7 +310,7 @@ export default function BookingConfirmation() {
                     <div className="flex gap-3 col-span-2">
                       <User className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="text-gray-500 uppercase tracking-widest text-xs mb-0.5">Passenger</p>
+                        <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">Passenger</p>
                         <p className="text-white">{booking.passengerName}</p>
                       </div>
                     </div>
@@ -311,7 +319,7 @@ export default function BookingConfirmation() {
                     <div className="flex gap-3 col-span-2">
                       <MessageSquare className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="text-gray-500 uppercase tracking-widest text-xs mb-0.5">Special Requests</p>
+                        <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">Special Requests</p>
                         <p className="text-white">{booking.specialRequests}</p>
                       </div>
                     </div>
@@ -322,7 +330,7 @@ export default function BookingConfirmation() {
               {/* Payment Summary */}
               {booking.priceQuoted != null && (
                 <div className="text-left bg-white/5 border border-primary/20 p-6 sm:p-8 mb-8">
-                  <p className="text-[10px] uppercase tracking-[0.3em] text-primary mb-4">Payment Summary</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-primary mb-4">Payment Summary</p>
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between text-gray-400">
                       <span>Subtotal</span>
@@ -345,7 +353,7 @@ export default function BookingConfirmation() {
                       </div>
                     )}
                     {!isPaid && (
-                      <p className="text-xs text-gray-600 mt-1">Invoice will be sent to {booking.passengerEmail || "your email"}</p>
+                      <p className="text-xs text-gray-400 mt-1">Invoice will be sent to {booking.passengerEmail || "your email"}</p>
                     )}
                   </div>
                 </div>
@@ -379,7 +387,7 @@ export default function BookingConfirmation() {
 
           {isCancelled && (
             <div className="inline-block bg-white/5 border border-white/10 px-8 py-4">
-              <span className="block text-xs uppercase tracking-widest text-gray-500 mb-1">Reference Number</span>
+              <span className="block text-xs uppercase tracking-widest text-gray-400 mb-1">Reference Number</span>
               <span className="text-2xl font-mono text-white/40 tracking-widest">RM-{booking.id.toString().padStart(6, "0")}</span>
             </div>
           )}

@@ -31,7 +31,7 @@ export default function DriverAgreement() {
     <div className="py-24 min-h-screen">
       <PageSeo
         title="Chauffeur Agreement | Royal Midnight"
-        description="The independent contractor agreement between Royal Midnight and its chauffeurs: engagement, vehicle standards, compensation, compliance and cancellation."
+        description="The contractor agreement between Royal Midnight and its chauffeurs: vehicle standards, compensation, compliance and cancellation."
         path="/driver-agreement"
       />
       <div className="container mx-auto max-w-4xl px-4">

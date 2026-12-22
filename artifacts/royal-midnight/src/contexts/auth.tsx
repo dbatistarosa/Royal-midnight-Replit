@@ -39,14 +39,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const revision = useRef(0);
   const loggedOut = useRef(false);
+  const signedIn = useRef(false);
   const clearSession = useCallback(() => {
     revision.current++;
     setUser(null);
     setToken(null);
     setDriverId(null);
     setAuthTokenGetter(null);
-    void queryClient.cancelQueries();
-    queryClient.clear();
+    // Only an account leaves private data behind. For a visitor this used to
+    // throw away the public prices on every check.
+    if (signedIn.current) {
+      signedIn.current = false;
+      void queryClient.cancelQueries();
+      queryClient.clear();
+    }
     try {
       localStorage.removeItem("rm_auth");
     } catch {
@@ -78,6 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           driverId?: number | null;
         };
         if (!active || started !== revision.current) return;
+        signedIn.current = true;
         setUser(data.user);
         setDriverId(data.driverId ?? null);
       } catch {
@@ -107,6 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   ) {
     loggedOut.current = false;
     clearSession();
+    signedIn.current = true;
     setUser(nextUser);
     // Web authentication is cookie-only. Keeping a bearer token in React state
     // would make accidental token exposure in browser code easy again.

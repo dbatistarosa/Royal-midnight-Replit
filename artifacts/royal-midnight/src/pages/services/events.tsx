@@ -7,8 +7,8 @@ export default function Events() {
   return (
     <div className="py-24">
       <PageSeo
-        title="Luxury Event Transportation South Florida | Weddings, Galas & More"
-        description="Arrive in style with Royal Midnight's luxury event transportation. Premium black cars for weddings, galas, concerts, and special occasions across Miami, Fort Lauderdale, and Palm Beach."
+        title="Event Transportation South Florida – Royal Midnight"
+        description="Private cars for weddings, galas, concerts and special occasions in Miami, Fort Lauderdale and Palm Beach."
         path="/services/events"
         schema={SCHEMA.events}
       />

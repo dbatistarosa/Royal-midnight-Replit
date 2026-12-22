@@ -363,7 +363,7 @@ function BookingDetailPanel({ booking, showEarnings }: { booking: BookingRow; sh
           <div className="flex items-start gap-2">
             <Car className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-[10px] uppercase tracking-widest text-gray-600">Vehicle</p>
+              <p className="text-xs uppercase tracking-widest text-gray-400">Vehicle</p>
               <p className="text-xs text-gray-300">{vehicleLabel(booking.vehicleClass)}</p>
             </div>
           </div>
@@ -372,7 +372,7 @@ function BookingDetailPanel({ booking, showEarnings }: { booking: BookingRow; sh
           <div className="flex items-start gap-2">
             <Users className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-[10px] uppercase tracking-widest text-gray-600">Passengers</p>
+              <p className="text-xs uppercase tracking-widest text-gray-400">Passengers</p>
               <p className="text-xs text-gray-300">{booking.passengers}</p>
             </div>
           </div>
@@ -381,7 +381,7 @@ function BookingDetailPanel({ booking, showEarnings }: { booking: BookingRow; sh
           <div className="flex items-start gap-2">
             <Briefcase className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-[10px] uppercase tracking-widest text-gray-600">Luggage</p>
+              <p className="text-xs uppercase tracking-widest text-gray-400">Luggage</p>
               <p className="text-xs text-gray-300">{booking.luggageCount} {booking.luggageCount === 1 ? "bag" : "bags"}</p>
             </div>
           </div>
@@ -390,7 +390,7 @@ function BookingDetailPanel({ booking, showEarnings }: { booking: BookingRow; sh
           <div className="flex items-start gap-2">
             <Phone className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-[10px] uppercase tracking-widest text-gray-600">Phone</p>
+              <p className="text-xs uppercase tracking-widest text-gray-400">Phone</p>
               <p className="text-xs text-gray-300">{booking.passengerPhone}</p>
             </div>
           </div>
@@ -404,17 +404,17 @@ function BookingDetailPanel({ booking, showEarnings }: { booking: BookingRow; sh
           <div className="flex items-start gap-2">
             <DollarSign className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-[10px] uppercase tracking-widest text-gray-600">Your Earnings</p>
+              <p className="text-xs uppercase tracking-widest text-gray-400">Your Earnings</p>
               <p className="text-xs text-primary font-semibold">${booking.driverEarnings.toFixed(2)}</p>
               {/* Broken down when it is more than just the fare, so the driver
                   can check the number rather than take it on trust. */}
               {(booking.driverExtrasEarnings ?? 0) > 0 && (
-                <p className="text-[10px] text-emerald-400/80">
+                <p className="text-xs text-emerald-400/80">
                   incl. ${booking.driverExtrasEarnings!.toFixed(2)} add-ons
                 </p>
               )}
               {(booking.driverOvertimeEarnings ?? 0) > 0 && (
-                <p className="text-[10px] text-amber-300/80">
+                <p className="text-xs text-amber-300/80">
                   incl. ${booking.driverOvertimeEarnings!.toFixed(2)} extra time
                 </p>
               )}
@@ -426,7 +426,7 @@ function BookingDetailPanel({ booking, showEarnings }: { booking: BookingRow; sh
         <div className="flex items-start gap-2 pt-1">
           <MessageSquare className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
           <div>
-            <p className="text-[10px] uppercase tracking-widest text-gray-600 mb-0.5">Special Requests</p>
+            <p className="text-xs uppercase tracking-widest text-gray-400 mb-0.5">Special Requests</p>
             <p className="text-xs text-gray-400 italic">{booking.specialRequests}</p>
           </div>
         </div>
@@ -437,12 +437,12 @@ function BookingDetailPanel({ booking, showEarnings }: { booking: BookingRow; sh
       <CharterDetails booking={booking} audience="driver" />
       {booking.charterMode === "hourly" && (booking.itinerary?.length ?? 0) > 0 && (
         <div className="border border-white/10 bg-white/[0.02] p-3 space-y-2">
-          <p className="text-[10px] uppercase tracking-widest text-primary">Hourly itinerary</p>
+          <p className="text-xs uppercase tracking-widest text-primary">Hourly itinerary</p>
           {[...(booking.itinerary ?? [])].sort((a, b) => a.sequence - b.sequence).map(item => (
             <div key={item.id} className="flex items-start gap-2 text-xs">
-              <span className={item.arrivedAt ? "text-green-400" : "text-gray-500"}>{item.arrivedAt ? "✓" : "○"}</span>
+              <span className={item.arrivedAt ? "text-green-400" : "text-gray-400"}>{item.arrivedAt ? "✓" : "○"}</span>
               <div>
-                <span className="text-gray-500 uppercase tracking-wider mr-2">
+                <span className="text-gray-400 uppercase tracking-wider mr-2">
                   {item.kind === "final" ? "Final" : `Stop ${item.sequence + 1}`}
                 </span>
                 <span className="text-gray-200">{item.address}</span>
@@ -584,7 +584,7 @@ function TripActionButton({
     if (!checklistDone && showChecklist) {
       return (
         <div className="border border-primary/30 bg-primary/5 p-3 space-y-2">
-          <p className="text-[10px] uppercase tracking-widest text-primary mb-2">Pre-Ride Checklist</p>
+          <p className="text-xs uppercase tracking-widest text-primary mb-2">Pre-Ride Checklist</p>
           {CHECKLIST_ITEMS.map((item, i) => (
             <label key={i} className="flex items-center gap-2 cursor-pointer text-xs text-gray-300">
               <input
@@ -774,7 +774,7 @@ function BookingCard({ booking, authHeader, onRefresh }: { booking: BookingRow; 
 
       <button
         onClick={() => setExpanded(e => !e)}
-        className="mt-3 w-full flex items-center justify-center gap-1.5 text-[10px] uppercase tracking-widest text-gray-600 hover:text-primary transition-colors py-1.5"
+        className="mt-3 w-full flex items-center justify-center gap-1.5 text-xs uppercase tracking-widest text-gray-400 hover:text-primary transition-colors py-1.5"
       >
         {expanded ? (
           <><ChevronUp className="w-3 h-3" /> Hide Details</>
@@ -930,7 +930,7 @@ function AvailableRideCard({
         {(booking.extras ?? []).map(e => (
           <span
             key={e.id}
-            className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] uppercase tracking-widest border ${
+            className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs uppercase tracking-widest border ${
               e.paidToDriver
                 ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300"
                 : "border-white/15 bg-white/5 text-gray-400"
@@ -946,7 +946,7 @@ function AvailableRideCard({
 
       <button
         onClick={() => setExpanded(e => !e)}
-        className="mt-3 w-full flex items-center justify-center gap-1.5 text-[10px] uppercase tracking-widest text-gray-600 hover:text-primary transition-colors py-1"
+        className="mt-3 w-full flex items-center justify-center gap-1.5 text-xs uppercase tracking-widest text-gray-400 hover:text-primary transition-colors py-1"
       >
         {expanded ? (
           <><ChevronUp className="w-3 h-3" /> Hide Details</>
@@ -988,7 +988,7 @@ function AvailableRideCard({
                 >
                   {[v.color, v.year, v.make, v.model].filter(Boolean).join(" ") || `Vehicle #${v.id}`}
                   {v.regPlate && <span className="ml-2 font-mono text-xs text-muted-foreground">({v.regPlate})</span>}
-                  {v.isDefault && <span className="ml-2 text-[10px] text-primary uppercase tracking-widest">default</span>}
+                  {v.isDefault && <span className="ml-2 text-xs text-primary uppercase tracking-widest">default</span>}
                 </button>
               ))}
             </div>
@@ -1565,7 +1565,7 @@ export default function DriverDashboard() {
                     <XCircle className="w-4 h-4 text-red-400 flex-shrink-0" />
                     {dt}
                     {compliance.currentExpiries[dt] && (
-                      <span className="text-gray-500 text-xs ml-auto">Expired {compliance.currentExpiries[dt]}</span>
+                      <span className="text-gray-400 text-xs ml-auto">Expired {compliance.currentExpiries[dt]}</span>
                     )}
                   </div>
                 ))}
@@ -1578,7 +1578,7 @@ export default function DriverDashboard() {
               <Upload className="w-4 h-4" />
               Upload Documents Now
             </a>
-            <p className="text-xs text-gray-600 mt-4">
+            <p className="text-xs text-gray-400 mt-4">
               Your hold will be lifted once an admin approves your renewed documents.
             </p>
           </div>
