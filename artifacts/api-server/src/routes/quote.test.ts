@@ -102,11 +102,24 @@ describe("a price needs a verified route", () => {
 describe("longest trip sold online", () => {
   const miles = (n: number) => { state.route = { distance: 1609.344 * n, duration: n * 60 }; };
 
-  it("sells the longest Florida airport run but not a cross-country one", async () => {
-    miles(680);
+  it("sells Miami to Jacksonville airport, and nothing longer", async () => {
+    miles(365);
     expect(await refusal(trip)).toBe("quoted");
-    miles(1231);
+    miles(480);
     expect(await refusal(trip)).toBe("DISTANCE_LIMIT");
+  });
+
+  it("stays inside Florida, even when another state is closer than the limit", async () => {
+    const brunswick = "1201 Glynn Ave, Brunswick, Georgia 31520, United States";
+    const floridaAve = "12 Florida Ave, Savannah, Georgia 31404, United States";
+    state.geocode[brunswick] = [hit(brunswick, [-81.47, 31.15])];
+    state.geocode[floridaAve] = [hit(floridaAve, [-81.06, 32.05])];
+    miles(330);
+    expect(await refusal({ ...trip, dropoffAddress: brunswick })).toBe("OUTSIDE_FLORIDA");
+    expect(await refusal({ ...trip, dropoffAddress: floridaAve })).toBe("OUTSIDE_FLORIDA");
+    expect(await refusal({ ...trip, waypoints: [brunswick] })).toBe("OUTSIDE_FLORIDA");
+    expect(await refusal({ ...trip, charterMode: "hourly", charterHours: 12, waypoints: [brunswick] })).toBe("OUTSIDE_FLORIDA");
+    expect(await refusal({ ...trip, dropoffAddress: brunswick, skipDistanceLimit: true })).toBe("quoted");
   });
 
   it("follows the limit set by the admin, and ignores nonsense in it", async () => {
@@ -141,6 +154,20 @@ describe("hourly charter without intermediate stops", () => {
   it("still measures the stops when there are any", async () => {
     state.route = { distance: 1609.344 * 200, duration: 14400 };
     expect(await refusal({ ...charter, waypoints: [BEACH] })).toBe("HOURLY_MILEAGE_LIMIT");
+  });
+
+  it("measures a round trip out to the stop and back", async () => {
+    state.route = { distance: 1609.344 * 24, duration: 60 * 70 };
+    expect(await computeQuote({ ...charter, dropoffAddress: BRICKELL, waypoints: [BEACH] })).toMatchObject({
+      ok: true,
+      quote: { estimatedDistance: 24, estimatedDuration: 70, subtotal: 225 },
+    });
+  });
+
+  it("asks for more hours when the driving alone does not fit", async () => {
+    state.route = { distance: 1609.344 * 60, duration: 3 * 3600 + 600 };
+    expect(await refusal({ ...charter, waypoints: [BEACH] })).toBe("HOURLY_TIME_LIMIT");
+    expect(await refusal({ ...charter, charterHours: 4, waypoints: [BEACH] })).toBe("quoted");
   });
 
   it("does not sell a transfer from an address to itself", async () => {

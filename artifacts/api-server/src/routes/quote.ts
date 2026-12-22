@@ -58,7 +58,7 @@ function isPlausibleMatch(query: string, hit: GeocodeHit): boolean {
 }
 
 /** Forward-geocode an address to Mapbox [lng, lat] coordinates. */
-async function geocodeMapbox(address: string, token: string): Promise<[number, number] | null> {
+async function geocodeMapbox(address: string, token: string): Promise<{ center: [number, number]; inFlorida: boolean } | null> {
   const url = new URL(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(address)}.json`);
   url.searchParams.set("access_token", token);
   url.searchParams.set("limit", "1");
@@ -66,14 +66,18 @@ async function geocodeMapbox(address: string, token: string): Promise<[number, n
   const res = await fetch(url.toString());
   const data = await res.json() as { features?: GeocodeHit[] };
   const hit = data.features?.[0];
-  return hit && isPlausibleMatch(address, hit) ? hit.center : null;
+  if (!hit || !isPlausibleMatch(address, hit)) return null;
+  // The state is its own part of the name: ", Florida 33131, United States".
+  // "Florida Ave, Savannah, Georgia" is not in Florida.
+  const inFlorida = !hit.place_name || /(^|, )Florida( \d{5})?(,|$)/i.test(hit.place_name);
+  return { center: hit.center, inFlorida };
 }
 
 async function getDirectionsDistance(
   pickup: string,
   dropoff: string,
   waypoints?: string[],
-): Promise<{ distance: number; duration: number } | null> {
+): Promise<{ distance: number; duration: number; inFlorida: boolean } | null> {
   const token = process.env.MAPBOX_ACCESS_TOKEN;
   if (!token) return null;
 
@@ -84,16 +88,18 @@ async function getDirectionsDistance(
   try {
     // Mapbox Directions takes coordinates, not addresses, so geocode every
     // stop first, then request the whole multi-stop route in one call.
-    const coords = await Promise.all([origin, ...stops, destination].map((addr) => geocodeMapbox(addr, token)));
-    if (coords.some((c) => !c)) return null;
+    const places = await Promise.all([origin, ...stops, destination].map((addr) => geocodeMapbox(addr, token)));
+    if (places.some((p) => !p)) return null;
+    const coords = places.map((p) => p!.center);
+    const inFlorida = places.every((p) => p!.inFlorida);
 
     // An hourly charter may simply return to its pickup. There is no road to
     // measure between a point and itself.
-    if (coords.every((c) => c![0] === coords[0]![0] && c![1] === coords[0]![1])) {
-      return { distance: 0, duration: 0 };
+    if (coords.every((c) => c[0] === coords[0]![0] && c[1] === coords[0]![1])) {
+      return { distance: 0, duration: 0, inFlorida };
     }
 
-    const coordString = coords.map((c) => `${c![0]},${c![1]}`).join(";");
+    const coordString = coords.map((c) => `${c[0]},${c[1]}`).join(";");
     const url = new URL(`https://api.mapbox.com/directions/v5/mapbox/driving/${coordString}`);
     url.searchParams.set("access_token", token);
     url.searchParams.set("geometries", "geojson");
@@ -111,6 +117,7 @@ async function getDirectionsDistance(
     return {
       distance: Math.round((route.distance / 1609.344) * 10) / 10,
       duration: Math.round(route.duration / 60),
+      inFlorida,
     };
   } catch {
     return null;
@@ -124,8 +131,8 @@ async function geocodeAddress(address: string): Promise<{ lat: number; lng: numb
   const token = process.env.MAPBOX_ACCESS_TOKEN;
   if (!token) return null;
   try {
-    const coord = await geocodeMapbox(address, token);
-    return coord ? { lat: coord[1], lng: coord[0] } : null;
+    const place = await geocodeMapbox(address, token);
+    return place ? { lat: place.center[1], lng: place.center[0] } : null;
   } catch {
     return null;
   }
@@ -212,9 +219,18 @@ export async function getMinCharterHours(): Promise<number> {
 }
 
 /** Longest point-to-point trip priced online, in road miles, until an admin
- *  sets `max_quote_miles` in Settings. Miami to Pensacola, the farthest airport
- *  the site offers, is about 680. */
-export const DEFAULT_MAX_QUOTE_MILES = 700;
+ *  sets `max_quote_miles` in Settings. Miami to Jacksonville airport, with a
+ *  little room for the Miami end. */
+export const DEFAULT_MAX_QUOTE_MILES = 375;
+
+const OUTSIDE_FLORIDA: QuoteOutcome = {
+  ok: false,
+  status: 422,
+  body: {
+    error: "Online prices cover trips within Florida. Trips to other states are quoted personally.",
+    code: "OUTSIDE_FLORIDA",
+  },
+};
 
 async function getMaxQuoteMiles(): Promise<number> {
   const raw = parseFloat(await getSetting("max_quote_miles", ""));
@@ -463,6 +479,7 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteOutcome> {
         },
       };
     }
+    if (!mapsResult.inFlorida && !input.skipDistanceLimit) return OUTSIDE_FLORIDA;
     estimatedDistance = mapsResult.distance;
     estimatedDuration = mapsResult.duration;
     const allowedMiles = charterHours * DEFAULT_MAX_MILES_PER_HOUR;
@@ -475,6 +492,19 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteOutcome> {
           code: "HOURLY_MILEAGE_LIMIT",
           estimatedDistance,
           allowedMiles,
+        },
+      };
+    }
+    // Driving alone, before any waiting at the stops.
+    if (estimatedDuration > charterHours * 60) {
+      const hoursNeeded = Math.ceil(estimatedDuration / 60);
+      return {
+        ok: false,
+        status: 400,
+        body: {
+          error: `Driving this itinerary takes about ${(estimatedDuration / 60).toFixed(1)} hours, more than the ${charterHours} booked. Please select ${hoursNeeded} hours or more.`,
+          code: "HOURLY_TIME_LIMIT",
+          hoursNeeded,
         },
       };
     }
@@ -494,6 +524,7 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteOutcome> {
         },
       };
     }
+    if (!mapsResult.inFlorida && !input.skipDistanceLimit) return OUTSIDE_FLORIDA;
     estimatedDistance = mapsResult.distance;
     estimatedDuration = mapsResult.duration;
     const maxMiles = input.skipDistanceLimit ? Infinity : await getMaxQuoteMiles();

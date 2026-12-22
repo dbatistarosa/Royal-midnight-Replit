@@ -107,7 +107,7 @@ const SETTING_FIELDS: SettingField[] = [
 const SERVER_DEFAULTS: Record<string, string> = {
   min_booking_hours: "2",
   min_charter_hours: "3",
-  max_quote_miles: "700",
+  max_quote_miles: "375",
   driver_confirm_window_minutes: "120",
   driver_release_minutes: "45",
   florida_tax_rate: "0.07",
