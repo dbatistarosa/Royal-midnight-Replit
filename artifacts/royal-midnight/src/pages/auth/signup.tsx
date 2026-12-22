@@ -1,3 +1,4 @@
+import logo from "@/assets/logo.webp";
 import { Link, useLocation } from "wouter";
 import { PageSeo } from "@/components/PageSeo";
 import { useForm } from "react-hook-form";
@@ -72,7 +73,7 @@ export default function Signup() {
       <div className="w-full max-w-md">
         <div className="text-center mb-12">
           <Link href="/" className="block mb-8">
-            <img src="/royal-midnight-logo-transparent.png" alt="Royal Midnight" className="h-28 w-auto mx-auto max-w-xs object-contain" />
+            <img src={logo} width={400} height={298} alt="Royal Midnight" className="h-28 w-auto mx-auto max-w-xs object-contain" />
           </Link>
           <h1 className="text-3xl font-serif text-white mb-2">Create Account</h1>
           <p className="text-gray-400 text-sm">Join the Royal Midnight experience</p>

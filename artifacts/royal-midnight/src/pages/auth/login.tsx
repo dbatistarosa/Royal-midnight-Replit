@@ -1,3 +1,4 @@
+import logo from "@/assets/logo.webp";
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { PageSeo } from "@/components/PageSeo";
@@ -118,7 +119,7 @@ export default function Login() {
       <div className="w-full max-w-md">
         <div className="text-center mb-12">
           <Link href="/" className="block mb-8">
-            <img src="/royal-midnight-logo-transparent.png" alt="Royal Midnight" className="h-28 w-auto mx-auto max-w-xs object-contain" />
+            <img src={logo} width={400} height={298} alt="Royal Midnight" className="h-28 w-auto mx-auto max-w-xs object-contain" />
           </Link>
           {mode === "login" ? (
             <>

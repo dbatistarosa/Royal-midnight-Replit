@@ -1,3 +1,4 @@
+import logo from "@/assets/logo.webp";
 import { Link, useLocation } from "wouter";
 import { Menu, X, User, LogOut, LayoutDashboard, Car, Phone } from "lucide-react";
 import { PHONE_DISPLAY, PHONE_TEL } from "@/lib/constants";
@@ -82,7 +83,7 @@ export function Navbar() {
     >
       <div className="container mx-auto px-6 flex items-center justify-between">
         <Link href="/" className="flex items-center">
-          <img src="/royal-midnight-logo-transparent.png" alt="Royal Midnight" className="h-24 w-auto max-w-[260px] object-contain object-left" />
+          <img src={logo} width={400} height={298} alt="Royal Midnight" className="h-24 w-auto max-w-[260px] object-contain object-left" />
         </Link>
 
         {/* Desktop Nav */}

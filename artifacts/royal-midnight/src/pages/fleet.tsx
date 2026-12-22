@@ -2,6 +2,7 @@ import { useVehicleClasses } from "@/hooks/useVehicleClasses";
 import { Link } from "wouter";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { VehiclePhoto } from "@/components/VehiclePhoto";
 import { PageSeo } from "@/components/PageSeo";
 
 export default function Fleet() {
@@ -37,11 +38,11 @@ export default function Fleet() {
             >
               <div className="w-full md:w-3/5 relative aspect-video">
                 <div className="absolute inset-0 bg-primary/20 blur-3xl -z-10 rounded-full mix-blend-screen transform scale-75"></div>
-                <img 
-                  src={vehicle.image} 
+                <VehiclePhoto
+                  src={vehicle.image}
                   alt={vehicle.name} 
                   className="w-full h-full object-cover border border-white/10"
-                  loading="lazy"
+                  sizes="(min-width: 768px) 60vw, 100vw"
                   width={1408}
                   height={768}
                 />
@@ -54,7 +55,7 @@ export default function Fleet() {
                   <span className="inline-block text-[10px] uppercase tracking-widest border border-amber-500/50 text-amber-300 px-2 py-0.5 mb-4">On request</span>
                 )}
                 <p className="text-gray-400 text-base sm:text-lg mb-6 sm:mb-8 leading-relaxed">
-                  {vehicle.description} Perfect for airport transfers, executive road shows, or a discrete night out.
+                  {vehicle.description} Perfect for airport transfers, executive road shows, or a discreet night out.
                 </p>
                 
                 <div className="grid grid-cols-2 gap-6 mb-10 border-t border-b border-white/10 py-6">

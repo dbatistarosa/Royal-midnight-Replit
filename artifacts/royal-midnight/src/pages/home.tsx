@@ -4,6 +4,9 @@ import { Button } from "@/components/ui/button";
 import { AIRPORTS } from "@/lib/constants";
 import { useVehicleClasses } from "@/hooks/useVehicleClasses";
 import { PlacesAutocomplete } from "@/components/maps/PlacesAutocomplete";
+import { VehiclePhoto } from "@/components/VehiclePhoto";
+import heroImage from "@/assets/hero-bg.webp";
+import interiorImage from "@/assets/interior.webp";
 import { PageSeo } from "@/components/PageSeo";
 import { BusinessSameAs } from "@/components/BusinessSameAs";
 
@@ -38,7 +41,7 @@ export default function Home() {
       <section className="relative h-screen min-h-[700px] flex items-center pt-20">
         <div className="absolute inset-0 z-0">
           <img
-            src="/hero-bg.webp"
+            src={heroImage}
             alt="Luxury black sedan at night"
             className="w-full h-full object-cover object-center opacity-60"
             loading="eager"
@@ -134,12 +137,11 @@ export default function Home() {
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 md:gap-8">
             {isMounted && vehicleClasses.slice(0, 3).map((vehicle) => (
               <div key={vehicle.id} className="group relative overflow-hidden bg-black border border-white/5 aspect-[4/3]">
-                <img
+                <VehiclePhoto
                   src={vehicle.image}
                   alt={vehicle.name}
+                  sizes="(min-width: 768px) 33vw, 100vw"
                   className="w-full h-full object-cover opacity-60 group-hover:opacity-80 group-hover:scale-105 transition-all duration-700"
-                  loading="lazy"
-                  decoding="async"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent"></div>
                 <div className="absolute bottom-0 left-0 p-8 text-left w-full">
@@ -167,7 +169,7 @@ export default function Home() {
       <section className="relative h-[600px] flex items-center justify-center">
         <div className="absolute inset-0 z-0">
           <img
-            src="/interior.webp"
+            src={interiorImage}
             alt="Luxury interior"
             className="w-full h-full object-cover opacity-50"
             loading="lazy"
