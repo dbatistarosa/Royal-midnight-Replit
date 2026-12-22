@@ -1,10 +1,12 @@
 -- The API already refuses these before it signs an upload, but the storage
--- service took any file at a signed address. Undo by setting both columns NULL.
+-- service took any file at a signed address. The private bucket also takes
+-- application/octet-stream: recent chauffeur documents were stored that way. Undo by setting both columns NULL.
 DO $$
 BEGIN
   IF to_regclass('storage.buckets') IS NOT NULL THEN
     UPDATE storage.buckets SET file_size_limit = 10485760, allowed_mime_types = ARRAY[
-      'image/png','image/jpeg','image/gif','image/webp','image/avif','application/pdf']
+      'image/png','image/jpeg','image/gif','image/webp','image/avif','application/pdf',
+      'application/octet-stream']
       WHERE id = 'object-storage';
     UPDATE storage.buckets SET file_size_limit = 8388608, allowed_mime_types = ARRAY[
       'image/png','image/jpeg','image/gif','image/webp','image/avif']
