@@ -202,7 +202,7 @@ export default function Home() {
         </div>
         <div className="relative z-10 text-center px-6 max-w-4xl mx-auto">
           <h2 className="text-4xl md:text-6xl font-serif text-white mb-8 italic">"The anticipation of the journey should equal the destination."</h2>
-          <Button asChild className="bg-primary text-black hover:bg-primary/90 font-medium uppercase tracking-widest text-sm px-12 py-7 rounded-none">
+          <Button asChild className="bg-primary text-black hover:bg-primary/90 font-medium uppercase tracking-widest text-sm px-8 sm:px-12 py-7 rounded-none">
             <Link href="/book">
               Begin Your Journey
             </Link>

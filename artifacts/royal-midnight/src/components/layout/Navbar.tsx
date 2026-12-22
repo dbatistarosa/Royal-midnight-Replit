@@ -173,17 +173,27 @@ export function Navbar() {
           )}
         </div>
 
-        {/* Mobile: call button stays in the bar, not hidden behind the menu */}
-        <div className="lg:hidden flex items-center gap-5">
+        {/* Phones get Reserve in the bar and the number inside the menu, so
+            the easiest tap is a booking and not a call. Tablets fit both. */}
+        <div className="lg:hidden flex items-center gap-4 sm:gap-5">
           <a
             href={`tel:${PHONE_TEL}`}
             aria-label={`Call ${PHONE_DISPLAY}`}
-            className="flex items-center justify-center w-10 h-10 border border-primary/40 text-primary hover:bg-primary/10 transition-colors"
+            className={`${isDriver ? "flex" : "hidden md:flex"} items-center justify-center w-11 h-11 border border-primary/40 text-primary hover:bg-primary/10 transition-colors`}
           >
             <Phone size={18} />
           </a>
+          {!isDriver && (
+            <Link
+              href="/book"
+              onClick={() => { setMobileMenuOpen(false); window.scrollTo({ top: 0 }); }}
+              className="flex items-center justify-center h-11 px-4 sm:px-6 bg-primary text-black hover:bg-primary/90 font-medium uppercase tracking-wider text-xs transition-colors"
+            >
+              Reserve
+            </Link>
+          )}
           <button
-            className="text-white"
+            className="text-white flex items-center justify-center w-11 h-11 -mr-2.5"
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           >
@@ -228,6 +238,13 @@ export function Navbar() {
               </Link>
             </Button>
           )}
+          <a
+            href={`tel:${PHONE_TEL}`}
+            className="flex items-center gap-3 text-sm tracking-wider text-gray-300"
+          >
+            <Phone className="w-4 h-4" />
+            Call {PHONE_DISPLAY}
+          </a>
         </div>
       )}
     </nav>
