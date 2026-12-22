@@ -5,9 +5,9 @@ import { GetQuoteBody, GetQuoteResponse } from "@workspace/api-zod";
 import { optionalAuth } from "../middleware/auth.js";
 import { quoteLimiter } from "../lib/rateLimit.js";
 import {
+  airportCodeOf,
   isAirportTrip,
   resolveAddress,
-  fallbackDistance,
   pointInZone,
   normalizePercentRate,
   computeFareBreakdown,
@@ -32,22 +32,52 @@ export const DEFAULT_INCLUDED_MILES: Record<string, number> = {
   suv: 0,
 };
 
+type GeocodeHit = { center: [number, number]; place_name?: string; place_type?: string[] };
+
+const GENERIC_PLACE_WORDS = new Set([
+  "florida", "united", "states", "usa", "street", "avenue", "ave", "road", "drive", "boulevard", "blvd", "lane", "court", "the", "and",
+]);
+
+const placeWords = (text: string) =>
+  text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
+/**
+ * Mapbox always answers with its closest guess, even for text that is not a
+ * place, and that guess was then measured and priced. Require the answer to
+ * share a word with the question (first four letters, so typos still pass),
+ * and to be more precise than a whole state.
+ */
+function isPlausibleMatch(query: string, hit: GeocodeHit): boolean {
+  if (hit.place_type?.some((type) => type === "region" || type === "country")) return false;
+  if (!hit.place_name) return true;
+  const asked = placeWords(query);
+  const named = asked.filter((w) => /[a-z]/.test(w) && w.length >= 3 && !GENERIC_PLACE_WORDS.has(w));
+  const wanted = named.length ? named : asked.filter((w) => /^\d+$/.test(w));
+  const found = placeWords(hit.place_name);
+  return wanted.some((w) => found.some((f) => f.slice(0, 4) === w.slice(0, 4)));
+}
+
 /** Forward-geocode an address to Mapbox [lng, lat] coordinates. */
-async function geocodeMapbox(address: string, token: string): Promise<[number, number] | null> {
+async function geocodeMapbox(address: string, token: string): Promise<{ center: [number, number]; inFlorida: boolean } | null> {
   const url = new URL(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(address)}.json`);
   url.searchParams.set("access_token", token);
   url.searchParams.set("limit", "1");
   url.searchParams.set("country", "US");
   const res = await fetch(url.toString());
-  const data = await res.json() as { features?: Array<{ center: [number, number] }> };
-  return data.features?.[0]?.center ?? null;
+  const data = await res.json() as { features?: GeocodeHit[] };
+  const hit = data.features?.[0];
+  if (!hit || !isPlausibleMatch(address, hit)) return null;
+  // The state is its own part of the name: ", Florida 33131, United States".
+  // "Florida Ave, Savannah, Georgia" is not in Florida.
+  const inFlorida = !hit.place_name || /(^|, )Florida( \d{5})?(,|$)/i.test(hit.place_name);
+  return { center: hit.center, inFlorida };
 }
 
 async function getDirectionsDistance(
   pickup: string,
   dropoff: string,
   waypoints?: string[],
-): Promise<{ distance: number; duration: number } | null> {
+): Promise<{ distance: number; duration: number; inFlorida: boolean } | null> {
   const token = process.env.MAPBOX_ACCESS_TOKEN;
   if (!token) return null;
 
@@ -58,10 +88,18 @@ async function getDirectionsDistance(
   try {
     // Mapbox Directions takes coordinates, not addresses, so geocode every
     // stop first, then request the whole multi-stop route in one call.
-    const coords = await Promise.all([origin, ...stops, destination].map((addr) => geocodeMapbox(addr, token)));
-    if (coords.some((c) => !c)) return null;
+    const places = await Promise.all([origin, ...stops, destination].map((addr) => geocodeMapbox(addr, token)));
+    if (places.some((p) => !p)) return null;
+    const coords = places.map((p) => p!.center);
+    const inFlorida = places.every((p) => p!.inFlorida);
 
-    const coordString = coords.map((c) => `${c![0]},${c![1]}`).join(";");
+    // An hourly charter may simply return to its pickup. There is no road to
+    // measure between a point and itself.
+    if (coords.every((c) => c[0] === coords[0]![0] && c[1] === coords[0]![1])) {
+      return { distance: 0, duration: 0, inFlorida };
+    }
+
+    const coordString = coords.map((c) => `${c[0]},${c[1]}`).join(";");
     const url = new URL(`https://api.mapbox.com/directions/v5/mapbox/driving/${coordString}`);
     url.searchParams.set("access_token", token);
     url.searchParams.set("geometries", "geojson");
@@ -79,6 +117,7 @@ async function getDirectionsDistance(
     return {
       distance: Math.round((route.distance / 1609.344) * 10) / 10,
       duration: Math.round(route.duration / 60),
+      inFlorida,
     };
   } catch {
     return null;
@@ -92,8 +131,8 @@ async function geocodeAddress(address: string): Promise<{ lat: number; lng: numb
   const token = process.env.MAPBOX_ACCESS_TOKEN;
   if (!token) return null;
   try {
-    const coord = await geocodeMapbox(address, token);
-    return coord ? { lat: coord[1], lng: coord[0] } : null;
+    const place = await geocodeMapbox(address, token);
+    return place ? { lat: place.center[1], lng: place.center[0] } : null;
   } catch {
     return null;
   }
@@ -177,6 +216,25 @@ export async function getMinCharterHours(): Promise<number> {
   const raw = parseFloat(await getSetting("min_charter_hours", String(DEFAULT_MIN_CHARTER_HOURS)));
   if (!Number.isFinite(raw) || raw < 1) return 1;
   return Math.min(raw, 24);
+}
+
+/** Longest point-to-point trip priced online, in road miles, until an admin
+ *  sets `max_quote_miles` in Settings. Miami to Jacksonville airport, with a
+ *  little room for the Miami end. */
+export const DEFAULT_MAX_QUOTE_MILES = 375;
+
+const OUTSIDE_FLORIDA: QuoteOutcome = {
+  ok: false,
+  status: 422,
+  body: {
+    error: "Online prices cover trips within Florida. Trips to other states are quoted personally.",
+    code: "OUTSIDE_FLORIDA",
+  },
+};
+
+async function getMaxQuoteMiles(): Promise<number> {
+  const raw = parseFloat(await getSetting("max_quote_miles", ""));
+  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_MAX_QUOTE_MILES;
 }
 
 /** Fetch active pricing rule for a given vehicle class from the DB.
@@ -297,6 +355,8 @@ export interface QuoteInput {
   /** Admins take charter bookings by phone and may agree a shorter block than
    *  the published minimum; the rule is for the public booking form. */
   skipCharterMinimumCheck?: boolean | undefined;
+  /** Admins may price a trip longer than the online limit, agreed by phone. */
+  skipDistanceLimit?: boolean | undefined;
 }
 
 export interface QuoteBreakdown {
@@ -388,12 +448,13 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteOutcome> {
     }
   }
 
+  // With no stop it is a transfer, which is sold by distance.
   if (charterMode === "hourly" && waypoints.length === 0) {
     return {
       ok: false,
       status: 400,
       body: {
-        error: "Hourly chauffeur service requires at least one intermediate stop.",
+        error: "Hourly service needs at least one stop before the final destination.",
         code: "HOURLY_STOP_REQUIRED",
       },
     };
@@ -425,11 +486,12 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteOutcome> {
         ok: false,
         status: 422,
         body: {
-          error: "We could not verify the complete hourly itinerary. Please select valid pickup, stop, and destination addresses.",
+          error: "We could not verify the complete hourly itinerary. Please select each address from the suggestions.",
           code: "HOURLY_ROUTE_UNVERIFIED",
         },
       };
     }
+    if (!mapsResult.inFlorida && !input.skipDistanceLimit) return OUTSIDE_FLORIDA;
     estimatedDistance = mapsResult.distance;
     estimatedDuration = mapsResult.duration;
     const allowedMiles = charterHours * DEFAULT_MAX_MILES_PER_HOUR;
@@ -445,14 +507,51 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteOutcome> {
         },
       };
     }
+    // Driving alone, before any waiting at the stops.
+    if (estimatedDuration > charterHours * 60) {
+      const hoursNeeded = Math.ceil(estimatedDuration / 60);
+      return {
+        ok: false,
+        status: 400,
+        body: {
+          error: `Driving this itinerary takes about ${(estimatedDuration / 60).toFixed(1)} hours, more than the ${charterHours} booked. Please select ${hoursNeeded} hours or more.`,
+          code: "HOURLY_TIME_LIMIT",
+          hoursNeeded,
+        },
+      };
+    }
     includedMiles = 0;
     billableMiles = 0;
   } else {
     // Route-based (single or multi-stop)
     const mapsResult = await getDirectionsDistance(pickupAddress, dropoffAddress, waypoints.length > 0 ? waypoints : undefined);
-    const fallback = fallbackDistance(pickupAddress, dropoffAddress);
-    estimatedDistance = mapsResult?.distance ?? fallback.distance;
-    estimatedDuration = mapsResult?.duration ?? fallback.duration;
+    // No measured route, no price: a guessed distance was sold as a fixed fare.
+    if (!mapsResult || mapsResult.distance <= 0) {
+      return {
+        ok: false,
+        status: 422,
+        body: {
+          error: "We could not find a driving route between these addresses. Please choose each address from the suggestions.",
+          code: "ROUTE_UNVERIFIED",
+        },
+      };
+    }
+    if (!mapsResult.inFlorida && !input.skipDistanceLimit) return OUTSIDE_FLORIDA;
+    estimatedDistance = mapsResult.distance;
+    estimatedDuration = mapsResult.duration;
+    const maxMiles = input.skipDistanceLimit ? Infinity : await getMaxQuoteMiles();
+    if (estimatedDistance > maxMiles) {
+      return {
+        ok: false,
+        status: 422,
+        body: {
+          error: `This trip is about ${Math.round(estimatedDistance)} miles. Trips over ${maxMiles} miles are quoted personally.`,
+          code: "DISTANCE_LIMIT",
+          estimatedDistance,
+          maxMiles,
+        },
+      };
+    }
     includedMiles = ruleIncludedMiles;
     // Base fare already covers the first `includedMiles` miles — only the
     // remainder is billed at the per-mile rate.
@@ -506,28 +605,8 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteOutcome> {
   });
 
   // ── Fixed hotel-to-airport route detection ────────────────────────────────
-  // Per-airport keywords so we can identify the destination airport code from
-  // a free-form Mapbox autocomplete address (which rarely contains the IATA code).
-  const AIRPORT_CODE_KEYWORDS: Record<string, string[]> = {
-    fll: ["fll", "fort lauderdale-hollywood", "fort lauderdale hollywood", "fort lauderdale international"],
-    mia: ["mia", "miami international", "miami intl"],
-    pbi: ["pbi", "palm beach international"],
-    opa: ["opa", "opa-locka", "opa locka", "opa locka executive"],
-    mco: ["mco", "orlando international"],
-    tpa: ["tpa", "tampa international"],
-    jax: ["jax", "jacksonville international"],
-    rsw: ["rsw", "southwest florida international", "fort myers"],
-    srq: ["srq", "sarasota bradenton"],
-    sfb: ["sfb", "orlando sanford"],
-  };
-
-  function detectAirportCode(addr: string): string | null {
-    const lower = addr.toLowerCase();
-    for (const [code, keywords] of Object.entries(AIRPORT_CODE_KEYWORDS)) {
-      if (keywords.some(k => lower.includes(k))) return code;
-    }
-    return null;
-  }
+  // Route rows store lower-case airport codes.
+  const detectAirportCode = (addr: string) => airportCodeOf(addr)?.toLowerCase() ?? null;
 
   const norm = (s: string) => s.toLowerCase().replace(/[^\w\s]/g, " ").replace(/\s+/g, " ").trim();
 
@@ -703,12 +782,23 @@ export function readQuoteExtensions(rawBody: unknown): {
   };
 }
 
+/** Not sellable, but still worth a price: the site offers to source the ride
+ *  and needs to say roughly what it would cost. Always an error status, so no
+ *  client can mistake the estimate for something it may charge. */
+export function noChauffeurResponse(quote: QuoteBreakdown) {
+  return {
+    error: "No chauffeur and vehicle in this category are available for that time and area.",
+    code: "FLEET_CAPACITY_UNAVAILABLE",
+    estimate: GetQuoteResponse.partial().parse(quote),
+  };
+}
+
 // The most expensive public endpoint: geocoding plus a Directions call per
 // request, both billed to our Mapbox account.
 router.post("/quote", quoteLimiter(), optionalAuth, async (req, res): Promise<void> => {
   const parsed = GetQuoteBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json(parsed.error.errors);
+    res.status(400).json(parsed.error.issues);
     return;
   }
 
@@ -740,6 +830,7 @@ router.post("/quote", quoteLimiter(), optionalAuth, async (req, res): Promise<vo
     userId: req.currentUser?.userId,
     skipLeadTimeCheck: isAdmin,
     skipCharterMinimumCheck: isAdmin,
+    skipDistanceLimit: isAdmin,
   });
 
   if (!outcome.ok) {
@@ -759,10 +850,7 @@ router.post("/quote", quoteLimiter(), optionalAuth, async (req, res): Promise<vo
       luggageCount: luggage,
     });
     if (!fleet.available) {
-      res.status(409).json({
-        error: "No chauffeur and vehicle in this category are available for that time and area.",
-        code: "FLEET_CAPACITY_UNAVAILABLE",
-      });
+      res.status(409).json(noChauffeurResponse(outcome.quote));
       return;
     }
   }

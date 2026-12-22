@@ -32,6 +32,9 @@ export default function Pricing() {
           {tiers.map((tier) => (
             <div key={tier.id} className="bg-card border border-border rounded-lg p-6 flex flex-col">
               <h3 className="font-serif text-2xl mb-2">{tier.name}</h3>
+              {tier.onRequest && (
+                <div><span className="inline-block text-[10px] uppercase tracking-widest border border-amber-500/50 text-amber-300 px-2 py-0.5 mb-4">On request</span></div>
+              )}
               <p className="text-muted-foreground text-sm mb-4">{tier.description}</p>
 
               <div className="mb-6 pb-6 border-b border-border">
@@ -60,7 +63,7 @@ export default function Pricing() {
                 href={`/book?class=${tier.vehicleClass}`}
                 className="w-full inline-flex items-center justify-center rounded-md text-sm font-medium border border-primary text-primary hover:bg-primary hover:text-primary-foreground h-10 transition-colors"
               >
-                Book Now
+                {tier.onRequest ? "Request a Quote" : "Book Now"}
               </Link>
             </div>
           ))}

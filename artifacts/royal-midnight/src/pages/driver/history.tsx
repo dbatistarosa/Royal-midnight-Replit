@@ -1,12 +1,12 @@
 ﻿import { useState, useEffect } from "react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import { LayoutDashboard, History, DollarSign, Star, User, Loader2, BarChart2, FileText, Car } from "lucide-react";
-import { format } from "date-fns";
 import { useDriverStatus } from "@/contexts/driverStatus";
 import { useAuth } from "@/contexts/auth";
 import { API_BASE } from "@/lib/constants";
 import { authHeaders } from "@/lib/authHeaders";
 import { driverNavItems } from "@/config/portalNav";
+import { formatFlorida } from "@/lib/floridaTime";
 
 
 type BookingRow = {
@@ -95,7 +95,7 @@ export default function DriverHistory() {
                   return (
                     <tr key={booking.id} className="hover:bg-background/50 transition-colors">
                       <td className="px-5 py-4 whitespace-nowrap text-sm">
-                        {format(new Date(booking.pickupAt), "MMM d, HH:mm")}
+                        {formatFlorida(booking.pickupAt, "MMM d, HH:mm")}
                       </td>
                       <td className="px-5 py-4">{booking.passengerName}</td>
                       <td className="px-5 py-4 max-w-[160px] truncate text-muted-foreground" title={`${booking.pickupAddress} → ${booking.dropoffAddress}`}>

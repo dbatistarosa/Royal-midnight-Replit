@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { API_BASE } from "@/lib/constants";
 import { useAuth } from "@/contexts/auth";
 import { adminNavItems } from "@/config/portalNav";
+import { formatFlorida } from "@/lib/floridaTime";
 
 type Lead = {
   id: number;
@@ -20,6 +21,8 @@ type Lead = {
   createdAt: string;
   updatedAt: string;
   reachedPayment: boolean;
+  /** Asked us to source a vehicle: waiting for an answer, not abandoned. */
+  isRequest: boolean;
   /** Unpaid web checkout that a payment link can finish (pickup > 2h ahead). */
   unpaidBooking: { id: number; payToken: string; amount: number | null; pickupAt: string | null } | null;
 };
@@ -38,7 +41,7 @@ function payWhatsappLink(lead: Lead): string {
 
 function payEmailLink(lead: Lead): string {
   const first = lead.name.split(" ")[0] ?? "";
-  const when = lead.pickupAt ? ` on ${format(new Date(lead.pickupAt), "EEEE, MMM d 'at' h:mm a")}` : "";
+  const when = lead.pickupAt ? ` on ${formatFlorida(lead.pickupAt, "EEEE, MMM d 'at' h:mm a")}` : "";
   const subject = "Complete your Royal Midnight reservation";
   const body = `Hi ${first},\n\nYour ride${when} is saved but the payment was not completed. You can finish your reservation securely here:\n\n${payUrl(lead)}\n\nIf you have any questions, just reply to this email.\n\nRoyal Midnight`;
   return `mailto:${lead.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -47,8 +50,10 @@ function payEmailLink(lead: Lead): string {
 function whatsappLink(lead: Lead): string {
   const digits = lead.phone.replace(/\D/g, "");
   const first = lead.name.split(" ")[0] ?? "";
-  const when = lead.pickupAt ? ` on ${format(new Date(lead.pickupAt), "MMM d")}` : "";
-  const text = `Hi ${first}, this is Royal Midnight. We saw you were booking a ride${when} — can we help you finish your reservation?`;
+  const when = lead.pickupAt ? ` on ${formatFlorida(lead.pickupAt, "MMM d")}` : "";
+  const text = lead.isRequest
+    ? `Hi ${first}, this is Royal Midnight. We received your vehicle request${when} — do you have a moment to go over the details?`
+    : `Hi ${first}, this is Royal Midnight. We saw you were booking a ride${when} — can we help you finish your reservation?`;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
@@ -88,7 +93,7 @@ export default function AdminLeads() {
         <div>
           <h1 className="font-serif text-2xl sm:text-3xl">Checkout Leads</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Saw a price and left their details, but have not booked. Contact them the same day.
+            Vehicle requests are waiting for your answer. The rest saw a price and left their details, but have not booked. Contact them the same day.
           </p>
         </div>
         <button
@@ -111,7 +116,9 @@ export default function AdminLeads() {
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-white font-medium">{lead.name}</p>
-                  {lead.reachedPayment ? (
+                  {lead.isRequest ? (
+                    <span className="text-[10px] uppercase tracking-widest border border-primary/60 text-primary px-2 py-0.5">Vehicle request</span>
+                  ) : lead.reachedPayment ? (
                     <span className="text-[10px] uppercase tracking-widest border border-amber-500/40 text-amber-400 px-2 py-0.5">Reached payment</span>
                   ) : (
                     <span className="text-[10px] uppercase tracking-widest border border-white/15 text-gray-400 px-2 py-0.5">Left at review</span>
@@ -122,7 +129,7 @@ export default function AdminLeads() {
                   <p className="text-sm text-gray-400 break-words">{lead.pickupAddress ?? "—"} → {lead.dropoffAddress ?? "—"}</p>
                 )}
                 <p className="text-xs text-gray-500">
-                  {lead.pickupAt && <>Ride {format(new Date(lead.pickupAt), "MMM d, yyyy h:mm a")} · </>}
+                  {lead.pickupAt && <>Ride {formatFlorida(lead.pickupAt, "MMM d, yyyy h:mm a")} · </>}
                   {lead.vehicleClass && <span className="capitalize">{lead.vehicleClass}</span>}
                   {lead.passengers != null && <> · {lead.passengers} pax</>}
                   {lead.quotedTotal != null && <> · quoted ${lead.quotedTotal.toFixed(2)}</>}

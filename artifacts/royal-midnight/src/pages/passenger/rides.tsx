@@ -5,11 +5,11 @@ import { AuthGuard } from "@/components/layout/AuthGuard";
 import { useAuth } from "@/contexts/auth";
 import { LayoutDashboard, Car, MapPin, User, MessageSquare, ChevronDown, ChevronUp, Users, Briefcase, Plane, Phone, DollarSign, Clock, Star, BarChart2 } from "lucide-react";
 import { Link } from "wouter";
-import { format } from "date-fns";
 import { API_BASE } from "@/lib/constants";
 import { passengerNavItems } from "@/config/portalNav";
 import { CharterBadge, CharterDetails, TripExtras, type TripExtra } from "@/components/TripExtrasAndCharter";
 import { useVehicleClasses } from "@/hooks/useVehicleClasses";
+import { formatFlorida } from "@/lib/floridaTime";
 
 type Booking = {
   id: number;
@@ -180,7 +180,7 @@ function BookingDetailPanel({ booking }: { booking: Booking }) {
           <Clock className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
           <div>
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground/60 mb-0.5">Pickup Time</p>
-            <p className="text-sm">{format(new Date(booking.pickupAt), "PPP 'at' p")}</p>
+            <p className="text-sm">{formatFlorida(booking.pickupAt, "PPP 'at' p 'ET'")}</p>
           </div>
         </div>
       </div>
@@ -224,7 +224,7 @@ function RideCard({ booking, isPast }: { booking: Booking; isPast?: boolean }) {
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
         <div className="flex-1 min-w-0">
           <div className="text-xs text-primary font-medium mb-1 uppercase tracking-widest flex flex-wrap items-center gap-2">
-            <span>#{booking.id} · {isPast ? format(new Date(booking.pickupAt), "PPP") : format(new Date(booking.pickupAt), "PPP 'at' p")}</span>
+            <span>#{booking.id} · {isPast ? formatFlorida(booking.pickupAt, "PPP") : formatFlorida(booking.pickupAt, "PPP 'at' p 'ET'")}</span>
             <CharterBadge booking={booking} />
           </div>
           <div className="font-medium text-base mb-1 truncate">{booking.pickupAddress}</div>

@@ -1,5 +1,5 @@
-import { expect, it } from "vitest";
-import { fleetAvailability } from "./fleetAvailability.js";
+import { describe, expect, it } from "vitest";
+import { classesWithChauffeur, fleetAvailability } from "./fleetAvailability.js";
 
 function executor(openBookings: Array<Record<string, unknown>> = [], assignedWindows: unknown[] = []) {
   const responses: unknown[][] = [
@@ -69,5 +69,21 @@ it("excludes a capable chauffeur whose assigned trip conflicts with the request"
   await expect(fleetAvailability(request, executor([], assigned))).resolves.toMatchObject({
     available: false,
     eligibleDrivers: 0,
+  });
+});
+
+describe("classes a chauffeur can serve", () => {
+  const rows = (vehicles: unknown[]) => ({
+    select: () => ({ from: () => ({ innerJoin: () => ({ innerJoin: () => ({ innerJoin: () => ({ where: async () => vehicles }) }) }) }) }),
+  }) as never;
+
+  it("puts the SUV on request while only sedans are on the road", async () => {
+    const served = await classesWithChauffeur(rows([{ vehicleClass: "business" }]));
+    expect([served("business"), served("suv")]).toEqual([true, false]);
+  });
+
+  it("offers both once an SUV chauffeur is approved", async () => {
+    const served = await classesWithChauffeur(rows([{ vehicleClass: "suv" }]));
+    expect([served("business"), served("suv")]).toEqual([true, true]);
   });
 });

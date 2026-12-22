@@ -8,7 +8,7 @@ import { format } from "date-fns";
 import { CalendarIcon, Loader2, CheckCircle2, Lock, ChevronLeft, ArrowRight, MapPin, Users, Briefcase, Clock, Plane, CreditCard, Plus, X, Route } from "lucide-react";
 
 import { useGetQuote, QuoteRequestVehicleClass } from "@workspace/api-client-react";
-import { API_BASE } from "@/lib/constants";
+import { API_BASE, PHONE_DISPLAY, PHONE_TEL } from "@/lib/constants";
 import { useVehicleClasses } from "@/hooks/useVehicleClasses";
 import { useAuth } from "@/contexts/auth";
 import { PlacesAutocomplete } from "@/components/maps/PlacesAutocomplete";
@@ -25,14 +25,17 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
+import { readQuotes, type QuoteProblem, type QuoteResult } from "@/lib/quoteOutcome";
+import { drivingSummary, endsAtPickup, missingHourlyStop, stopsFor, tripEnd } from "@/lib/itinerary";
+import { FLORIDA_TIME_LABEL, floridaCalendarDate, floridaToday, floridaWallTimeToIso } from "@/lib/floridaTime";
 
 const bookingSchema = z.object({
   pickupAddress: z.string().min(3, "Pickup location is required"),
   dropoffAddress: z.string().min(3, "Dropoff location is required"),
-  pickupDate: z.date({ required_error: "Date is required" }),
-  pickupTime: z.string().min(1, "Time is required"),
-  passengers: z.coerce.number().min(1).max(6),
-  luggage: z.coerce.number().min(0).max(6),
+  pickupDate: z.date({ error: "Date is required" }),
+  pickupTime: z.string().regex(/^\d{2}:\d{2}$/, "Time is required"),
+  passengers: z.coerce.number<number>().min(1).max(6),
+  luggage: z.coerce.number<number>().min(0).max(6),
   passengerName: z.string().min(2, "Full name is required"),
   passengerEmail: z.string().email("Valid email is required"),
   // Stored in E.164 (+13055550123); PhoneInput builds it from country + number.
@@ -51,27 +54,6 @@ const bookingSchema = z.object({
 });
 
 type BookingFormValues = z.infer<typeof bookingSchema>;
-
-interface QuoteResult {
-  vehicleClass: string;
-  baseFare: number;
-  includedMiles: number;
-  billableMiles: number;
-  distanceCharge: number;
-  airportFee: number;
-  surgeAdjustment: number;
-  subtotal: number;
-  taxRate: number;
-  taxAmount: number;
-  cardProcessingFeeRate: number;
-  cardProcessingFee: number;
-  totalWithTax: number;
-  estimatedDistance: number;
-  estimatedDuration: number;
-  fixedRoutePrice?: number | null;
-  fixedRouteId?: number | null;
-}
-
 
 /** Itemized price breakdown — used in both the vehicle-selection cards and
  *  the final review/payment summary so every fee is visible before paying.
@@ -177,6 +159,16 @@ function PriceBreakdownLines({ quote, isHourly, fees }: {
   );
 }
 
+/** The way out whenever the site cannot sell a ride by itself. */
+function CallOrText() {
+  return (
+    <>
+      Call <a href={`tel:${PHONE_TEL}`} className="text-primary underline underline-offset-2">{PHONE_DISPLAY}</a>
+      {" "}or <a href={`sms:${PHONE_TEL}`} className="text-primary underline underline-offset-2">send a text</a>.
+    </>
+  );
+}
+
 const STEPS = [
   { num: 1, label: "Trip Details" },
   { num: 2, label: "Select Vehicle" },
@@ -208,6 +200,13 @@ export default function Book() {
   const { user, token, isAuthenticated } = useAuth();
   const [step, setStep] = useState<StepKey>(1);
   const [quotes, setQuotes] = useState<Record<string, QuoteResult | null>>({});
+  /** Classes with no chauffeur free: an estimate the customer can ask us to
+   *  source. Kept apart from `quotes` so nothing here can ever reach payment. */
+  const [onRequestQuotes, setOnRequestQuotes] = useState<Record<string, QuoteResult>>({});
+  const [quoteProblem, setQuoteProblem] = useState<QuoteProblem | null>(null);
+  const [isRequesting, setIsRequesting] = useState(false);
+  const [requestError, setRequestError] = useState("");
+  const [requestSent, setRequestSent] = useState(false);
   const [selectedVehicle, setSelectedVehicle] = useState<string | null>(null);
   const { vehicleClasses } = useVehicleClasses();
   const [isGettingQuotes, setIsGettingQuotes] = useState(false);
@@ -239,8 +238,14 @@ export default function Book() {
   const [selectedExtras, setSelectedExtras] = useState<Set<number>>(new Set());
   // Multi-stop itinerary state
   const [waypoints, setWaypoints] = useState<string[]>([]);
+  const [stopMissing, setStopMissing] = useState(false);
   const [charterMode, setCharterMode] = useState<"route" | "hourly">("route");
   const [charterHours, setCharterHours] = useState(3);
+  /** Hourly only: the trip ends where it started. */
+  const [roundTrip, setRoundTrip] = useState(() => {
+    const url = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
+    return endsAtPickup(url.get("pickup") ?? "", url.get("dropoff") ?? "");
+  });
   /** Admin-set floor for hourly charters, loaded from /settings/public below.
    *  Defaults to the server's own default so the stepper is never looser than
    *  the rule while the request is in flight. */
@@ -278,7 +283,6 @@ export default function Book() {
   useEffect(() => {
     if (searchParams.get("service") === "hourly") {
       setCharterMode("hourly");
-      setWaypoints(current => current.length > 0 ? current : [""]);
     }
   }, []);
 
@@ -405,16 +409,18 @@ export default function Book() {
           waypoints,
           charterMode,
           charterHours,
+          roundTrip,
           promoCode,
           promoResult,
           selectedExtras: [...selectedExtras],
           pickupAirline,
           dropoffAirline,
           quotes,
+          onRequestQuotes,
         }));
       } catch { /* storage full or unavailable — ignore */ }
     }, 400);
-  }, [step, selectedVehicle, waypoints, charterMode, charterHours, promoCode, promoResult, selectedExtras, pickupAirline, dropoffAirline, quotes, form]);
+  }, [step, selectedVehicle, waypoints, charterMode, charterHours, roundTrip, promoCode, promoResult, selectedExtras, pickupAirline, dropoffAirline, quotes, onRequestQuotes, form]);
 
   // Save whenever state vars or any form field changes
   useEffect(() => {
@@ -456,6 +462,7 @@ export default function Book() {
       if (d.selectedVehicle) setSelectedVehicle(d.selectedVehicle as string);
       if (Array.isArray(d.waypoints)) setWaypoints(d.waypoints as string[]);
       if (d.charterMode === "hourly" || d.charterMode === "route") setCharterMode(d.charterMode);
+      setRoundTrip(typeof d.roundTrip === "boolean" ? d.roundTrip : endsAtPickup(String(f.pickupAddress ?? ""), String(f.dropoffAddress ?? "")));
       // A draft saved before the minimum was raised must not restore a block
       // the server will now refuse to quote. The clamp against the loaded
       // minimum happens in the /settings/public effect.
@@ -466,6 +473,7 @@ export default function Book() {
       if (typeof d.pickupAirline === "string") setPickupAirline(d.pickupAirline);
       if (typeof d.dropoffAirline === "string") setDropoffAirline(d.dropoffAirline);
       if (d.quotes && typeof d.quotes === "object") setQuotes(d.quotes as typeof quotes);
+      if (d.onRequestQuotes && typeof d.onRequestQuotes === "object") setOnRequestQuotes(d.onRequestQuotes as typeof onRequestQuotes);
       if (typeof d.step === "number" && d.step > 1) setStep(d.step as StepKey);
     } catch {
       sessionStorage.removeItem(DRAFT_KEY);
@@ -510,8 +518,29 @@ export default function Book() {
   const pickupAddress = form.watch("pickupAddress");
   const dropoffAddress = form.watch("dropoffAddress");
 
+  const isRoundTrip = charterMode === "hourly" && roundTrip;
   const pickupAirportCode = detectAirportCode(pickupAddress || "");
-  const dropoffAirportCode = detectAirportCode(dropoffAddress || "");
+  const dropoffAirportCode = isRoundTrip ? null : detectAirportCode(dropoffAddress || "");
+
+  // On a round trip the dropoff follows the pickup as it is typed, so the
+  // quote, the booking and the review all carry the real end of the trip.
+  useEffect(() => {
+    if (isRoundTrip && dropoffAddress !== pickupAddress) form.setValue("dropoffAddress", pickupAddress);
+  }, [isRoundTrip, pickupAddress, dropoffAddress, form]);
+
+  const chooseTripShape = (mode: typeof charterMode, wantsRoundTrip: boolean) => {
+    const { pickupAddress: pickup, dropoffAddress: dropoff } = form.getValues();
+    setCharterMode(mode);
+    setRoundTrip(wantsRoundTrip);
+    form.setValue("dropoffAddress", tripEnd({ charterMode: mode, roundTrip: wantsRoundTrip, pickup, dropoff }));
+    form.clearErrors("dropoffAddress");
+  };
+
+  // Runs for every way of choosing hourly: the toggle, a link and a saved draft.
+  useEffect(() => {
+    setWaypoints(prev => stopsFor(charterMode, prev));
+    setStopMissing(false);
+  }, [charterMode]);
 
   useEffect(() => {
     setPickupAirline("");
@@ -562,6 +591,7 @@ export default function Book() {
   }, [step]);
 
   const selectedQuote = selectedVehicle ? quotes[selectedVehicle] : null;
+  const selectedRequestQuote = selectedVehicle && !selectedQuote ? onRequestQuotes[selectedVehicle] ?? null : null;
   const selectedVehicleName = vehicleClasses.find(v => v.id === selectedVehicle)?.name ?? "";
   // A class must fit both constraints at once. Passenger capacity alone allowed
   // combinations such as three people plus six bags into a three-bag sedan.
@@ -570,30 +600,22 @@ export default function Book() {
   );
 
   const formattedDateTime = pickupDate && pickupTime
-    ? `${format(pickupDate, "EEEE, MMMM d, yyyy")} at ${pickupTime} EST`
+    ? `${format(pickupDate, "EEEE, MMMM d, yyyy")} at ${pickupTime}, ${FLORIDA_TIME_LABEL}`
     : null;
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = floridaToday();
 
   const handleGetQuotes = async () => {
     const valid = await form.trigger([
       "pickupAddress", "dropoffAddress", "pickupDate", "pickupTime",
       "passengers", "luggage",
     ]);
-    if (!valid) return;
-
-    if (charterMode === "hourly" && !waypoints.some(w => w.trim().length >= 3)) {
-      toast({
-        title: "Add an intermediate stop",
-        description: "Hourly chauffeur service requires at least one stop before the final destination.",
-        variant: "destructive",
-      });
-      return;
-    }
+    const noStop = missingHourlyStop(charterMode, waypoints);
+    setStopMissing(noStop);
+    if (!valid || noStop) return;
 
     const { pickupAddress, dropoffAddress, pickupDate, pickupTime, passengers, luggage } = form.getValues();
-    const isoDate = new Date(`${format(pickupDate, "yyyy-MM-dd")}T${pickupTime}:00`).toISOString();
+    const isoDate = floridaWallTimeToIso(floridaCalendarDate(pickupDate), pickupTime);
     const numPax = Number(passengers) || 1;
     const numBags = Number(luggage) || 0;
 
@@ -605,6 +627,7 @@ export default function Book() {
       return;
     }
 
+    setQuoteProblem(null);
     setIsGettingQuotes(true);
     try {
       const quoteExtras = {
@@ -618,52 +641,25 @@ export default function Book() {
         )
       );
 
-      const newQuotes: Record<string, QuoteResult | null> = {};
-      let firstError = "";
-
-      results.forEach((res, i) => {
-        const vc = candidateClasses[i];
-        if (res.status === "fulfilled") {
-          const r = res.value;
-          newQuotes[vc.id] = {
-            vehicleClass: r.vehicleClass,
-            baseFare: r.baseFare,
-            includedMiles: (r as any).includedMiles ?? 0,
-            billableMiles: (r as any).billableMiles ?? r.estimatedDistance,
-            distanceCharge: r.distanceCharge,
-            airportFee: (r as any).airportFee ?? 0,
-            surgeAdjustment: (r as any).surgeAdjustment ?? 0,
-            subtotal: (r as any).subtotal ?? r.estimatedPrice,
-            taxRate: (r as any).taxRate ?? 0.07,
-            taxAmount: (r as any).taxAmount ?? 0,
-            cardProcessingFeeRate: (r as any).cardProcessingFeeRate ?? 0,
-            cardProcessingFee: (r as any).cardProcessingFee ?? 0,
-            totalWithTax: (r as any).totalWithTax ?? r.estimatedPrice,
-            estimatedDistance: r.estimatedDistance,
-            estimatedDuration: r.estimatedDuration,
-            // Flat-rate route fields — without these the whole fixed-price flow
-            // (Flat Rate chip, fareSubtotal, auto-applied total) goes dead.
-            fixedRoutePrice: (r as any).fixedRoutePrice ?? null,
-            fixedRouteId: (r as any).fixedRouteId ?? null,
-          };
-        } else {
-          newQuotes[vc.id] = null;
-          if (!firstError) firstError = (res.reason as any)?.message || "Could not get pricing.";
-        }
-      });
-
-      if (Object.values(newQuotes).every(q => !q)) {
-        toast({ title: "Pricing unavailable", description: firstError, variant: "destructive" });
+      const { quotes: newQuotes, onRequest, problem } = readQuotes(candidateClasses.map(vc => vc.id), results);
+      if (problem) {
+        setQuoteProblem(problem);
         setIsGettingQuotes(false);
         return;
       }
 
       setQuotes(newQuotes);
-      // Keep a deep-linked selection if it's still a valid, successfully-quoted option;
-      // otherwise fall back to the first available class in admin-configured display order.
+      setOnRequestQuotes(onRequest);
+      // Keep a deep-linked selection if it's still a valid option, on sale or on
+      // request; otherwise fall back to the first class in admin-configured
+      // display order, preferring one that can be booked now.
       setSelectedVehicle(prev =>
-        prev && newQuotes[prev] ? prev : (candidateClasses.find(vc => newQuotes[vc.id])?.id ?? null)
+        prev && (newQuotes[prev] || onRequest[prev])
+          ? prev
+          : (candidateClasses.find(vc => newQuotes[vc.id]) ?? candidateClasses.find(vc => onRequest[vc.id]))?.id ?? null
       );
+      setRequestSent(false);
+      setRequestError("");
       setStep(2);
     } catch (err: any) {
       toast({ title: "Error", description: err?.message || "Could not retrieve pricing.", variant: "destructive" });
@@ -691,8 +687,7 @@ export default function Book() {
 
   // Save the contact details as a lead (upsert on a per-tab key). Best-effort
   // and fire-and-forget: it must never block or slow down the checkout.
-  const sendLead = () => {
-    if (!selectedVehicle) return;
+  const leadBody = () => {
     const v = form.getValues();
     let leadKey = sessionStorage.getItem("rm_lead_key");
     if (!leadKey) {
@@ -700,9 +695,9 @@ export default function Book() {
       sessionStorage.setItem("rm_lead_key", leadKey);
     }
     const pickupAt = v.pickupDate && v.pickupTime
-      ? new Date(`${format(v.pickupDate, "yyyy-MM-dd")}T${v.pickupTime}:00`).toISOString()
+      ? floridaWallTimeToIso(floridaCalendarDate(v.pickupDate), v.pickupTime) ?? undefined
       : undefined;
-    const body = JSON.stringify({
+    return JSON.stringify({
       leadKey,
       name: v.passengerName,
       email: v.passengerEmail,
@@ -715,8 +710,14 @@ export default function Book() {
       passengers: Number(v.passengers),
       luggage: Number(v.luggage),
       charterMode,
-      quotedTotal: selectedQuote?.totalWithTax,
+      quotedTotal: (selectedQuote ?? selectedRequestQuote)?.totalWithTax,
     });
+  };
+
+  const sendLead = () => {
+    // Once requested, the request is the lead.
+    if (!selectedVehicle || isRequesting || requestSent) return;
+    const body = leadBody();
     if (body === lastLeadRef.current) return;
     lastLeadRef.current = body;
     fetch(`${API_BASE}/leads`, {
@@ -740,16 +741,42 @@ export default function Book() {
     if (!complete) return;
     const t = setTimeout(sendLead, 1200);
     return () => clearTimeout(t);
-    // sendLead reads the latest form values itself.
+    // `isRequesting`/`requestSent` cancel a save still waiting when the
+    // customer presses "Request this vehicle". sendLead reads the latest form values itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, selectedVehicle, leadName, leadEmail, leadPhone]);
+  }, [step, selectedVehicle, leadName, leadEmail, leadPhone, isRequesting, requestSent]);
 
   const handleContinueToReview = async () => {
-    if (!selectedVehicle) return;
+    if (!selectedQuote) return;
     const valid = await form.trigger(["passengerName", "passengerEmail", "passengerPhone"]);
     if (!valid) return;
     sendLead();
     setStep(3);
+  };
+
+  /** Ask the office to source a class we have no chauffeur for. No booking, no
+   *  charge: only claim it was sent once the server has saved it. */
+  const handleRequestVehicle = async () => {
+    if (!selectedRequestQuote) return;
+    const valid = await form.trigger(["passengerName", "passengerEmail", "passengerPhone"]);
+    if (!valid) return;
+    setIsRequesting(true);
+    setRequestError("");
+    try {
+      const res = await fetch(`${API_BASE}/vehicle-requests`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { "Authorization": `Bearer ${token}` } : {}) },
+        body: leadBody(),
+      });
+      if (!res.ok) throw new Error(((await res.json().catch(() => null)) as { error?: string } | null)?.error);
+      sessionStorage.removeItem("rm_lead_key");
+      lastLeadRef.current = "";
+      setRequestSent(true);
+    } catch (err) {
+      const reason = err instanceof Error && !(err instanceof TypeError) ? err.message : "";
+      setRequestError(reason || "Your request could not be sent.");
+    }
+    setIsRequesting(false);
   };
 
   const handleConfirmAndPay = async () => {
@@ -835,7 +862,7 @@ export default function Book() {
         const userId = user?.id ?? null;
 
         // Step 2: Create the booking in awaiting_payment state
-        const isoDate = new Date(`${format(values.pickupDate, "yyyy-MM-dd")}T${values.pickupTime}:00`).toISOString();
+        const isoDate = floridaWallTimeToIso(floridaCalendarDate(values.pickupDate), values.pickupTime);
         const bookingRes = await fetch(`${API_BASE}/bookings`, {
           method: "POST",
           headers: {
@@ -1149,6 +1176,11 @@ export default function Book() {
                         <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px] flex items-center gap-1.5 mb-2">
                           <MapPin className="w-3 h-3 text-gray-600" /> Dropoff Location
                         </FormLabel>
+                        {isRoundTrip ? (
+                          <p className="border border-white/8 px-3 py-2.5 text-sm text-gray-400">
+                            Same as pickup{field.value ? `: ${field.value}` : ""}
+                          </p>
+                        ) : (
                         <FormControl>
                           <PlacesAutocomplete
                             value={field.value}
@@ -1159,6 +1191,7 @@ export default function Book() {
                             mode="dropoff"
                           />
                         </FormControl>
+                        )}
                         <FormMessage className="text-red-400 text-xs mt-1" />
                       </FormItem>
                     )} />
@@ -1172,25 +1205,31 @@ export default function Book() {
                       </p>
                       {waypoints.map((wp, idx) => (
                         <div key={idx} className="flex items-center gap-2">
-                          <span className="text-xs text-gray-600 w-4 shrink-0">Stop {idx + 1}</span>
-                          <PlacesAutocomplete
-                            value={wp}
-                            onChange={val => setWaypoints(prev => prev.map((w, i) => i === idx ? val : w))}
-                            placeholder="Stop: place name or address"
-                            className={`flex-1 ${inputClass}`}
-                            mode="dropoff"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setWaypoints(prev => prev.filter((_, i) => i !== idx))}
-                            disabled={charterMode === "hourly" && waypoints.length === 1}
-                            aria-label={`Remove stop ${idx + 1}`}
-                            className="text-gray-600 hover:text-white p-1 disabled:opacity-25 disabled:cursor-not-allowed"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
+                          <span className="text-xs text-gray-600 w-12 shrink-0">Stop {idx + 1}</span>
+                          <div className="flex-1 min-w-0">
+                            <PlacesAutocomplete
+                              value={wp}
+                              onChange={val => { setWaypoints(prev => prev.map((w, i) => i === idx ? val : w)); setStopMissing(false); }}
+                              placeholder="Stop: place name or address"
+                              className={inputClass}
+                              mode="dropoff"
+                            />
+                          </div>
+                          {(charterMode !== "hourly" || waypoints.length > 1) && (
+                            <button
+                              type="button"
+                              onClick={() => setWaypoints(prev => prev.filter((_, i) => i !== idx))}
+                              aria-label={`Remove stop ${idx + 1}`}
+                              className="text-gray-600 hover:text-white p-1"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
                       ))}
+                      {stopMissing && (
+                        <p role="alert" className="text-red-400 text-xs">Add at least one stop: hourly service takes you there and waits.</p>
+                      )}
                     </div>
                   )}
 
@@ -1208,17 +1247,14 @@ export default function Book() {
                     <div className="flex items-center gap-1 bg-white/5 border border-white/10 p-0.5">
                       <button
                         type="button"
-                        onClick={() => setCharterMode("route")}
+                        onClick={() => chooseTripShape("route", roundTrip)}
                         className={`px-3 py-1.5 text-xs transition-colors ${charterMode === "route" ? "bg-primary text-black font-semibold" : "text-gray-400 hover:text-white"}`}
                       >
                         By Route
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          setCharterMode("hourly");
-                          setWaypoints(prev => prev.length > 0 ? prev : [""]);
-                        }}
+                        onClick={() => { if (charterMode !== "hourly") chooseTripShape("hourly", endsAtPickup(form.getValues("pickupAddress"), form.getValues("dropoffAddress"))); }}
                         className={`px-3 py-1.5 text-xs transition-colors ${charterMode === "hourly" ? "bg-primary text-black font-semibold" : "text-gray-400 hover:text-white"}`}
                       >
                         Hourly Charter
@@ -1248,9 +1284,26 @@ export default function Book() {
                     )}
                   </div>
                   {charterMode === "hourly" && (
-                    <p className="text-xs text-gray-500">
-                      At least one stop is required. The final destination may be the same as the pickup. Your route is checked against the mileage included with the booked hours.
-                    </p>
+                    <div className="space-y-3">
+                      <div role="radiogroup" aria-label="Where the trip ends" className="inline-flex items-center gap-1 bg-white/5 border border-white/10 p-0.5">
+                        {([[true, "Round Trip"], [false, "Different Drop-off"]] as const).map(([value, label]) => (
+                          <button
+                            key={label}
+                            type="button"
+                            role="radio"
+                            aria-checked={roundTrip === value}
+                            onClick={() => { if (roundTrip !== value) chooseTripShape("hourly", value); }}
+                            className={`px-3 py-1.5 text-xs transition-colors ${roundTrip === value ? "bg-primary text-black font-semibold" : "text-gray-400 hover:text-white"}`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="text-xs text-gray-500">
+                        {roundTrip ? "Your chauffeur brings you back to the pickup address. " : "The trip ends at the drop-off address above. "}
+                        At least one stop is required. Your {charterHours} hours start when the trip starts; up to 20 minutes over is free, then each additional hour is charged in full. We check that the miles and driving time fit your {charterHours} hours.
+                      </p>
+                    </div>
                   )}
 
                   {/* Airline selectors — shown when airport detected */}
@@ -1320,7 +1373,7 @@ export default function Book() {
                     <FormField control={form.control} name="pickupTime" render={({ field }) => (
                       <FormItem>
                         <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px] flex items-center gap-1.5 mb-2">
-                          <Clock className="w-3 h-3" /> Time (EST)
+                          <Clock className="w-3 h-3" /> {FLORIDA_TIME_LABEL}
                         </FormLabel>
                         <FormControl>
                           <Input type="time" className={inputClass} {...field} />
@@ -1369,6 +1422,13 @@ export default function Book() {
                   </div>
                 </div>
 
+                {quoteProblem && (
+                  <div role="alert" className="border border-amber-500/40 bg-amber-500/5 p-5 text-sm">
+                    <p className="text-white">{quoteProblem.message}</p>
+                    <p className="text-gray-400 mt-1">Need help with this trip? <CallOrText /></p>
+                  </div>
+                )}
+
                 <div className="flex justify-end pt-5">
                   <Button
                     type="button"
@@ -1397,7 +1457,7 @@ export default function Book() {
                   </div>
                   {quotes.business && (
                     <span className="sm:ml-auto flex items-center gap-1 text-gray-600 text-xs whitespace-nowrap">
-                      <Clock className="w-3 h-3" /> ~{quotes.business.estimatedDuration} min · {quotes.business.estimatedDistance} mi
+                      <Clock className="w-3 h-3" /> {charterMode === "hourly" ? [`${charterHours} hours`, drivingSummary(quotes.business)].filter(Boolean).join(" · ") : `~${quotes.business.estimatedDuration} min · ${quotes.business.estimatedDistance} mi`}
                     </span>
                   )}
                 </div>
@@ -1440,7 +1500,8 @@ export default function Book() {
 
                 {vehicleClasses.map((info) => {
                   const vc = info.id;
-                  const quote = quotes[vc];
+                  const isOnRequest = !quotes[vc] && !!onRequestQuotes[vc];
+                  const quote = quotes[vc] ?? onRequestQuotes[vc];
                   const isDisabled = Number(passengers) > info.passengers || Number(luggage) > info.bags;
                   const isSelected = selectedVehicle === vc;
 
@@ -1449,7 +1510,7 @@ export default function Book() {
                   return (
                     <div
                       key={vc}
-                      onClick={() => !isDisabled && setSelectedVehicle(vc)}
+                      onClick={() => { if (isDisabled) return; setSelectedVehicle(vc); if (vc !== selectedVehicle) { setRequestSent(false); setRequestError(""); } }}
                       className={`cursor-pointer relative overflow-hidden transition-all duration-300 ${
                         isSelected
                           ? "border border-primary/60 shadow-[0_0_40px_rgba(201,168,76,0.12)]"
@@ -1466,6 +1527,9 @@ export default function Book() {
                             <div>
                               {info.category && <p className="text-[10px] uppercase tracking-[0.35em] text-primary mb-2">{info.category}</p>}
                               <h3 className="text-xl sm:text-2xl md:text-3xl font-serif text-white leading-tight">{info.name}</h3>
+                              {isOnRequest && (
+                                <span className="inline-block mt-2 text-[10px] uppercase tracking-widest border border-amber-500/50 text-amber-300 px-2 py-0.5">On request</span>
+                              )}
                             </div>
                             <div className={`w-8 h-8 rounded-full border flex items-center justify-center flex-shrink-0 transition-all ${isSelected ? "border-primary bg-primary/10" : "border-white/15"}`}>
                               {isSelected && <CheckCircle2 className="w-5 h-5 text-primary" />}
@@ -1489,9 +1553,9 @@ export default function Book() {
                             </div>
                             {quote && (
                               <div>
-                                <p className="text-[10px] uppercase tracking-widest text-gray-700 mb-1">Est. Time</p>
+                                <p className="text-[10px] uppercase tracking-widest text-gray-700 mb-1">{charterMode === "hourly" ? "Booked Time" : "Est. Time"}</p>
                                 <p className="text-sm text-white flex items-center gap-1.5">
-                                  <Clock className="w-3.5 h-3.5 text-gray-500" /> {quote.estimatedDuration} min
+                                  <Clock className="w-3.5 h-3.5 text-gray-500" /> {charterMode === "hourly" ? `${charterHours} hours` : `${quote.estimatedDuration} min`}
                                 </p>
                               </div>
                             )}
@@ -1505,11 +1569,13 @@ export default function Book() {
                               <PriceBreakdownLines quote={quote} isHourly={charterMode === "hourly"} />
                             </div>
                             <div className="mt-5 pt-4 border-t border-white/10">
-                              <p className="text-[10px] uppercase tracking-widest text-gray-600 mb-1">Total</p>
+                              <p className="text-[10px] uppercase tracking-widest text-gray-600 mb-1">{isOnRequest ? "Estimated total" : "Total"}</p>
                               <p className={`text-3xl sm:text-4xl font-serif transition-colors ${isSelected ? "text-primary" : "text-white"}`}>
                                 ${quote.totalWithTax.toFixed(2)}
                               </p>
-                              <p className="text-xs text-gray-700 mt-1">All inclusive — no hidden fees</p>
+                              <p className={`text-xs mt-1 ${isOnRequest ? "text-gray-400" : "text-gray-700"}`}>
+                                {isOnRequest ? "No payment now. We confirm the vehicle and the final price with you first." : "All inclusive — no hidden fees"}
+                              </p>
                             </div>
                           </div>
                         ) : (
@@ -1522,6 +1588,16 @@ export default function Book() {
                   );
                 })}
 
+                {requestSent ? (
+                  <div role="status" className="border border-primary/50 bg-[#0d0b04] p-6 sm:p-8 space-y-2">
+                    <p className="text-lg font-serif text-white flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-primary" /> Request received</p>
+                    <p className="text-sm text-gray-300">
+                      {selectedVehicleName}, {formattedDateTime}. We will contact you at {form.getValues("passengerPhone")} or {form.getValues("passengerEmail")} to tell you whether we can provide it.
+                    </p>
+                    <p className="text-sm text-gray-300">This is not a confirmed reservation yet, and nothing has been charged.</p>
+                    <p className="text-sm text-gray-400">In a hurry? <CallOrText /></p>
+                  </div>
+                ) : (<>
                 {/* Contact details — asked once prices are visible, saved as a lead on Continue */}
                 <div className="bg-[#0a0a0a] border border-white/8 p-5 sm:p-7 md:p-10 space-y-6">
                   <div className="flex items-center gap-3 mb-1">
@@ -1575,18 +1651,38 @@ export default function Book() {
 
                 </div>
 
+                </>)}
+
+                {requestError && !requestSent && (
+                  <div role="alert" className="border border-red-500/40 bg-red-500/5 p-5 text-sm">
+                    <p className="text-white">{requestError}</p>
+                    <p className="text-gray-400 mt-1"><CallOrText /></p>
+                  </div>
+                )}
+
                 <div className="flex justify-between pt-3">
                   <Button type="button" variant="outline" onClick={() => { sessionStorage.removeItem("rm_pending_booking_id"); sessionStorage.removeItem("rm_pending_booking_token"); setPendingBookingId(null); pendingBookingIdRef.current = null; pendingBookingTokenRef.current = null; setStep(1); }} className="border-white/15 text-white/60 hover:text-white hover:bg-white/5 rounded-none uppercase tracking-widest text-xs px-6 h-11">
                     <ChevronLeft className="w-4 h-4 mr-1" /> Back
                   </Button>
+                  {selectedRequestQuote ? !requestSent && (
+                    <Button
+                      type="button"
+                      onClick={handleRequestVehicle}
+                      disabled={isRequesting}
+                      className="bg-primary text-black hover:bg-primary/90 font-semibold uppercase tracking-[0.12em] sm:tracking-[0.2em] text-xs px-5 sm:px-12 h-[52px] rounded-none"
+                    >
+                      {isRequesting ? <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Sending...</> : "Request This Vehicle"}
+                    </Button>
+                  ) : (
                   <Button
                     type="button"
                     onClick={handleContinueToReview}
-                    disabled={!selectedVehicle}
+                    disabled={!selectedQuote}
                     className="bg-primary text-black hover:bg-primary/90 font-semibold uppercase tracking-[0.12em] sm:tracking-[0.2em] text-xs px-5 sm:px-12 h-[52px] rounded-none shadow-[0_0_30px_rgba(201,168,76,0.2)]"
                   >
                     Continue to Review <ArrowRight className="w-4 h-4 ml-2" />
                   </Button>
+                  )}
                 </div>
               </div>
             )}
@@ -1634,7 +1730,8 @@ export default function Book() {
                         { label: "Name", value: form.getValues("passengerName") },
                         { label: "Email", value: form.getValues("passengerEmail") },
                         { label: "Phone", value: form.getValues("passengerPhone") },
-                        ...(charterMode === "hourly" ? [{ label: "Charter", value: `${charterHours} hr${charterHours !== 1 ? "s" : ""} hourly charter` }] : []),
+                        ...(charterMode === "hourly" ? [{ label: "Charter", value: `${charterHours} hr${charterHours !== 1 ? "s" : ""} hourly charter${isRoundTrip ? ", round trip" : ""}` }] : []),
+                        ...(charterMode === "hourly" && selectedQuote && drivingSummary(selectedQuote) ? [{ label: "Planned Route", value: drivingSummary(selectedQuote)! }] : []),
                         ...waypoints.filter(w => w.trim()).map((w, i) => ({ label: `Stop ${i + 1}`, value: w })),
                         ...(form.getValues("flightNumber") ? [{ label: "Flight", value: form.getValues("flightNumber")! }] : []),
                         ...(pickupAirline ? [{ label: "Pickup Airline", value: pickupAirline }] : []),
@@ -1838,6 +1935,7 @@ export default function Book() {
                             <div>
                               <p className="text-sm text-red-400 font-medium mb-1">Payment Error</p>
                               <p className="text-xs text-red-300/80 leading-relaxed">{paymentError}</p>
+                              <p className="text-xs text-gray-400 mt-1"><CallOrText /></p>
                             </div>
                           </div>
                         )}

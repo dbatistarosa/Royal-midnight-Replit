@@ -10,6 +10,7 @@ import {
   UpdatePricingRuleResponse,
   DeletePricingRuleParams,
 } from "@workspace/api-zod";
+import { classesWithChauffeur } from "../lib/fleetAvailability.js";
 import { getOrSetCache, invalidateCache } from "../lib/cache.js";
 
 const PRICING_CACHE_KEY = "pricing:rules";
@@ -31,7 +32,13 @@ function parseRule(r: typeof pricingRulesTable.$inferSelect) {
 router.get("/pricing", async (_req, res): Promise<void> => {
   const rules = await getOrSetCache(PRICING_CACHE_KEY, 300, async () => {
     const rows = await db.select().from(pricingRulesTable);
-    return rows.map(parseRule);
+    // A label, not a gate: if this lookup fails the price list still loads, and
+    // the quote decides what can be sold.
+    const served = await classesWithChauffeur().catch(() => null);
+    return rows.map((r) => ({
+      ...parseRule(r),
+      onRequest: !!served && !!r.vehicleClass && !served(r.vehicleClass),
+    }));
   });
   res.json(ListPricingRulesResponse.parse(rules));
 });

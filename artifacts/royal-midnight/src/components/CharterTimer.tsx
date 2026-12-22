@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Clock, AlertTriangle } from "lucide-react";
+import { formatFlorida } from "@/lib/floridaTime";
 
 /**
  * The live clock on an hourly charter in progress.
@@ -127,12 +128,10 @@ export function CharterTimer({
         </p>
       )}
 
-      {state === "running" && (
-        <p className="text-[11px] text-gray-500 mt-2">
-          Started at {new Date(started).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.
-          Finishing early does not reduce the fare.
-        </p>
-      )}
+      <p className="text-[11px] text-gray-500 mt-2">
+        {`Started at ${formatFlorida(started, "h:mm a")}, ends at ${formatFlorida(started + contractedMin * 60_000, "h:mm a")} (Florida time).`}
+        {state === "running" && " Finishing early does not reduce the fare."}
+      </p>
 
       {audience === "passenger" && remainingMin <= 30 && onExtend && (
         <div className="mt-3 pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">

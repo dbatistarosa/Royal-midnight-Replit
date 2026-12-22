@@ -3,7 +3,6 @@ import { PortalLayout } from "@/components/layout/PortalLayout";
 import { AuthGuard } from "@/components/layout/AuthGuard";
 import { ChevronLeft, Loader2, Calendar as CalendarIcon, CreditCard, XCircle, AlertTriangle, CheckCircle } from "lucide-react";
 import { Link, useParams, useLocation } from "wouter";
-import { format } from "date-fns";
 import { useAuth } from "@/contexts/auth";
 import { API_BASE } from "@/lib/constants";
 import { authHeaders } from "@/lib/authHeaders";
@@ -14,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { corporateNavItems } from "@/config/portalNav";
 import { useVehicleClasses } from "@/hooks/useVehicleClasses";
 import { STATUS_COLORS } from "@/lib/constants";
+import { formatFlorida } from "@/lib/floridaTime";
 
 // Everything below mirrors passenger/ride-detail.tsx, scoped to what a
 // corporate booker needs: no card/tip/receipt-download/rating/favorite-driver
@@ -233,7 +233,7 @@ function CorporateBookingDetailInner() {
                   <div>
                     <div className="text-xs text-muted-foreground mb-1">
                       <CalendarIcon className="w-3 h-3 inline mr-1" />
-                      {format(new Date(booking.pickupAt), "MMM d, yyyy 'at' h:mm a")}
+                      {formatFlorida(booking.pickupAt, "MMM d, yyyy 'at' h:mm a 'ET'")}
                     </div>
                     <div className="font-medium">{booking.pickupAddress}</div>
                   </div>

@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2, LayoutDashboard, Plus, BookOpen, User, Car, CheckCircle2 } from "lucide-react";
 import { corporateNavItems } from "@/config/portalNav";
 import { useVehicleClasses } from "@/hooks/useVehicleClasses";
+import { FLORIDA_TIME_LABEL, floridaInputToIso } from "@/lib/floridaTime";
 
 type BookingResult = { id: number };
 type QuoteResult = {
@@ -84,7 +85,7 @@ function CorporateBookInner() {
           dropoffAddress: form.dropoffAddress,
           vehicleClass: form.vehicleClass,
           passengers: form.passengers,
-          pickupAt: form.pickupAt ? new Date(form.pickupAt).toISOString() : new Date().toISOString(),
+          pickupAt: floridaInputToIso(form.pickupAt) ?? new Date().toISOString(),
         }),
       });
       if (res.ok) {
@@ -120,7 +121,7 @@ function CorporateBookInner() {
             dropoffAddress: form.dropoffAddress,
             vehicleClass: form.vehicleClass,
             passengers: form.passengers,
-            pickupAt: new Date(form.pickupAt).toISOString(),
+            pickupAt: floridaInputToIso(form.pickupAt),
           }),
         });
         if (qRes.ok) {
@@ -141,7 +142,7 @@ function CorporateBookInner() {
           passengerPhone: form.passengerPhone || user?.phone || "N/A",
           pickupAddress: form.pickupAddress,
           dropoffAddress: form.dropoffAddress,
-          pickupAt: new Date(form.pickupAt).toISOString(),
+          pickupAt: floridaInputToIso(form.pickupAt),
           vehicleClass: form.vehicleClass,
           passengers: form.passengers,
           specialRequests: form.notes || null,
@@ -282,7 +283,7 @@ function CorporateBookInner() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">Date & Time *</Label>
+              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">Date & Time * <span className="normal-case">· {FLORIDA_TIME_LABEL}</span></Label>
               <Input
                 type="datetime-local"
                 value={form.pickupAt}

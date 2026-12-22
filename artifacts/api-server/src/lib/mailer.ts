@@ -1177,6 +1177,7 @@ export async function sendExtraTimeChargedEmail(p: {
   taxAmount: number;
   cardProcessingFee: number;
   total: number;
+  byInvoice?: boolean;
 }) {
   const bookingRef = `RM-${String(p.bookingId).padStart(4, "0")}`;
   const html = wrap(`
@@ -1185,7 +1186,7 @@ export async function sendExtraTimeChargedEmail(p: {
 <p style="color:#9ca3af;line-height:1.6">
   Your chauffeur service ran ${p.overtimeMinutes} minutes past the time included in your booking.
   Past the first 20 minutes, additional time is charged by the whole hour, as set out when you booked.
-  We have charged the card on file:
+  ${p.byInvoice ? "We have received your payment. Thank you:" : "We have charged the card on file:"}
 </p>
 <table style="width:100%;border-collapse:collapse;margin:20px 0">
   ${row("Additional time", `$${p.fare.toFixed(2)}`)}
@@ -1198,6 +1199,43 @@ export async function sendExtraTimeChargedEmail(p: {
   <a href="mailto:${ADMIN_EMAIL}" style="color:#c9a84c">${ADMIN_EMAIL}</a> and we will look into it.
 </p>`);
   await send(p.passengerEmail, `Royal Midnight — additional time charged (${bookingRef})`, html, "extra_time_charged");
+}
+
+/** Extra time with no card that could pay it: the passenger gets an invoice. */
+export async function sendExtraTimeInvoiceEmail(p: {
+  bookingId: number;
+  passengerName: string;
+  passengerEmail: string;
+  overtimeMinutes: number;
+  fare: number;
+  taxAmount: number;
+  cardProcessingFee: number;
+  total: number;
+  invoiceUrl: string;
+}) {
+  const bookingRef = `RM-${String(p.bookingId).padStart(4, "0")}`;
+  const html = wrap(`
+<h2 style="color:#c9a84c;font-family:Georgia,serif;margin:0 0 6px">Additional time — ${bookingRef}</h2>
+<p style="color:#e8e0d0">Hello ${escapeHtml(String(p.passengerName ?? "").split(" ")[0] ?? "")},</p>
+<p style="color:#9ca3af;line-height:1.6">
+  Your chauffeur service ran ${p.overtimeMinutes} minutes past the time included in your booking.
+  Past the first 20 minutes, additional time is charged by the whole hour.
+  Please pay the invoice below within 7 days:
+</p>
+<table style="width:100%;border-collapse:collapse;margin:20px 0">
+  ${row("Additional time", `$${p.fare.toFixed(2)}`)}
+  ${p.taxAmount > 0 ? row("Florida tax", `$${p.taxAmount.toFixed(2)}`) : ""}
+  ${p.cardProcessingFee > 0 ? row("Card processing", `$${p.cardProcessingFee.toFixed(2)}`) : ""}
+  ${row("Amount due", `<strong style="color:#c9a84c;font-size:16px">$${p.total.toFixed(2)}</strong>`)}
+</table>
+<p style="text-align:center">
+  <a href="${p.invoiceUrl}" style="background:#c9a84c;color:#050505;padding:12px 32px;text-decoration:none;font-weight:bold;font-size:14px;display:inline-block">PAY INVOICE</a>
+</p>
+<p style="color:#6b7280;font-size:12px">
+  If anything here looks wrong, reply to this message or contact
+  <a href="mailto:${ADMIN_EMAIL}" style="color:#c9a84c">${ADMIN_EMAIL}</a> and we will look into it.
+</p>`);
+  await send(p.passengerEmail, `Royal Midnight — invoice for additional time (${bookingRef})`, html, "extra_time_invoice");
 }
 
 export async function sendCharterExtendedEmail(p: {
@@ -1314,4 +1352,44 @@ ${p.invoicePdfUrl ? `<p style="margin-top:16px;text-align:center"><a href="${p.i
   <strong style="color:#c9a84c">Royal Midnight Luxury Transportation</strong>
 </p>`);
   await send(p.passengerEmail, `Invoice for added extras — Booking ${bookingRef} — Royal Midnight`, html, "addon_extras_invoice");
+}
+
+/** To the office: someone wants a ride no chauffeur of ours can cover. */
+export async function sendVehicleRequestAdmin(r: {
+  name: string;
+  email: string;
+  phone: string;
+  pickupAddress: string;
+  dropoffAddress: string;
+  pickupAt: Date;
+  vehicleClass: string;
+  passengers: number | null;
+  luggage: number | null;
+  charterMode: string | null;
+  quotedTotal: number | null;
+}) {
+  const appUrl = process.env.APP_URL ?? "https://royalmidnight.com";
+  const vehicle = r.vehicleClass === "business" ? "Business Class Sedan" : r.vehicleClass === "suv" ? "Premium SUV" : r.vehicleClass;
+  const when = r.pickupAt.toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "full", timeStyle: "short" });
+  const html = wrap(`
+<h2 style="color:#c9a84c;font-size:20px;margin:0 0 8px">Vehicle requested — nothing charged</h2>
+<p style="color:#888;font-size:13px;margin:0 0 20px">
+  No chauffeur of ours can cover this ride. Find a vehicle, agree the final price with the customer,
+  then create the booking in Admin and send the invoice.
+</p>
+<table style="width:100%;border-collapse:collapse">
+  ${row("Vehicle", escapeHtml(vehicle))}
+  ${row("Pickup time", `${when} (Florida time)`)}
+  ${row("Pickup", escapeHtml(r.pickupAddress))}
+  ${row("Dropoff", escapeHtml(r.dropoffAddress))}
+  ${row("Type", r.charterMode === "hourly" ? "Hourly charter" : "Transfer")}
+  ${row("Passengers", String(r.passengers ?? "—"))}
+  ${row("Luggage", String(r.luggage ?? "—"))}
+  ${row("Estimate shown", r.quotedTotal != null ? `$${r.quotedTotal.toFixed(2)}` : "—")}
+  ${row("Name", escapeHtml(r.name))}
+  ${row("Phone", escapeHtml(r.phone))}
+  ${row("Email", escapeHtml(r.email))}
+</table>
+<p style="margin-top:24px"><a href="${appUrl}/admin/leads" style="background:#c9a84c;color:#050505;padding:10px 24px;text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px">OPEN LEADS</a></p>`);
+  await send(ADMIN_EMAIL, `Vehicle request: ${vehicle}, ${when}`, html, "vehicle_request_admin");
 }

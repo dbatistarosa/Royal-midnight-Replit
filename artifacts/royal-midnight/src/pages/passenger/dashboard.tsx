@@ -6,10 +6,10 @@ import { API_BASE } from "@/lib/constants";
 import { CharterBadge, TripExtras, type TripExtra } from "@/components/TripExtrasAndCharter";
 import { LayoutDashboard, Car, MapPin, User, MessageSquare, Plus, BarChart2, Gift, Copy, Check } from "lucide-react";
 import { Link } from "wouter";
-import { format } from "date-fns";
 import { useEffect, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { passengerNavItems } from "@/config/portalNav";
+import { formatFlorida } from "@/lib/floridaTime";
 
 type ReferralInfo = { referralCode: string; referralLink: string; creditAmount: number; referredCount: number; rewardedCount: number };
 
@@ -122,7 +122,7 @@ function PassengerDashboardInner() {
             <div key={booking.id} className="bg-card border border-border rounded-lg p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="min-w-0">
                 <div className="text-sm text-primary font-medium mb-1 flex flex-wrap items-center gap-2">
-                  <span>{format(new Date(booking.pickupAt), "PPP 'at' p")}</span>
+                  <span>{formatFlorida(booking.pickupAt, "PPP 'at' p 'ET'")}</span>
                   <CharterBadge booking={booking as never} />
                 </div>
                 <div className="font-medium text-base sm:text-lg mb-1 truncate">{booking.pickupAddress}</div>

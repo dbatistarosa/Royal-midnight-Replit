@@ -4,11 +4,11 @@ import { AuthGuard } from "@/components/layout/AuthGuard";
 import { useAuth } from "@/contexts/auth";
 import { API_BASE } from "@/lib/constants";
 import { Link } from "wouter";
-import { format } from "date-fns";
 import { Loader2, LayoutDashboard, Car, User, BookOpen, Plus, Calendar, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { STATUS_COLORS } from "@/lib/constants";
 import { corporateNavItems } from "@/config/portalNav";
+import { formatFlorida } from "@/lib/floridaTime";
 
 
 type Booking = {
@@ -132,8 +132,8 @@ function CorporateDashboardInner() {
                   <p className="text-muted-foreground text-xs truncate">{b.pickupAddress} → {b.dropoffAddress}</p>
                 </div>
                 <div className="sm:text-right shrink-0">
-                  <p className="text-xs text-muted-foreground">{format(new Date(b.pickupAt), "MMM d, yyyy")}</p>
-                  <p className="text-xs text-muted-foreground">{format(new Date(b.pickupAt), "h:mm a")}</p>
+                  <p className="text-xs text-muted-foreground">{formatFlorida(b.pickupAt, "MMM d, yyyy")}</p>
+                  <p className="text-xs text-muted-foreground">{formatFlorida(b.pickupAt, "h:mm a")}</p>
                 </div>
               </div>
             </Link>

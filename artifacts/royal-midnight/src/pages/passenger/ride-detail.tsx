@@ -4,7 +4,7 @@ import { AuthGuard } from "@/components/layout/AuthGuard";
 import { LayoutDashboard, Car, MapPin, User, MessageSquare, Download, Calendar as CalendarIcon, CreditCard, ChevronLeft, Loader2, AlertTriangle, XCircle, CheckCircle, Navigation, LocateFixed, Star, BarChart2 } from "lucide-react";
 import { generateInvoicePdf } from "@/lib/generateInvoicePdf";
 import { Link, useParams, useLocation } from "wouter";
-import { format, formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 import { useAuth } from "@/contexts/auth";
 import { API_BASE } from "@/lib/constants";
 import { authHeaders } from "@/lib/authHeaders";
@@ -17,6 +17,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { StripePaymentForm } from "@/components/payment/StripePaymentForm";
 import { passengerNavItems } from "@/config/portalNav";
 import { CharterTimer } from "@/components/CharterTimer";
+import { formatFlorida } from "@/lib/floridaTime";
 
 
 type BookingDetail = {
@@ -730,7 +731,7 @@ function PassengerRideDetailInner() {
                   <div>
                     <div className="text-xs text-muted-foreground mb-1">
                       <CalendarIcon className="w-3 h-3 inline mr-1" />
-                      {format(new Date(booking.pickupAt), "MMM d, yyyy 'at' h:mm a")}
+                      {formatFlorida(booking.pickupAt, "MMM d, yyyy 'at' h:mm a 'ET'")}
                     </div>
                     <div className="font-medium">{booking.pickupAddress}</div>
                   </div>
@@ -823,7 +824,7 @@ function PassengerRideDetailInner() {
                   </div>
                   {receipt.extraTimeUnpaid && (
                     <p className="text-xs text-amber-400/80 pt-1">
-                      The additional time above has not been charged to your card yet. Our team will be in touch.
+                      The additional time above has not been paid yet. If we emailed you an invoice, you can pay it there; otherwise our team will be in touch.
                     </p>
                   )}
                 </div>

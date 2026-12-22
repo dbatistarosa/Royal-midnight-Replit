@@ -8,7 +8,7 @@ import {
 } from "@workspace/db";
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { pointInZone } from "./pricing.js";
-import { tripConflicts, vehicleFits, type TripWindowInput } from "./scheduling.js";
+import { tripConflicts, vehicleClassCovers, vehicleFits, type TripWindowInput } from "./scheduling.js";
 import type { PickupPoint } from "./serviceZones.js";
 
 type Executor = Pick<typeof db, "select" | "execute">;
@@ -20,6 +20,31 @@ type AvailabilityRequest = TripWindowInput & {
 };
 
 const activeAssigned = ["assigned", "confirmed", "on_way", "on_location", "in_progress"];
+
+/** Who may be sold: approved, compliant, not suspended, in an active zone. */
+const workingChauffeur = and(
+  eq(driversTable.approvalStatus, "approved"),
+  eq(driversTable.complianceHold, false),
+  ne(driversTable.status, "paused"),
+);
+
+/**
+ * Which classes have a chauffeur at all, whatever the date. The public pages
+ * mark the others "on request", and stop doing so by themselves the day a
+ * chauffeur with that vehicle is approved and given a service area.
+ */
+export async function classesWithChauffeur(
+  executor: Pick<typeof db, "select"> = db,
+): Promise<(vehicleClass: string) => boolean> {
+  const vehicles = await executor
+    .select({ vehicleClass: driverVehiclesTable.vehicleClass })
+    .from(driverVehiclesTable)
+    .innerJoin(driversTable, eq(driverVehiclesTable.driverId, driversTable.id))
+    .innerJoin(driverServiceZonesTable, eq(driverServiceZonesTable.driverId, driversTable.id))
+    .innerJoin(geoZonesTable, eq(driverServiceZonesTable.zoneId, geoZonesTable.id))
+    .where(and(workingChauffeur, eq(geoZonesTable.isActive, true), eq(geoZonesTable.isServiceArea, true)));
+  return (vehicleClass) => vehicles.some((v) => vehicleClassCovers(v.vehicleClass, vehicleClass));
+}
 
 /**
  * Number of safe remaining slots for a request. Drivers are deduplicated even
@@ -48,9 +73,7 @@ export async function fleetAvailability(
     .innerJoin(driversTable, eq(driverServiceZonesTable.driverId, driversTable.id))
     .where(and(
       inArray(driverServiceZonesTable.zoneId, containingZoneIds),
-      eq(driversTable.approvalStatus, "approved"),
-      eq(driversTable.complianceHold, false),
-      ne(driversTable.status, "paused"),
+      workingChauffeur,
     ));
   const zoneDriverIds = [...new Set(assignedDrivers.map(row => row.id))];
   if (!zoneDriverIds.length) return { available: false, eligibleDrivers: 0, reservedSlots: 0 };

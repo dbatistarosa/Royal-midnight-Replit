@@ -11,6 +11,7 @@ import { API_BASE } from "@/lib/constants";
 import { authHeaders } from "@/lib/authHeaders";
 import { format, startOfMonth, endOfMonth } from "date-fns";
 import { passengerNavItems } from "@/config/portalNav";
+import { formatFlorida } from "@/lib/floridaTime";
 
 
 type BookingRow = {
@@ -205,7 +206,7 @@ export default function PassengerReports() {
                       {filteredBookings.map(booking => (
                         <tr key={booking.id} className="hover:bg-background/50 transition-colors">
                           <td className="px-5 py-4 whitespace-nowrap text-sm">
-                            {format(new Date(booking.pickupAt), "MMM d, yyyy")}
+                            {formatFlorida(booking.pickupAt, "MMM d, yyyy")}
                           </td>
                           <td className="px-5 py-4 max-w-[220px]">
                             <span className="block text-foreground truncate">

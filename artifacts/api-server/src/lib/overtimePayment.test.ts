@@ -29,7 +29,7 @@ vi.mock('./mailer.js',()=>({sendExtraTimeChargedEmail:async()=>{
   const {enqueueMail}=await import('./mailOutbox.js');
   await enqueueMail('qa@example.invalid','Overtime receipt','QA','overtime');
 }}));
-const {overtimeOperation,settleOvertime}=await import('./overtimePayment.js');
+const {overtimeOperation,settleOvertime,settlePaidOvertimeInvoice}=await import('./overtimePayment.js');
 const operation:AddonOperation={id:'extra-time:1',booking_id:1,request_hash:'overtime-v1',
   snapshot:{priced:[],overtimeMinutes:30,charge:{fare:10,taxAmount:0,cardProcessingFee:0,total:10}},
   payment_intent_id:'pi_test',invoice_id:null,response:null};
@@ -60,4 +60,27 @@ it('requires reconciliation for historical trips with no durable operation',asyn
   state.operation=null;
   await expect(overtimeOperation(1,operation.snapshot.charge,30)).rejects.toMatchObject({status:409});
   expect([state.paid,state.mail,state.applied]).toEqual([false,false,false]);
+});
+
+const paidInvoice=(over:Record<string,unknown>={})=>({type:'invoice.paid',data:{object:{id:'in_test',amount_paid:1000,metadata:{bookingId:'1',type:'extra_time'},...over}}}) as never;
+it('settles the trip when the passenger pays the extra-time invoice',async()=>{
+  state.operation={...operation,payment_intent_id:null,invoice_id:'in_test'};
+  await settlePaidOvertimeInvoice(paidInvoice());
+  expect([state.paid,state.mail,state.applied]).toEqual([true,true,true]);
+});
+it('settles a paid invoice once',async()=>{
+  state.operation={...operation,invoice_id:'in_test',response:{ok:true}};
+  await settlePaidOvertimeInvoice(paidInvoice());
+  expect(state.paid).toBe(false);
+});
+it('does not settle from another invoice or a short payment',async()=>{
+  state.operation={...operation,invoice_id:'in_other'};
+  await expect(settlePaidOvertimeInvoice(paidInvoice())).rejects.toThrow('does not match');
+  state.operation={...operation,invoice_id:'in_test'};
+  await expect(settlePaidOvertimeInvoice(paidInvoice({amount_paid:500}))).rejects.toThrow('does not match');
+  expect(state.paid).toBe(false);
+});
+it('ignores invoices that are not for extra time',async()=>{
+  await settlePaidOvertimeInvoice(paidInvoice({metadata:{bookingId:'1',type:'addon_extras'}}));
+  expect(state.paid).toBe(false);
 });

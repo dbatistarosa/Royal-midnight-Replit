@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/auth";
 import mapboxgl from "mapbox-gl";
 import { adminNavItems } from "@/config/portalNav";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { formatFlorida } from "@/lib/floridaTime";
 
 
 type ActiveTrip = {
@@ -269,7 +270,7 @@ export default function AdminDispatch() {
                     <div><span className="font-medium text-foreground">From:</span> {trip.pickupAddress}</div>
                     <div><span className="font-medium text-foreground">To:</span> {trip.dropoffAddress}</div>
                     <div className="pt-2 mt-2 border-t border-border text-xs">
-                      Driver ID: {trip.driverId ?? "Unassigned"} · {format(new Date(trip.pickupAt), "MMM d 'at' h:mm a")}
+                      Driver ID: {trip.driverId ?? "Unassigned"} · {formatFlorida(trip.pickupAt, "MMM d 'at' h:mm a")}
                     </div>
                   </div>
                 </div>
@@ -295,7 +296,7 @@ export default function AdminDispatch() {
                         {trip.pickupAddress} → {trip.dropoffAddress}
                       </div>
                       <div className="text-xs text-muted-foreground mt-1">
-                        {format(new Date(trip.pickupAt), "MMM d 'at' h:mm a")}
+                        {formatFlorida(trip.pickupAt, "MMM d 'at' h:mm a")}
                       </div>
                     </div>
                   ))}

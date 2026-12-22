@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
   isAirportTrip,
+  airportCodeOf,
   resolveAddress,
-  fallbackDistance,
   haversineKm,
   pointInPolygon,
   normalizePercentRate,
@@ -18,6 +18,41 @@ describe("isAirportTrip", () => {
 
   it("matches a full airport name case-insensitively", () => {
     expect(isAirportTrip("Near Miami International Airport, Concourse D")).toBe(true);
+  });
+
+  it.each([
+    "MIA", "mia", "FLL - Fort Lauderdale-Hollywood International Airport",
+    "PBI - Palm Beach International Airport", "PIE", "MIA airport", "Terminal D, MIA",
+    "Miami International Airport (MIA), 2100 NW 42nd Ave, Miami, Florida 33142, United States",
+    "Fort Lauderdale–Hollywood Intl Airport", "Miami Airport", "St. Pete-Clearwater International Airport",
+    "Miami Airport, Miami, FL", "Fort Lauderdale Airport",
+  ])("charges the airport fee for %s", (address) => expect(isAirportTrip(address)).toBe(true));
+
+  it.each([
+    "Miami Beach", "1001 Brickell Ave, Miami, Florida 33131, United States", "Miami, FL",
+    "Fort Pierce, Florida", "Pier 66, Fort Lauderdale", "Casa Mia Trattoria, Hallandale Beach",
+    "1455 NW 107th Ave, Miami International Mall, Doral", "PGA National, Palm Beach Gardens",
+    "Hilton Miami Airport Blue Lagoon, 5101 Blue Lagoon Dr", "Fort Myers Beach, FL", "",
+  ])("does not charge it for %s", (address) => expect(isAirportTrip(address)).toBe(false));
+
+  it("names the airport, telling the two Orlando ones apart", () => {
+    expect(airportCodeOf("Orlando Sanford International Airport")).toBe("SFB");
+    expect(airportCodeOf("Melbourne Orlando International Airport")).toBe("MLB");
+    expect(airportCodeOf("Orlando International Airport")).toBe("MCO");
+    expect(airportCodeOf("Fort Myers, FL")).toBeNull();
+    expect(airportCodeOf("Opa-locka, FL")).toBeNull();
+    expect(airportCodeOf("Opa-locka Executive Airport")).toBe("OPA");
+  });
+
+  it("leaves Opa-locka out of the surcharge, as it always was", () => {
+    expect(isAirportTrip("Opa-locka Executive Airport")).toBe(false);
+  });
+
+  it("recognises every airport the site offers", () => {
+    for (const [code, address] of Object.entries(AIRPORT_ADDRESSES)) {
+      expect(airportCodeOf(code)).toBe(code);
+      expect(airportCodeOf(address)).toBe(code);
+    }
   });
 
   it("returns false for a non-airport address", () => {
@@ -36,17 +71,6 @@ describe("resolveAddress", () => {
 
   it("passes through a regular address unchanged (trimmed)", () => {
     expect(resolveAddress("  123 Main St, Miami, FL  ")).toBe("123 Main St, Miami, FL");
-  });
-});
-
-describe("fallbackDistance", () => {
-  it("returns the known FLL<->MIA distance regardless of direction", () => {
-    expect(fallbackDistance("FLL", "Miami International")).toEqual({ distance: 35, duration: 45 });
-    expect(fallbackDistance("Miami International", "FLL")).toEqual({ distance: 35, duration: 45 });
-  });
-
-  it("falls back to a generic South Florida estimate for an unknown pair", () => {
-    expect(fallbackDistance("Naples, FL", "Orlando, FL")).toEqual({ distance: 25, duration: 40 });
   });
 });
 

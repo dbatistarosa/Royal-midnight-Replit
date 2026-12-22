@@ -1886,6 +1886,8 @@ components:
           type: number
         isActive:
           type: boolean
+        onRequest:
+          type: boolean
         createdAt:
           type: string
           format: date-time

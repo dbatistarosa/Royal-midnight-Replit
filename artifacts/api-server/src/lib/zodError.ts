@@ -13,5 +13,8 @@ export function formatZodError(error: ZodError): string {
   const first = error.issues[0];
   if (!first) return "Invalid request.";
   const path = first.path.join(".");
-  return path ? `${path}: ${first.message}` : first.message;
+  // zod 4 words a missing field as "Invalid input: expected string, received
+  // undefined", which means nothing to the person filling in the form.
+  const message = first.code === "invalid_type" && first.message.endsWith("received undefined") ? "Required" : first.message;
+  return path ? `${path}: ${message}` : message;
 }

@@ -675,6 +675,8 @@ export interface PricingRule {
   imageUrl?: string | null;
   sortOrder: number;
   isActive: boolean;
+  /** No chauffeur drives this class today: offered on request, not for sale. */
+  onRequest?: boolean;
   createdAt: string;
 }
 

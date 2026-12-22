@@ -1,6 +1,6 @@
 import { overtimeOperation, loadOvertimeOperation, settleOvertime } from "../lib/overtimePayment.js";
-import { addonRequestHash, loadAddonOperation, createAddonOperation } from "../lib/addonOperation.js";
-import { payAddonCard, invoiceAddon } from "../lib/addonPayment.js";
+import { addonRequestHash, loadAddonOperation, createAddonOperation, type AddonOperation } from "../lib/addonOperation.js";
+import { payAddonCard, invoiceAddon, invoiceExtraTime } from "../lib/addonPayment.js";
 import { withMailScope, withMailTransaction } from "../lib/mailOutbox.js";
 import { commitTripCompletion, recordTripCompletion } from "../lib/tripCompletion.js";
 import { enqueueBookingNotification } from "../lib/bookingJobs.js";
@@ -109,6 +109,7 @@ import {
   sendAddonExtrasChargedEmail,
   sendAddonInvoiceToPassenger,
   sendCharterExtendedEmail,
+  sendExtraTimeInvoiceEmail,
 } from "../lib/mailer.js";
 import {
   sendDriverOnWaySms,
@@ -301,46 +302,34 @@ function getStripe(): Stripe {
  * and cannot be increased after the fact, so overtime is a second, separate
  * charge — the same shape as a gratuity.
  *
- * Never throws. The trip is already complete and the row already says what is
- * owed; a card that declines is a collections problem for dispatch, not a
- * reason to fail the chauffeur's "end trip" tap. Returns the PaymentIntent id
- * on success and null otherwise, and the null is what tells the admin screen
- * the money is still outstanding.
+ * With no saved card, or a declined one, the passenger is emailed an invoice.
+ *
+ * A Stripe failure never throws. The trip is already complete and the row
+ * already says what is owed; that is a collections problem for dispatch, not a
+ * reason to fail the chauffeur's "end trip" tap. Returns the reference of the
+ * payment, the link of the invoice that was sent, or null when neither worked.
  */
 async function chargeExtraTime(
-  booking: { id: number; userId: number | null; passengerEmail: string },
+  booking: { id: number; userId: number | null; passengerEmail: string; passengerName: string; paymentType: string | null },
   charge: { fare: number; taxAmount: number; cardProcessingFee: number; total: number },
   minutes: number,
   allowCreate: boolean,
+  tx: Transaction,
   log?: { warn: (obj: object, msg: string) => void },
-) {
+): Promise<{ operation: AddonOperation; paymentReference: string } | { invoiceUrl: string } | null> {
   const amount = charge.total;
-  if (amount <= 0) return null;
+  // Company accounts find extra time on their monthly invoice.
+  if (amount <= 0 || booking.paymentType === "corporate_account") return null;
 
-  if (booking.userId == null) {
-    log?.warn(
-      { bookingId: booking.id, amount },
-      "extra_time_uncollected_no_account",
-    );
-    return null;
-  }
-
+  let operation: AddonOperation;
   try {
-    const [user] = await db
-      .select({
-        stripeCustomerId: usersTable.stripeCustomerId,
-        defaultPaymentMethodId: usersTable.defaultPaymentMethodId,
-      })
-      .from(usersTable)
-      .where(eq(usersTable.id, booking.userId));
-
     // The operation survives Stripe's idempotency retention window. Persist the
     // unconfirmed intent before charging; a lost success response retrieves it.
-    const operation = await overtimeOperation(booking.id, charge, minutes, allowCreate);
-    const card = user?.stripeCustomerId && user.defaultPaymentMethodId
-      ? {stripeCustomerId:user.stripeCustomerId, defaultPaymentMethodId:user.defaultPaymentMethodId} : null;
-    const paymentIntentId = await payAddonCard(getStripe(), operation, card, 'extra_time');
-    return {operation, paymentIntentId};
+    operation = await overtimeOperation(booking.id, charge, minutes, allowCreate);
+    const card = await findCardOnFile(booking.userId);
+    if (card && !operation.invoice_id) {
+      return { operation, paymentReference: await payAddonCard(getStripe(), operation, card, "extra_time") };
+    }
   } catch (err) {
     if (isMissingCustomerError(err) && booking.userId != null) {
       await forgetStaleStripeCustomer(booking.userId, log);
@@ -349,6 +338,22 @@ async function chargeExtraTime(
       { bookingId: booking.id, amount, err: (err as Error).message },
       "extra_time_charge_failed",
     );
+    operation = (await loadOvertimeOperation(booking.id))!;
+    if (!operation) return null;
+  }
+
+  // No card, or it was declined: the passenger is sent an invoice instead.
+  try {
+    const invoice = await invoiceExtraTime(getStripe(), operation, { email: booking.passengerEmail, name: booking.passengerName });
+    if (invoice.paidReference) return { operation, paymentReference: invoice.paidReference };
+    const invoiceUrl = invoice.invoiceUrl!;
+    await withMailScope(`${operation.id}:invoice`, () => withMailTransaction(tx, () => sendExtraTimeInvoiceEmail({
+      bookingId: booking.id, passengerName: booking.passengerName, passengerEmail: booking.passengerEmail,
+      overtimeMinutes: operation.snapshot.overtimeMinutes ?? minutes, ...operation.snapshot.charge, invoiceUrl,
+    })));
+    return { invoiceUrl };
+  } catch (err) {
+    log?.warn({ bookingId: booking.id, amount, err: (err as Error).message }, "extra_time_invoice_failed");
     return null;
   }
 }
@@ -1015,6 +1020,7 @@ router.post("/bookings", bookingLimiter(), optionalAuth, async (req, res): Promi
     // a charter block shorter than the published minimum.
     skipLeadTimeCheck: caller?.role === "admin",
     skipCharterMinimumCheck: caller?.role === "admin",
+    skipDistanceLimit: caller?.role === "admin",
   });
   if (!quoteOutcome.ok) {
     res.status(quoteOutcome.status).json(quoteOutcome.body);
@@ -2810,15 +2816,6 @@ router.post(
       return;
     }
 
-    if (booking.charterMode === "hourly") {
-      const itinerary = (await loadItineraries([id], tx)).get(id) ?? [];
-      const finalDestination = itinerary.find(stop => stop.kind === "final");
-      if (!finalDestination?.arrivedAt) {
-        res.status(409).json({ error: "Arrive at the final destination before completing this hourly trip" });
-        return;
-      }
-    }
-
     // Hourly overage, computed here rather than by the cron that was planned and
     // never written. trip/start froze hourly_rate onto the row for exactly this.
     // The clock is the passenger's actual pickup (trip_started_at), so a driver
@@ -2882,9 +2879,10 @@ router.post(
     // Actually take the money. The charge was computed, stored and shown on the
     // receipt from the day the timer shipped, and never once presented to a card:
     // "extra time $32.16" was a label on a screen, not a transaction. Off-session
-    // against the card the passenger already saved for this trip, and best-effort
-    // — a completed trip must not be blocked by a declined incremental charge,
-    // which dispatch can chase from the booking screen instead.
+    // against the card the passenger already saved for this trip, or by invoice
+    // when there is none or it is declined. Best-effort: a completed trip must
+    // not be blocked by a failed incremental charge, which dispatch can retry
+    // from the booking screen.
     let overagePaymentIntentId: string | null = null;
     if (!useManual && charge.total > 0) {
       const payment = await chargeExtraTime(
@@ -2892,11 +2890,12 @@ router.post(
         charge,
         overage.overtimeMinutes,
         true,
+        tx,
         req.log,
       );
-      if (payment) {
-        await settleOvertime(payment.operation, payment.paymentIntentId, tx);
-        overagePaymentIntentId = payment.paymentIntentId;
+      if (payment && "paymentReference" in payment) {
+        await settleOvertime(payment.operation, payment.paymentReference, tx);
+        overagePaymentIntentId = payment.paymentReference;
       }
     }
 
@@ -3002,18 +3001,23 @@ router.post(
       charge,
       overage.overtimeMinutes,
       false,
+      tx,
       req.log,
     );
     if (!payment) {
       res.status(402).json({
         error:
-          "The card on file could not be charged. Check the passenger's saved payment method in Stripe, then try again.",
+          "The extra time could not be charged or invoiced. Check this booking in Stripe, then try again.",
         amount: charge.total,
       });
       return;
     }
+    if ("invoiceUrl" in payment) {
+      res.json({ ok: true, invoiceUrl: payment.invoiceUrl, charge, overage });
+      return;
+    }
 
-    const settled = await settleOvertime(payment.operation, payment.paymentIntentId);
+    const settled = await settleOvertime(payment.operation, payment.paymentReference);
     res.json({ ...settled, overage });
 
   }),
