@@ -42,6 +42,15 @@ const SETTING_FIELDS: SettingField[] = [
     step: 1,
   },
   {
+    key: "max_quote_miles",
+    label: "Longest Trip Priced Online",
+    description: "Customers asking for a longer point-to-point trip are told to contact you for a personal quote instead of seeing a price. Admin-created bookings are exempt.",
+    suffix: "miles",
+    min: 10,
+    max: 3000,
+    step: 10,
+  },
+  {
     key: "driver_confirm_window_minutes",
     label: "Chauffeur Confirmation Window",
     description: "How early a chauffeur may mark themselves On the Way, in minutes before pickup. Must leave them enough time to actually set off — a trip an hour's drive away has to be started well before this.",
@@ -98,6 +107,7 @@ const SETTING_FIELDS: SettingField[] = [
 const SERVER_DEFAULTS: Record<string, string> = {
   min_booking_hours: "2",
   min_charter_hours: "3",
+  max_quote_miles: "700",
   driver_confirm_window_minutes: "120",
   driver_release_minutes: "45",
   florida_tax_rate: "0.07",

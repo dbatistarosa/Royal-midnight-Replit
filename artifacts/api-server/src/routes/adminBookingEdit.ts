@@ -298,10 +298,11 @@ router.patch(
         charterMode: body.charterMode ?? before.charterMode ?? "route",
         charterHours: body.charterHours ?? before.charterHours ?? undefined,
         userId: before.userId ?? undefined,
-        // An admin editing an existing reservation is subject to neither rule,
+        // An admin editing an existing reservation is subject to none of these,
         // for the same reasons they are exempt when creating one.
         skipLeadTimeCheck: true,
         skipCharterMinimumCheck: true,
+        skipDistanceLimit: true,
       });
       if (!quoteOutcome.ok) {
         res.status(quoteOutcome.status).json(quoteOutcome.body);

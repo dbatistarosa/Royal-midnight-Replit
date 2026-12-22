@@ -3,7 +3,6 @@ import {
   isAirportTrip,
   airportCodeOf,
   resolveAddress,
-  fallbackDistance,
   haversineKm,
   pointInPolygon,
   normalizePercentRate,
@@ -72,17 +71,6 @@ describe("resolveAddress", () => {
 
   it("passes through a regular address unchanged (trimmed)", () => {
     expect(resolveAddress("  123 Main St, Miami, FL  ")).toBe("123 Main St, Miami, FL");
-  });
-});
-
-describe("fallbackDistance", () => {
-  it("returns the known FLL<->MIA distance regardless of direction", () => {
-    expect(fallbackDistance("FLL", "Miami International")).toEqual({ distance: 35, duration: 45 });
-    expect(fallbackDistance("Miami International", "FLL")).toEqual({ distance: 35, duration: 45 });
-  });
-
-  it("falls back to a generic South Florida estimate for an unknown pair", () => {
-    expect(fallbackDistance("Naples, FL", "Orlando, FL")).toEqual({ distance: 25, duration: 40 });
   });
 });
 

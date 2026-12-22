@@ -1015,6 +1015,7 @@ router.post("/bookings", bookingLimiter(), optionalAuth, async (req, res): Promi
     // a charter block shorter than the published minimum.
     skipLeadTimeCheck: caller?.role === "admin",
     skipCharterMinimumCheck: caller?.role === "admin",
+    skipDistanceLimit: caller?.role === "admin",
   });
   if (!quoteOutcome.ok) {
     res.status(quoteOutcome.status).json(quoteOutcome.body);

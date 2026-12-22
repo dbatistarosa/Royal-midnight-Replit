@@ -8,7 +8,6 @@ import {
   airportCodeOf,
   isAirportTrip,
   resolveAddress,
-  fallbackDistance,
   pointInZone,
   normalizePercentRate,
   computeFareBreakdown,
@@ -33,6 +32,31 @@ export const DEFAULT_INCLUDED_MILES: Record<string, number> = {
   suv: 0,
 };
 
+type GeocodeHit = { center: [number, number]; place_name?: string; place_type?: string[] };
+
+const GENERIC_PLACE_WORDS = new Set([
+  "florida", "united", "states", "usa", "street", "avenue", "ave", "road", "drive", "boulevard", "blvd", "lane", "court", "the", "and",
+]);
+
+const placeWords = (text: string) =>
+  text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
+/**
+ * Mapbox always answers with its closest guess, even for text that is not a
+ * place, and that guess was then measured and priced. Require the answer to
+ * share a word with the question (first four letters, so typos still pass),
+ * and to be more precise than a whole state.
+ */
+function isPlausibleMatch(query: string, hit: GeocodeHit): boolean {
+  if (hit.place_type?.some((type) => type === "region" || type === "country")) return false;
+  if (!hit.place_name) return true;
+  const asked = placeWords(query);
+  const named = asked.filter((w) => /[a-z]/.test(w) && w.length >= 3 && !GENERIC_PLACE_WORDS.has(w));
+  const wanted = named.length ? named : asked.filter((w) => /^\d+$/.test(w));
+  const found = placeWords(hit.place_name);
+  return wanted.some((w) => found.some((f) => f.slice(0, 4) === w.slice(0, 4)));
+}
+
 /** Forward-geocode an address to Mapbox [lng, lat] coordinates. */
 async function geocodeMapbox(address: string, token: string): Promise<[number, number] | null> {
   const url = new URL(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(address)}.json`);
@@ -40,8 +64,9 @@ async function geocodeMapbox(address: string, token: string): Promise<[number, n
   url.searchParams.set("limit", "1");
   url.searchParams.set("country", "US");
   const res = await fetch(url.toString());
-  const data = await res.json() as { features?: Array<{ center: [number, number] }> };
-  return data.features?.[0]?.center ?? null;
+  const data = await res.json() as { features?: GeocodeHit[] };
+  const hit = data.features?.[0];
+  return hit && isPlausibleMatch(address, hit) ? hit.center : null;
 }
 
 async function getDirectionsDistance(
@@ -180,6 +205,16 @@ export async function getMinCharterHours(): Promise<number> {
   return Math.min(raw, 24);
 }
 
+/** Longest point-to-point trip priced online, in road miles, until an admin
+ *  sets `max_quote_miles` in Settings. Miami to Pensacola, the farthest airport
+ *  the site offers, is about 680. */
+export const DEFAULT_MAX_QUOTE_MILES = 700;
+
+async function getMaxQuoteMiles(): Promise<number> {
+  const raw = parseFloat(await getSetting("max_quote_miles", ""));
+  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_MAX_QUOTE_MILES;
+}
+
 /** Fetch active pricing rule for a given vehicle class from the DB.
  *  Falls back to hardcoded defaults if none found — the DB row (set via
  *  /admin/pricing) is always authoritative when it exists. */
@@ -298,6 +333,8 @@ export interface QuoteInput {
   /** Admins take charter bookings by phone and may agree a shorter block than
    *  the published minimum; the rule is for the public booking form. */
   skipCharterMinimumCheck?: boolean | undefined;
+  /** Admins may price a trip longer than the online limit, agreed by phone. */
+  skipDistanceLimit?: boolean | undefined;
 }
 
 export interface QuoteBreakdown {
@@ -451,9 +488,32 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteOutcome> {
   } else {
     // Route-based (single or multi-stop)
     const mapsResult = await getDirectionsDistance(pickupAddress, dropoffAddress, waypoints.length > 0 ? waypoints : undefined);
-    const fallback = fallbackDistance(pickupAddress, dropoffAddress);
-    estimatedDistance = mapsResult?.distance ?? fallback.distance;
-    estimatedDuration = mapsResult?.duration ?? fallback.duration;
+    // No measured route, no price: a guessed distance was sold as a fixed fare.
+    if (!mapsResult) {
+      return {
+        ok: false,
+        status: 422,
+        body: {
+          error: "We could not find a driving route between these addresses. Please choose each address from the suggestions.",
+          code: "ROUTE_UNVERIFIED",
+        },
+      };
+    }
+    estimatedDistance = mapsResult.distance;
+    estimatedDuration = mapsResult.duration;
+    const maxMiles = input.skipDistanceLimit ? Infinity : await getMaxQuoteMiles();
+    if (estimatedDistance > maxMiles) {
+      return {
+        ok: false,
+        status: 422,
+        body: {
+          error: `This trip is about ${Math.round(estimatedDistance)} miles. Trips over ${maxMiles} miles are quoted personally.`,
+          code: "DISTANCE_LIMIT",
+          estimatedDistance,
+          maxMiles,
+        },
+      };
+    }
     includedMiles = ruleIncludedMiles;
     // Base fare already covers the first `includedMiles` miles — only the
     // remainder is billed at the per-mile rate.
@@ -721,6 +781,7 @@ router.post("/quote", quoteLimiter(), optionalAuth, async (req, res): Promise<vo
     userId: req.currentUser?.userId,
     skipLeadTimeCheck: isAdmin,
     skipCharterMinimumCheck: isAdmin,
+    skipDistanceLimit: isAdmin,
   });
 
   if (!outcome.ok) {

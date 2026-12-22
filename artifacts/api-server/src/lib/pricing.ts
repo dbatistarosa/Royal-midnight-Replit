@@ -110,25 +110,6 @@ export function resolveAddress(raw: string): string {
   return raw.trim();
 }
 
-// Fallback distances (road miles) — only used if the Mapbox API is unavailable
-export function fallbackDistance(pickup: string, dropoff: string): { distance: number; duration: number } {
-  const pu = pickup.toUpperCase();
-  const do_ = dropoff.toUpperCase();
-  const hasFLL = (s: string) => s.includes("FLL") || s.includes("FORT LAUDERDALE");
-  const hasMIA = (s: string) => s.includes("MIA") || s.includes("MIAMI");
-  const hasPBI = (s: string) => s.includes("PBI") || s.includes("PALM BEACH");
-
-  if (hasFLL(pu) && hasMIA(do_)) return { distance: 35, duration: 45 };
-  if (hasMIA(pu) && hasFLL(do_)) return { distance: 35, duration: 45 };
-  if (hasPBI(pu) && hasFLL(do_)) return { distance: 56, duration: 65 };
-  if (hasFLL(pu) && hasPBI(do_)) return { distance: 56, duration: 65 };
-  if (hasPBI(pu) && hasMIA(do_)) return { distance: 80, duration: 90 };
-  if (hasMIA(pu) && hasPBI(do_)) return { distance: 80, duration: 90 };
-
-  // Generic South Florida point-to-point — rough estimate
-  return { distance: 25, duration: 40 };
-}
-
 /** Haversine distance in km between two lat/lng points */
 export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371;
