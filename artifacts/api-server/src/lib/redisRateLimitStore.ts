@@ -1,4 +1,5 @@
-import type { Store, ClientRateLimitInfo, Options } from "express-rate-limit";
+import { MemoryStore, type Store, type ClientRateLimitInfo, type Options } from "express-rate-limit";
+import { logger } from "./logger.js";
 import { getRedis } from "./redis.js";
 
 // INCR then, only on the first hit in this window, PEXPIRE — one round trip,
@@ -42,6 +43,8 @@ export class RedisRateLimitStore implements Store {
   // library provides.
   readonly prefix: string;
   private windowMs = 60_000;
+  /** Counts on this instance while Redis is out: a looser limit, never none. */
+  private readonly local = new MemoryStore();
 
   constructor(prefix: string) {
     this.prefix = prefix;
@@ -49,6 +52,7 @@ export class RedisRateLimitStore implements Store {
 
   init(options: Options): void {
     this.windowMs = options.windowMs;
+    this.local.init(options);
   }
 
   private key(key: string): string {
@@ -57,21 +61,21 @@ export class RedisRateLimitStore implements Store {
 
   async increment(key: string): Promise<ClientRateLimitInfo> {
     const redis = getRedis();
-    if (!redis) {
-      // rateLimit.ts only wires this store up when getRedis() is non-null at
-      // setup time; a null client here means Redis died mid-request. Fail
-      // open rather than block traffic on a rate limiter's own outage.
-      return { totalHits: 1, resetTime: new Date(Date.now() + this.windowMs) };
+    if (!redis) return this.local.increment(key);
+    try {
+      const [current, ttlMs] = await redis.eval<[string], [number, number]>(
+        INCR_AND_EXPIRE,
+        [this.key(key)],
+        [this.windowMs.toString()],
+      );
+      return {
+        totalHits: current,
+        resetTime: new Date(Date.now() + (ttlMs > 0 ? ttlMs : this.windowMs)),
+      };
+    } catch (err) {
+      logger.warn({ err, limiter: this.prefix }, "rate_limit_store_unavailable");
+      return this.local.increment(key);
     }
-    const [current, ttlMs] = await redis.eval<[string], [number, number]>(
-      INCR_AND_EXPIRE,
-      [this.key(key)],
-      [this.windowMs.toString()],
-    );
-    return {
-      totalHits: current,
-      resetTime: new Date(Date.now() + (ttlMs > 0 ? ttlMs : this.windowMs)),
-    };
   }
 
   async decrement(key: string): Promise<void> {

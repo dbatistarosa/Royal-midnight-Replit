@@ -32,9 +32,8 @@ export function storeFor(prefix: string): RedisRateLimitStore | undefined {
 const shared = {
   standardHeaders: true as const,
   legacyHeaders: false as const,
-  // A Redis hiccup should cost latency, not turn "rate limited" into "site
-  // down" — let the request through and rely on Stripe Radar / DB constraints
-  // as the backstop for whatever this limiter was guarding.
+  // A Redis outage falls back to counting on this instance (see
+  // RedisRateLimitStore), so this only covers a failure of the store itself.
   passOnStoreError: true as const,
 };
 
