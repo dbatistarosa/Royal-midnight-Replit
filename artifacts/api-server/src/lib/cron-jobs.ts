@@ -10,7 +10,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@workspace/db";
 import { logger } from "./logger";
 import { JobFailures } from "./jobFailures.js";
-import { safeDecryptField, lastN } from "./encrypt.js";
+import { lastN } from "./encrypt.js";
 // Reminders and driver-confirmation enforcement live in their own module now:
 // the window-based version that used to sit here matched nothing on a
 // scheduler that runs late. Re-exported so routes/cron.ts keeps its import.
@@ -109,7 +109,6 @@ export async function runWeeklyPayoutIfNeeded(): Promise<void> {
       commission: e.commission, extrasTotal: e.extrasTotal, tipsTotal: e.tipsTotal,
       commissionPct, driverNet: e.driverNet, weekLabel,
       bankName: d.payoutBankName ?? null,
-      routingNumber: safeDecryptField(d.payoutRoutingNumber),
       accountLast4: lastN(d.payoutAccountNumber, 4),
       legalName: d.payoutLegalName ?? null,
     };
@@ -138,7 +137,7 @@ export async function runComplianceEnforcement(): Promise<void> {
   const now = new Date();
   const { driversTable, bookingsTable } = await import("@workspace/db");
   const { sendComplianceLockoutAdmin, sendComplianceReminder } = await import("./mailer.js");
-  const { evaluateCompliance, COMPLIANCE_HOLD_KEEP_BOOKING_IDS } = await import("./compliance.js");
+  const { evaluateCompliance } = await import("./compliance.js");
   const todayStr = now.toISOString().slice(0, 10);
 
   const drivers = await db.select({
@@ -195,17 +194,14 @@ export async function runComplianceEnforcement(): Promise<void> {
     logger.info({ driverId: driver.id, docs: expired.map(d => d.label) }, "Driver placed on compliance_hold");
 
     // A held driver's upcoming rides go back to the dispatch pool so a
-    // driver with an expired document carries no passenger. The only
-    // exception is the owner's test booking (COMPLIANCE_HOLD_KEEP_BOOKING_IDS).
-    const upcoming = await db.select({ id: bookingsTable.id })
+    // driver with an expired document carries no passenger.
+    const toRelease = await db.select({ id: bookingsTable.id })
       .from(bookingsTable)
       .where(and(
         eq(bookingsTable.driverId, driver.id),
         gt(bookingsTable.pickupAt, now),
         or(eq(bookingsTable.status, "confirmed"), eq(bookingsTable.status, "pending")),
       ));
-    const keptBookings = upcoming.filter(b => COMPLIANCE_HOLD_KEEP_BOOKING_IDS.has(b.id));
-    const toRelease = upcoming.filter(b => !COMPLIANCE_HOLD_KEEP_BOOKING_IDS.has(b.id));
 
     if (toRelease.length > 0) {
       await db.update(bookingsTable)
@@ -223,7 +219,6 @@ export async function runComplianceEnforcement(): Promise<void> {
           docType: expired.map(d => d.label).join(", "),
           expiryDate: expired.map(d => d.expiry).join(", "),
           ridesUnassigned: toRelease.length,
-          ridesKept: keptBookings.map(b => b.id),
         }));
     } catch (emailErr) {
       failures.record(`lockout alert for driver ${driver.id}`, emailErr);

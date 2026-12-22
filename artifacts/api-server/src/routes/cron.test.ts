@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({ fail: false, sql: [] as string[], mails: new M
 vi.mock("@workspace/db", () => ({ db: { execute: async (q: { queryChunks: Array<{ value?: string[] }> }) => { state.sql.push(q.queryChunks.map((c) => c.value?.join("") ?? "?").join("")); return { rows: [] }; } } }));
 const job = vi.hoisted(() => async () => { if (state.fail) throw new Error("payroll query failed"); });
 vi.mock("../lib/cron-jobs.js", () => ({ sendTripReminders: job, runWeeklyPayoutIfNeeded: job, runComplianceEnforcement: job, sendReviewRequests: job, checkDatabaseSize: job }));
+vi.mock("../lib/dailyCleanup.js", () => ({ cleanUpOldData: job, remindUnansweredTickets: job }));
 vi.mock("../lib/bookingJobs.js", () => ({ drainBookingJobs: job }));
 vi.mock("../lib/social-scheduler.js", () => ({ publishDueSocialPosts: job }));
 let scope = "";

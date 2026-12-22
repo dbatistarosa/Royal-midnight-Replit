@@ -9,6 +9,8 @@ import type { RequestHandler } from "express";
 import crypto from "crypto";
 import { sendTripReminders, runWeeklyPayoutIfNeeded, runComplianceEnforcement, sendReviewRequests, checkDatabaseSize } from "../lib/cron-jobs.js";
 import { publishDueSocialPosts } from "../lib/social-scheduler.js";
+import { cleanUpOldData, remindUnansweredTickets } from "../lib/dailyCleanup.js";
+import { JobFailures } from "../lib/jobFailures.js";
 import { logger } from "../lib/logger";
 import { isLocalInsecureCronAllowed } from "../lib/cronAuth.js";
 
@@ -88,8 +90,12 @@ registerCron("/cron/trip-reminders", "trip-reminders", sendTripReminders);
 registerCron("/cron/weekly-payouts", "weekly-payouts", runWeeklyPayoutIfNeeded);
 registerCron("/cron/compliance-check", "compliance-check", runComplianceEnforcement);
 registerCron("/cron/review-requests", "review-requests", async () => {
-  await sendReviewRequests();
-  await checkDatabaseSize();
+  const failures = new JobFailures("daily");
+  await failures.guard("review requests", sendReviewRequests);
+  await failures.guard("unanswered tickets", remindUnansweredTickets);
+  await failures.guard("cleanup", cleanUpOldData);
+  await failures.guard("database size", checkDatabaseSize);
+  failures.throwIfAny();
 });
 registerCron("/cron/social-publish", "social-publish", publishDueSocialPosts);
 

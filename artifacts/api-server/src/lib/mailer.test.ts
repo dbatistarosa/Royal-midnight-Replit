@@ -66,7 +66,6 @@ describe("sendWeeklyDriverPayout — baseHtml regression", () => {
         tipsTotal: 20,
         driverNet: 430,
         bankName: "Test Bank",
-        routingNumber: "123456789",
         accountLast4: "2222",
         legalName: "Jane Doe",
       }),
@@ -92,7 +91,6 @@ describe("sendWeeklyDriverPayout — baseHtml regression", () => {
       tipsTotal: 20,
       driverNet: 430,
       bankName: "Test Bank",
-      routingNumber: "123456789",
       accountLast4: "2222",
       legalName: "Jane Doe",
     });
@@ -112,12 +110,31 @@ describe("sendWeeklyDriverPayout — baseHtml regression", () => {
       rides: 1, grossEarnings: 100, commissionPct: 0.7,
       commission: 70, extrasTotal: 0, tipsTotal: 0, driverNet: 70,
       bankName: "Test Bank",
-      routingNumber: "123456789",
       accountLast4: "4321",
       legalName: "Jane Doe",
     });
 
     const html = sendMock.mock.calls[0]![0].html as string;
     expect(html).toContain("****4321");
+  });
+});
+
+describe("bookkeeping emails", () => {
+  it("the weekly report never carries a routing number, even if a caller passes one", async () => {
+    sendMock.mockClear();
+    const { sendWeeklyPayoutAdminReport } = await import("./mailer");
+    await sendWeeklyPayoutAdminReport({ weekLabel: "Dec 14 – 20", commissionPct: 0.7, totalGross: 100, totalDriverNet: 70,
+      payouts: [{ driverName: "QA", driverEmail: "qa@example.invalid", rides: 1, grossEarnings: 100, extrasTotal: 0, tipsTotal: 0,
+        driverNet: 70, bankName: "Bank", accountLast4: "6789", legalName: null, ...{ routingNumber: "123456789" } }] });
+    const { html } = sendMock.mock.calls[0]![0] as { html: string };
+    expect(html).not.toContain("123456789");
+    expect(html.match(/<th /g)?.length).toBe(html.match(/<td style="padding:10px 8px/g)?.length);
+  });
+  it("a rejected document is queued like any other email, with the reason escaped", async () => {
+    sendMock.mockClear();
+    const { sendDocumentRejectedEmail } = await import("./mailer");
+    await sendDocumentRejectedEmail({ driverName: "QA", driverEmail: "qa@example.invalid", docType: "insurance", reason: "<i>blurry</i>" });
+    expect(sendMock.mock.calls[0]![0]).toMatchObject({ to: "qa@example.invalid", kind: "document_rejected" });
+    expect((sendMock.mock.calls[0]![0] as { html: string }).html).toContain("&lt;i&gt;blurry");
   });
 });

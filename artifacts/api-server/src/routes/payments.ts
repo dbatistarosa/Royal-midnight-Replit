@@ -198,7 +198,7 @@ export async function firePostPaymentEmails(bookingId: number): Promise<void> {
       ),
     );
 
-  const bookingRef = `RM-${String(bookingId).padStart(4, "0")}`;
+  const bookingRef = `RM-${String(bookingId).padStart(6, "0")}`;
 
   await Promise.all([
     sendBookingConfirmationPassenger(emailData),
@@ -1265,7 +1265,7 @@ router.post(
             payment_method: user.defaultPaymentMethodId,
             confirm: true,
             off_session: true,
-            description: `Royal Midnight — Gratuity for Booking #RM-${String(bId).padStart(4, "0")}`,
+            description: `Royal Midnight — Gratuity for Booking #RM-${String(bId).padStart(6, "0")}`,
             metadata: { bookingId: String(bId), type: "tip", userId: String(caller.userId) },
           },
           // Stable for the booking/user, so a retry after a network failure
@@ -1365,7 +1365,7 @@ router.post(
           {
             amount: amountCents,
             currency: "usd",
-            description: `Royal Midnight — Gratuity for Booking #RM-${String(bId).padStart(4, "0")}`,
+            description: `Royal Midnight — Gratuity for Booking #RM-${String(bId).padStart(6, "0")}`,
             metadata: { bookingId: String(bId), type: "tip", userId: String(caller.userId) },
           },
           { idempotencyKey: `tip-checkout:${bId}:${caller.userId}:${amountCents}` },

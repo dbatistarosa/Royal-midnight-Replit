@@ -37,6 +37,7 @@ import { validatePassword } from "../lib/passwordPolicy.js";
 import { createSession } from "../lib/session.js";
 import { ensureUniqueReferralCode } from "../lib/referrals.js";
 import { setSessionCookie } from "./auth.js";
+import { bookingPayerId } from "../lib/paymentOwner.js";
 import { signedObjectDownloadPath } from "../lib/signedUrl.js";
 import { hasPgErrorCode, UNDEFINED_COLUMN } from "../lib/pgError.js";
 import { hasDriverBlockTable } from "../lib/schemaGuards.js";
@@ -311,7 +312,7 @@ function getStripe(): Stripe {
  * payment, the link of the invoice that was sent, or null when neither worked.
  */
 async function chargeExtraTime(
-  booking: { id: number; userId: number | null; passengerEmail: string; passengerName: string; paymentType: string | null },
+  booking: { id: number; userId: number | null; bookedByUserId: number | null; passengerEmail: string; passengerName: string; paymentType: string | null },
   charge: { fare: number; taxAmount: number; cardProcessingFee: number; total: number },
   minutes: number,
   allowCreate: boolean,
@@ -322,18 +323,19 @@ async function chargeExtraTime(
   // Company accounts find extra time on their monthly invoice.
   if (amount <= 0 || booking.paymentType === "corporate_account") return null;
 
+  const payerId = bookingPayerId(booking);
   let operation: AddonOperation;
   try {
     // The operation survives Stripe's idempotency retention window. Persist the
     // unconfirmed intent before charging; a lost success response retrieves it.
     operation = await overtimeOperation(booking.id, charge, minutes, allowCreate);
-    const card = await findCardOnFile(booking.userId);
+    const card = await findCardOnFile(bookingPayerId(booking));
     if (card && !operation.invoice_id) {
       return { operation, paymentReference: await payAddonCard(getStripe(), operation, card, "extra_time") };
     }
   } catch (err) {
-    if (isMissingCustomerError(err) && booking.userId != null) {
-      await forgetStaleStripeCustomer(booking.userId, log);
+    if (isMissingCustomerError(err) && payerId != null) {
+      await forgetStaleStripeCustomer(payerId, log);
     }
     log?.warn(
       { bookingId: booking.id, amount, err: (err as Error).message },
@@ -1370,9 +1372,8 @@ router.post("/bookings/track/:token/account", guestManageLimiter(), async (req, 
     .where(and(eq(bookingsTable.id, booking.id), isNull(bookingsTable.userId)));
 
   const token = await createSession(user.id, user.role);
-  setSessionCookie(res, token);
+  setSessionCookie(res, token, user.role);
   res.status(201).json({
-    token,
     user: {
       id: user.id,
       name: user.name,
@@ -3097,7 +3098,7 @@ router.post(
     if (!booking) { res.status(404).json({ error: "Booking not found" }); return; }
 
     const { priced, charge } = await priceAddonExtras(parsed.data.extras);
-    const card = await findCardOnFile(booking.userId);
+    const card = await findCardOnFile(bookingPayerId(booking));
 
     res.json({
       extras: priced,
@@ -3149,14 +3150,14 @@ router.post(
     }
     if(!operation)operation=await createAddonOperation(operationId,id,hash,snapshot);
     const extraNames = priced.map((e) => (e.quantity > 1 ? `${e.name} ×${e.quantity}` : e.name));
-    const bookingRef = `RM-${String(id).padStart(4, "0")}`;
+    const bookingRef = `RM-${String(id).padStart(6, "0")}`;
 
     let paymentIntentId: string | null = null;
     let invoiceUrl: string | null = null;
     let invoicePdfUrl: string | null = null;
 
     const stripe=getStripe();
-    if(parsed.data.method==='card')paymentIntentId=await payAddonCard(stripe,operation,await findCardOnFile(booking.userId));
+    if(parsed.data.method==='card')paymentIntentId=await payAddonCard(stripe,operation,await findCardOnFile(bookingPayerId(booking)));
     else ({invoiceUrl,invoicePdfUrl}=await invoiceAddon(stripe,operation,{email:booking.passengerEmail,name:booking.passengerName}));
 
     const result=await (async()=>{
