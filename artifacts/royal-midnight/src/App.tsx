@@ -10,6 +10,7 @@ import { AuthProvider } from "@/contexts/auth";
 import { DriverStatusProvider, useDriverStatus } from "@/contexts/driverStatus";
 import { AuthGuard } from "@/components/layout/AuthGuard";
 import NotFound from "@/pages/not-found";
+import { withoutSecrets } from "@/lib/privateUrl";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -455,10 +456,10 @@ function App({ ssrPath }: AppProps = {}) {
               </ErrorBoundary>
               <Toaster />
               <Analytics
-                // Booking links carry a secret token; keep it out of analytics.
+                // Some links carry a secret token; keep it out of analytics.
                 beforeSend={(event) => ({
                   ...event,
-                  url: event.url.replace(/\/booking-confirmation\/[^/?#]+/, "/booking-confirmation/[token]"),
+                  url: withoutSecrets(event.url),
                 })}
               />
             </TooltipProvider>

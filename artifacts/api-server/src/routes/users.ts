@@ -425,15 +425,12 @@ router.get("/users/:id/managed-travelers", requireAuth, async (req, res): Promis
   res.json(rows);
 });
 
-// POST /users/:id/managed-travelers — add a traveler by email
-router.post("/users/:id/managed-travelers", requireAuth, async (req, res): Promise<void> => {
+// POST /users/:id/managed-travelers — add a traveler by email.
+// Office only: a link lets one account book in another person's name and on
+// their saved card, and nothing here asks that person first.
+router.post("/users/:id/managed-travelers", requireAdmin, async (req, res): Promise<void> => {
   const eaUserId = parseInt(String(req.params["id"] ?? ""), 10);
   if (isNaN(eaUserId)) { res.status(400).json({ error: "Invalid id" }); return; }
-
-  const caller = req.currentUser!;
-  if (caller.role !== "admin" && caller.userId !== eaUserId) {
-    res.status(403).json({ error: "Access denied" }); return;
-  }
 
   const { email } = req.body as { email?: string };
   if (!email?.trim()) { res.status(400).json({ error: "email is required" }); return; }

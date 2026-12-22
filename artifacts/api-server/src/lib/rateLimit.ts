@@ -131,6 +131,17 @@ export function vehicleRequestLimiter(): RateLimitRequestHandler {
   });
 }
 
+/** The public support form: every ticket emails the office. */
+export function supportLimiter(): RateLimitRequestHandler {
+  return rateLimit({
+    ...shared,
+    store: storeFor("support"),
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    message: { error: "Too many messages. Please wait a few minutes or call us." },
+  });
+}
+
 /** Managing a booking without an account (cancel, optional sign-up) from its
  *  tracking link. A legitimate passenger needs a handful of tries at most;
  *  this keeps anyone from hammering the email check behind a leaked link. */

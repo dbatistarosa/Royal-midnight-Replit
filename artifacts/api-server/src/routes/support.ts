@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { eq, and, asc } from "drizzle-orm";
 import { db, supportTicketsTable, ticketMessagesTable } from "@workspace/db";
 import { requireAuth, requireAdmin, optionalAuth } from "../middleware/auth.js";
+import { supportLimiter } from "../lib/rateLimit.js";
 import { notifyNewSupportTicket, notifySupportReply } from "../lib/mailer.js";
 import {
   ListTicketsQueryParams,
@@ -50,7 +51,7 @@ router.get("/support", requireAuth, async (req, res): Promise<void> => {
 });
 
 // optionalAuth: logged-in users get their ticket auto-linked; guests can still submit
-router.post("/support", optionalAuth, async (req, res): Promise<void> => {
+router.post("/support", supportLimiter(), optionalAuth, async (req, res): Promise<void> => {
   const parsed = CreateTicketBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -68,13 +69,12 @@ router.post("/support", optionalAuth, async (req, res): Promise<void> => {
   const insertData = { ...parsed.data, userId: req.currentUser?.userId ?? null };
 
   const [ticket] = await db.insert(supportTicketsTable).values(insertData).returning();
-  res.status(201).json(parseTicket(ticket));
-
   // Tell someone. Support has been a silent inbox: a ticket landed in the
   // table and nothing anywhere announced it, so the only way to find out a
   // customer had written in was for an administrator to open the screen and
-  // look. Fire-and-forget — a failed notification must not fail the ticket.
-  void notifyNewSupportTicket({
+  // look. Awaited because Vercel may freeze the function once it responds; a
+  // failed notification must not fail the ticket.
+  await notifyNewSupportTicket({
     id: ticket.id,
     name: ticket.name,
     email: ticket.email,
@@ -82,6 +82,8 @@ router.post("/support", optionalAuth, async (req, res): Promise<void> => {
     message: ticket.message,
     priority: ticket.priority,
   }).catch(err => console.error("[support] new-ticket notification failed:", err));
+
+  res.status(201).json(parseTicket(ticket));
 });
 
 router.patch("/support/:id", requireAdmin, async (req, res): Promise<void> => {
