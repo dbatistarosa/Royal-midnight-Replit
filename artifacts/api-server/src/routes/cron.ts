@@ -1,11 +1,13 @@
 import { drainBookingJobs } from "../lib/bookingJobs.js";
 import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
-import { drainMailOutbox } from "../lib/mailOutbox.js";
+import { drainMailOutbox, withMailScope } from "../lib/mailOutbox.js";
+import { sendCronFailureAdmin } from "../lib/mailer.js";
+import { businessDate } from "../lib/businessTime.js";
 import { Router } from "express";
 import type { RequestHandler } from "express";
 import crypto from "crypto";
-import { sendTripReminders, runWeeklyPayoutIfNeeded, runComplianceEnforcement, sendReviewRequests } from "../lib/cron-jobs.js";
+import { sendTripReminders, runWeeklyPayoutIfNeeded, runComplianceEnforcement, sendReviewRequests, checkDatabaseSize } from "../lib/cron-jobs.js";
 import { publishDueSocialPosts } from "../lib/social-scheduler.js";
 import { logger } from "../lib/logger";
 import { isLocalInsecureCronAllowed } from "../lib/cronAuth.js";
@@ -70,8 +72,11 @@ function registerCron(path: string, name: string, job: () => Promise<void>): voi
       await db.execute(sql`UPDATE cron_runs SET status='success',finished_at=now() WHERE name=${name}`);
       res.json({ ok: true });
     } catch (err) {
-      await db.execute(sql`UPDATE cron_runs SET status='failed',finished_at=now(),last_error=${String((err as Error).message).slice(0,500)} WHERE name=${name}`).catch(()=>{});
+      const reason = String((err as Error).message).slice(0,500);
+      await db.execute(sql`UPDATE cron_runs SET status='failed',finished_at=now(),last_error=${reason} WHERE name=${name}`).catch(()=>{});
       logger.error({ err }, `Cron ${name} failed`);
+      await withMailScope(`cron-failed:${name}:${businessDate(new Date())}`, () => sendCronFailureAdmin({ name, reason }))
+        .catch((mailErr) => logger.error({ err: mailErr }, `Cron ${name}: could not queue the failure alert`));
       res.status(500).json({ error: "Cron job failed" });
     }
   };
@@ -82,7 +87,10 @@ function registerCron(path: string, name: string, job: () => Promise<void>): voi
 registerCron("/cron/trip-reminders", "trip-reminders", sendTripReminders);
 registerCron("/cron/weekly-payouts", "weekly-payouts", runWeeklyPayoutIfNeeded);
 registerCron("/cron/compliance-check", "compliance-check", runComplianceEnforcement);
-registerCron("/cron/review-requests", "review-requests", sendReviewRequests);
+registerCron("/cron/review-requests", "review-requests", async () => {
+  await sendReviewRequests();
+  await checkDatabaseSize();
+});
 registerCron("/cron/social-publish", "social-publish", publishDueSocialPosts);
 
 registerCron("/cron/mail-outbox", "mail-outbox", drainMailOutbox);

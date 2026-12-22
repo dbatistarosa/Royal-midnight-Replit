@@ -16,6 +16,8 @@ export type PlaceSuggestion = {
   mainText: string;
   secondaryText: string;
   kind: "place";
+  /** Metres from the pickup, when one was given. */
+  distance?: number;
 };
 
 type SearchBoxSuggestion = {
@@ -25,6 +27,7 @@ type SearchBoxSuggestion = {
   full_address?: string;
   address?: string;
   place_formatted?: string;
+  distance?: number;
 };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -52,6 +55,7 @@ export function mapPlaceSuggestions(raw: SearchBoxSuggestion[] | undefined): Pla
       mainText: name,
       secondaryText: fullAddress.replace(/, United States$/, ""),
       kind: "place",
+      ...(typeof s.distance === "number" ? { distance: s.distance } : {}),
     });
   }
   return out;
@@ -63,6 +67,8 @@ export async function searchPlaces(opts: {
   token: string;
   sessionToken: string;
   proximity: string;
+  /** Pickup as "lng,lat": makes Mapbox report how far each place is. */
+  origin?: string;
   limit: number;
 }): Promise<PlaceSuggestion[]> {
   const url = new URL("https://api.mapbox.com/search/searchbox/v1/suggest");
@@ -74,6 +80,7 @@ export async function searchPlaces(opts: {
   url.searchParams.set("types", "poi");
   url.searchParams.set("limit", String(opts.limit));
   url.searchParams.set("proximity", opts.proximity);
+  if (opts.origin) url.searchParams.set("origin", opts.origin);
   // Service area is Florida; without this a chain name lists branches in other states.
   url.searchParams.set("bbox", "-87.7,24.4,-79.8,31.1");
 

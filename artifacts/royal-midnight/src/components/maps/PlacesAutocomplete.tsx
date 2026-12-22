@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { MapPin, Loader2, Plane, Building2 } from "lucide-react";
 import { API_BASE } from "@/lib/constants";
+import { byReach } from "@/lib/itinerary";
 
 interface Airport {
   code: string;
   name: string;
   address: string;
+  hoursNeeded?: number;
 }
 
 interface Suggestion {
@@ -15,6 +17,7 @@ interface Suggestion {
   placeId: string;
   /** "place" = a business or landmark found by name */
   kind?: "place";
+  hoursNeeded?: number;
 }
 
 interface AutocompleteResponse {
@@ -28,8 +31,13 @@ interface PlacesAutocompleteProps {
   placeholder?: string;
   className?: string;
   id?: string;
-  /** "pickup" (default) — South FL airports only; "dropoff" — all FL airports + statewide address bias */
+  /** "pickup" (default) — South FL airports only; "dropoff" — all FL airports */
   mode?: "pickup" | "dropoff";
+  /** Pickup address: results near it come first. */
+  near?: string;
+  /** Hourly service: hours booked and where the trip ends, to mark the places
+   *  that need more hours. */
+  hourly?: { hours: number; end?: string };
 }
 
 function newSessionToken(): string {
@@ -39,7 +47,7 @@ function newSessionToken(): string {
   );
 }
 
-export function PlacesAutocomplete({ value, onChange, placeholder, className, id, mode = "pickup" }: PlacesAutocompleteProps) {
+export function PlacesAutocomplete({ value, onChange, placeholder, className, id, mode = "pickup", near, hourly }: PlacesAutocompleteProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [inputValue, setInputValue] = useState(value);
@@ -58,11 +66,16 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
     setInputValue(value);
   }, [value]);
 
+  const isHourly = hourly != null;
+  const end = hourly?.end ?? "";
   const fetchSuggestions = useCallback(async (query: string) => {
     setLoading(true);
     try {
-      const url = `${API_BASE}/autocomplete?q=${encodeURIComponent(query)}&mode=${mode}&session=${sessionRef.current}`;
-      const res = await fetch(url);
+      const params = new URLSearchParams({ q: query, mode, session: sessionRef.current });
+      if (near) params.set("from", near);
+      if (isHourly) params.set("hourly", "1");
+      if (isHourly && end) params.set("to", end);
+      const res = await fetch(`${API_BASE}/autocomplete?${params}`);
       if (!res.ok) throw new Error("Network error");
       const data = await res.json() as AutocompleteResponse;
       setAirports(data.airports || []);
@@ -73,7 +86,7 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
     } finally {
       setLoading(false);
     }
-  }, [mode]);
+  }, [mode, near, isHourly, end]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
@@ -121,6 +134,11 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
     selectValue(suggestion.text);
   };
 
+  const moreHours = (place: { hoursNeeded?: number }) =>
+    hourly && (place.hoursNeeded ?? 0) > hourly.hours ? (
+      <div className="text-xs text-amber-400 mt-0.5">Needs about {place.hoursNeeded} hours or more. You selected {hourly.hours}.</div>
+    ) : null;
+
   const hasAirports = airports.length > 0;
   const hasSuggestions = suggestions.length > 0;
   const hasContent = hasAirports || hasSuggestions || loading;
@@ -161,7 +179,7 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
               <div className="px-3 py-1.5 text-[10px] uppercase tracking-widest text-gray-500 border-b border-white/10 bg-white/3">
                 {mode === "dropoff" ? "Florida Airports" : "South Florida Airports"}
               </div>
-              {airports.map(airport => (
+              {byReach(airports, hourly?.hours).map(airport => (
                 <button
                   key={airport.code}
                   type="button"
@@ -176,6 +194,7 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
                   <div>
                     <div className="text-sm font-medium text-white">{airport.code} — {airport.name}</div>
                     <div className="text-xs text-gray-500 mt-0.5">{airport.address}</div>
+                    {moreHours(airport)}
                   </div>
                 </button>
               ))}
@@ -188,7 +207,7 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
               <div className="px-3 py-1.5 text-[10px] uppercase tracking-widest text-gray-500 border-b border-white/10 bg-white/3">
                 Places &amp; Addresses
               </div>
-              {suggestions.map((s, i) => (
+              {byReach(suggestions, hourly?.hours).map((s, i) => (
                 <button
                   key={i}
                   type="button"
@@ -207,6 +226,7 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
                     {s.secondaryText && (
                       <div className="text-xs text-gray-500 mt-0.5">{s.secondaryText}</div>
                     )}
+                    {moreHours(s)}
                   </div>
                 </button>
               ))}

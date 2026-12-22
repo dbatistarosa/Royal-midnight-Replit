@@ -1238,6 +1238,17 @@ export async function sendExtraTimeInvoiceEmail(p: {
   await send(p.passengerEmail, `Royal Midnight — invoice for additional time (${bookingRef})`, html, "extra_time_invoice");
 }
 
+export async function sendCronFailureAdmin(p: { name: string; reason: string }) {
+  const html = wrap(`
+<h2 style="color:#c9a84c;font-family:Georgia,serif;margin:0 0 6px">A scheduled job failed</h2>
+<table style="width:100%;border-collapse:collapse;margin:20px 0">
+  ${row("Job", escapeHtml(p.name))}
+  ${row("Reason", escapeHtml(p.reason))}
+</table>
+<p style="color:#6b7280;font-size:12px">You will get this message at most once a day for each job.</p>`);
+  await send(ADMIN_EMAIL, `Scheduled job failed: ${p.name}`, html, "cron_failed_admin");
+}
+
 export async function sendCharterExtendedEmail(p: {
   bookingId: number;
   passengerName: string;

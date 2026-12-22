@@ -26,7 +26,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { readQuotes, type QuoteProblem, type QuoteResult } from "@/lib/quoteOutcome";
-import { drivingSummary, endsAtPickup, missingHourlyStop, stopsFor, tripEnd } from "@/lib/itinerary";
+import { drivingSummary, endsAtPickup, hourlyFit, routeToMeasure, type HourlyRoute, missingHourlyStop, stopsFor, tripEnd } from "@/lib/itinerary";
 import { FLORIDA_TIME_LABEL, floridaCalendarDate, floridaToday, floridaWallTimeToIso } from "@/lib/floridaTime";
 
 const bookingSchema = z.object({
@@ -241,6 +241,7 @@ export default function Book() {
   const [stopMissing, setStopMissing] = useState(false);
   const [charterMode, setCharterMode] = useState<"route" | "hourly">("route");
   const [charterHours, setCharterHours] = useState(3);
+  const [hourlyRoute, setHourlyRoute] = useState<HourlyRoute | null>(null);
   /** Hourly only: the trip ends where it started. */
   const [roundTrip, setRoundTrip] = useState(() => {
     const url = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
@@ -527,6 +528,25 @@ export default function Book() {
   useEffect(() => {
     if (isRoundTrip && dropoffAddress !== pickupAddress) form.setValue("dropoffAddress", pickupAddress);
   }, [isRoundTrip, pickupAddress, dropoffAddress, form]);
+
+  // Measure the whole hourly trip as soon as its addresses are chosen, so the
+  // customer learns it needs more hours here and not after asking for a price.
+  const measureKey = charterMode === "hourly"
+    ? JSON.stringify(routeToMeasure(pickupAddress || "", (isRoundTrip ? pickupAddress : dropoffAddress) || "", waypoints))
+    : "null";
+  useEffect(() => {
+    setHourlyRoute(null);
+    if (measureKey === "null") return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      fetch(`${API_BASE}/hourly-route`, { method: "POST", headers: { "Content-Type": "application/json" }, body: measureKey, signal: controller.signal })
+        .then(r => r.ok ? r.json() as Promise<HourlyRoute> : null)
+        .then(setHourlyRoute)
+        .catch(() => {}); // the quote applies the same limit
+    }, 600);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [measureKey]);
+  const fit = hourlyRoute && hourlyFit(hourlyRoute, charterHours);
 
   const chooseTripShape = (mode: typeof charterMode, wantsRoundTrip: boolean) => {
     const { pickupAddress: pickup, dropoffAddress: dropoff } = form.getValues();
@@ -1189,6 +1209,8 @@ export default function Book() {
                             className={inputClass}
                             id="dropoffAddress"
                             mode="dropoff"
+                            near={pickupAddress}
+                            hourly={charterMode === "hourly" ? { hours: charterHours } : undefined}
                           />
                         </FormControl>
                         )}
@@ -1213,6 +1235,8 @@ export default function Book() {
                               placeholder="Stop: place name or address"
                               className={inputClass}
                               mode="dropoff"
+                              near={pickupAddress}
+                              hourly={charterMode === "hourly" ? { hours: charterHours, end: dropoffAddress } : undefined}
                             />
                           </div>
                           {(charterMode !== "hourly" || waypoints.length > 1) && (
@@ -1230,6 +1254,23 @@ export default function Book() {
                       {stopMissing && (
                         <p role="alert" className="text-red-400 text-xs">Add at least one stop: hourly service takes you there and waits.</p>
                       )}
+                    </div>
+                  )}
+
+                  {fit && (
+                    <div role="status" className={`border p-3 text-sm ${fit.fits ? "border-white/10 text-gray-400" : "border-amber-500/40 bg-amber-500/5 text-white"}`}>
+                      <p>{fit.message}{!fit.fits && " Time at your stops counts too."}</p>
+                      {!fit.fits && (fit.hoursNeeded <= 24 ? (
+                        <button
+                          type="button"
+                          onClick={() => { setCharterHours(fit.hoursNeeded); setQuoteProblem(null); }}
+                          className="mt-2 border border-primary/40 px-3 py-1.5 text-xs text-primary hover:bg-primary/10 transition-colors"
+                        >
+                          Change to {fit.hoursNeeded} hours
+                        </button>
+                      ) : (
+                        <p className="text-gray-400 mt-1">That is more than a day. <CallOrText /></p>
+                      ))}
                     </div>
                   )}
 
@@ -1301,7 +1342,7 @@ export default function Book() {
                       </div>
                       <p className="text-xs text-gray-500">
                         {roundTrip ? "Your chauffeur brings you back to the pickup address. " : "The trip ends at the drop-off address above. "}
-                        At least one stop is required. Your {charterHours} hours start when the trip starts; up to 20 minutes over is free, then each additional hour is charged in full. We check that the miles and driving time fit your {charterHours} hours.
+                        Your {charterHours} hours include {charterHours * 30} miles for the whole trip, counting every stop and the way {roundTrip ? "back" : "to the drop-off"}. At least one stop is required. Your {charterHours} hours start when the trip starts; up to 20 minutes over is free, then each additional hour is charged in full. Example: 21 to 60 minutes over is 1 extra hour; 61 to 120 minutes is 2. We check that the miles and driving time fit your {charterHours} hours.
                       </p>
                     </div>
                   )}

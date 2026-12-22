@@ -2,7 +2,7 @@ import { useGetUser, useUpdateUser, getGetUserQueryKey } from "@workspace/api-cl
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import { AuthGuard } from "@/components/layout/AuthGuard";
 import { useAuth } from "@/contexts/auth";
-import { LayoutDashboard, Car, MapPin, User, MessageSquare, Thermometer, Music, Volume2, Coffee, DoorOpen, Tag, Users, Plus, Trash2, Loader2, BarChart2 } from "lucide-react";
+import { LayoutDashboard, Car, MapPin, User, MessageSquare, Thermometer, Music, Volume2, Coffee, DoorOpen, Tag, Users, Trash2, Loader2, BarChart2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
@@ -57,8 +57,6 @@ function ManagedTravelersPanel({ userId, token }: { userId: number; token: strin
   const { toast } = useToast();
   const [travelers, setTravelers] = useState<ManagedTraveler[]>([]);
   const [loading, setLoading] = useState(true);
-  const [addEmail, setAddEmail] = useState("");
-  const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<number | null>(null);
 
   useEffect(() => {
@@ -68,30 +66,6 @@ function ManagedTravelersPanel({ userId, token }: { userId: number; token: strin
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [userId, token]);
-
-  const handleAdd = async () => {
-    if (!addEmail.trim()) return;
-    setAdding(true);
-    try {
-      const res = await fetch(`${API_BASE}/users/${userId}/managed-travelers`, {
-        method: "POST",
-        headers: jsonAuthHeaders(token),
-        body: JSON.stringify({ email: addEmail.trim() }),
-      });
-      if (!res.ok) {
-        const err = await res.json() as { error?: string };
-        toast({ title: err.error || "Could not add traveler", variant: "destructive" }); return;
-      }
-      const t = await res.json() as ManagedTraveler;
-      setTravelers(prev => [...prev, t]);
-      setAddEmail("");
-      toast({ title: "Traveler linked" });
-    } catch {
-      toast({ title: "Error adding traveler", variant: "destructive" });
-    } finally {
-      setAdding(false);
-    }
-  };
 
   const handleRemove = async (travelerId: number) => {
     setRemoving(travelerId);
@@ -107,6 +81,8 @@ function ManagedTravelersPanel({ userId, token }: { userId: number; token: strin
       setRemoving(null);
     }
   };
+
+  if (travelers.length === 0) return null;
 
   return (
     <div className="bg-card border border-border p-5 sm:p-7 space-y-4">
@@ -142,24 +118,8 @@ function ManagedTravelersPanel({ userId, token }: { userId: number; token: strin
               ))}
             </div>
           )}
-          <div className="flex gap-2">
-            <Input
-              className="flex-1 rounded-none bg-white/5 border-white/10 text-white placeholder:text-gray-600"
-              placeholder="Traveler's Royal Midnight email"
-              value={addEmail}
-              onChange={e => setAddEmail(e.target.value)}
-              onKeyDown={e => e.key === "Enter" && void handleAdd()}
-            />
-            <Button
-              onClick={handleAdd}
-              disabled={adding || !addEmail.trim()}
-              className="rounded-none bg-primary text-black hover:bg-primary/90 text-xs uppercase tracking-widest px-4"
-            >
-              {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-            </Button>
-          </div>
           <p className="text-xs text-muted-foreground">
-            The traveler must have an existing Royal Midnight account. Enter their exact login email.
+            To link another traveler, contact us. We confirm it with them first.
           </p>
         </>
       )}

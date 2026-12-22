@@ -1,6 +1,7 @@
 import { and, eq, isNull, isNotNull, lte, sql } from "drizzle-orm";
 import { db, bookingsTable, driversTable, bookingDriverBlocksTable, driverWarningsTable, WARNINGS_BEFORE_SUSPENSION } from "@workspace/db";
 import { logger } from "./logger";
+import { JobFailures } from "./jobFailures.js";
 import { getDriverWindows } from "./driverWindows.js";
 import { expireUnassignedBookings } from "./expiredBookings.js";
 import { withMailScope } from "./mailOutbox.js";
@@ -72,32 +73,15 @@ function isLiveBooking() {
 }
 
 export async function sendTripReminders(): Promise<void> {
-  try {
+  const failures = new JobFailures("trip-reminders");
+  await failures.guard("expired bookings", async () => {
     const expired = await expireUnassignedBookings();
     if (expired) logger.info({ expired }, "expired unassigned bookings queued for full refund");
-  } catch (err) {
-    logger.error({ err }, "expired booking sweep failed (non-fatal)");
-  }
-
-  for (const stage of STAGES) {
-    try {
-      await runReminderStage(stage);
-    } catch (err) {
-      logger.error({ err, stage: stage.key }, "trip reminder stage failed (non-fatal)");
-    }
-  }
-
-  try {
-    await remindEndingCharters();
-  } catch (err) {
-    logger.error({ err }, "ending charter reminder sweep failed (non-fatal)");
-  }
-
-  try {
-    await releaseUnconfirmedDrivers();
-  } catch (err) {
-    logger.error({ err }, "driver release sweep failed (non-fatal)");
-  }
+  });
+  for (const stage of STAGES) await failures.guard(`${stage.key} reminders`, () => runReminderStage(stage, failures));
+  await failures.guard("ending charters", remindEndingCharters);
+  await failures.guard("driver release", () => releaseUnconfirmedDrivers(failures));
+  failures.throwIfAny();
 }
 
 async function remindEndingCharters(): Promise<void> {
@@ -127,7 +111,7 @@ async function remindEndingCharters(): Promise<void> {
   }
 }
 
-async function runReminderStage(stage: (typeof STAGES)[number]): Promise<void> {
+async function runReminderStage(stage: (typeof STAGES)[number], failures: JobFailures): Promise<void> {
   const now = new Date();
   const dueBy = new Date(now.getTime() + stage.leadMs);
 
@@ -162,7 +146,7 @@ async function runReminderStage(stage: (typeof STAGES)[number]): Promise<void> {
         .update(bookingsTable)
         .set({ [stage.key === "24h" ? "reminder24hSentAt" : "reminder2hSentAt"]: null })
         .where(eq(bookingsTable.id, id));
-      logger.error({ err, bookingId: id, stage: stage.key }, "trip reminder failed, claim released for retry");
+      failures.record(`${stage.key} reminder for booking ${id}, will retry`, err);
     }
   }
 }
@@ -226,7 +210,7 @@ async function sendStageEmails(row: ReminderRow, label: string, stageKey: "24h" 
  * confirm. Those two numbers used to be the same (60 minutes), so a driver
  * could be released a minute after their confirmation window opened.
  */
-async function releaseUnconfirmedDrivers(): Promise<void> {
+async function releaseUnconfirmedDrivers(failures: JobFailures): Promise<void> {
   const now = new Date();
   const { releaseMinutes, graceMinutes } = await getDriverWindows();
   const deadline = new Date(now.getTime() + releaseMinutes * 60 * 1000);
@@ -320,7 +304,7 @@ async function releaseUnconfirmedDrivers(): Promise<void> {
 
       logger.warn({ bookingId: booking.id, driverId, warningCount, suspended }, "driver released for no confirmation");
     } catch (err) {
-      logger.error({ err, bookingId: booking.id, driverId }, "failed to release unconfirmed driver (non-fatal)");
+      failures.record(`release of booking ${booking.id}`, err);
     }
   }
 }

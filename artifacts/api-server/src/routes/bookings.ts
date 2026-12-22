@@ -1,3 +1,4 @@
+import { verifiedEmail } from "../lib/verifiedEmail.js";
 import { overtimeOperation, loadOvertimeOperation, settleOvertime } from "../lib/overtimePayment.js";
 import { addonRequestHash, loadAddonOperation, createAddonOperation, type AddonOperation } from "../lib/addonOperation.js";
 import { payAddonCard, invoiceAddon, invoiceExtraTime } from "../lib/addonPayment.js";
@@ -1573,10 +1574,7 @@ router.get("/bookings/:id/route-map", requireAuth, async (req, res): Promise<voi
   }
 
   if (caller.role === "driver") {
-    const [callerUser] = await db
-      .select({ email: usersTable.email })
-      .from(usersTable)
-      .where(eq(usersTable.id, caller.userId));
+    const callerEmail = await verifiedEmail(caller.userId);
     const driverCandidates = await db
       .select({
         id: driversTable.id,
@@ -1589,8 +1587,8 @@ router.get("/bookings/:id/route-map", requireAuth, async (req, res): Promise<voi
       })
       .from(driversTable)
       .where(
-        callerUser?.email
-          ? or(eq(driversTable.userId, caller.userId), eq(driversTable.email, callerUser.email))
+        callerEmail
+          ? or(eq(driversTable.userId, caller.userId), eq(driversTable.email, callerEmail))
           : eq(driversTable.userId, caller.userId),
       )
       .orderBy(desc(driversTable.totalRides));

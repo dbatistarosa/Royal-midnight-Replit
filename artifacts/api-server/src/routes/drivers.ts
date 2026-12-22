@@ -1,3 +1,4 @@
+import { verifiedEmail } from "../lib/verifiedEmail.js";
 import { getDriverWindows } from "../lib/driverWindows.js";
 import { Router, type IRouter } from "express";
 import { eq, sql, desc, and, or, inArray, type SQL } from "drizzle-orm";
@@ -276,12 +277,9 @@ router.get(
         ownership.push(eq(bookingsTable.trackingToken, trackingToken));
       if (caller) {
         ownership.push(eq(bookingsTable.userId, caller.userId));
-        const [callerUser] = await db
-          .select({ email: usersTable.email })
-          .from(usersTable)
-          .where(eq(usersTable.id, caller.userId));
-        if (callerUser?.email)
-          ownership.push(eq(bookingsTable.passengerEmail, callerUser.email));
+        const callerEmail = await verifiedEmail(caller.userId);
+        if (callerEmail)
+          ownership.push(eq(bookingsTable.passengerEmail, callerEmail));
       }
       if (ownership.length === 0) {
         res.status(404).json({ error: "Driver not found" });
@@ -512,16 +510,13 @@ router.get(
 
     // Fallback: match by email for drivers whose userId link was never set
     if (!driver) {
-      const [callerUser] = await db
-        .select({ email: usersTable.email })
-        .from(usersTable)
-        .where(eq(usersTable.id, userId));
-      if (callerUser?.email) {
+      const callerEmail = await verifiedEmail(userId);
+      if (callerEmail) {
         // Pick the record with the most rides if multiple email-matched records exist
         const byEmail = await db
           .select()
           .from(driversTable)
-          .where(eq(driversTable.email, callerUser.email))
+          .where(eq(driversTable.email, callerEmail))
           .orderBy(desc(driversTable.totalRides));
         driver = byEmail[0];
         // Retroactively link userId so future lookups use the fast path
@@ -1336,12 +1331,9 @@ router.get(
 
     const caller = req.currentUser!;
     if (caller.role !== "admin") {
-      const [callerUser] = await db
-        .select({ email: usersTable.email })
-        .from(usersTable)
-        .where(eq(usersTable.id, caller.userId));
+      const callerEmail = await verifiedEmail(caller.userId);
       const emailMatch =
-        callerUser?.email?.toLowerCase() === driver.email.toLowerCase();
+        callerEmail?.toLowerCase() === driver.email.toLowerCase();
       if (driver.userId !== caller.userId && !emailMatch) {
         req.log.warn(
           {
@@ -1410,12 +1402,9 @@ router.post(
 
     const caller = req.currentUser!;
     if (caller.role !== "admin") {
-      const [callerUser] = await db
-        .select({ email: usersTable.email })
-        .from(usersTable)
-        .where(eq(usersTable.id, caller.userId));
+      const callerEmail = await verifiedEmail(caller.userId);
       const emailMatch =
-        callerUser?.email?.toLowerCase() === driver.email.toLowerCase();
+        callerEmail?.toLowerCase() === driver.email.toLowerCase();
       if (driver.userId !== caller.userId && !emailMatch) {
         req.log.warn(
           {

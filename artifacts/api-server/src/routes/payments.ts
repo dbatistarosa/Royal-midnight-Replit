@@ -1,5 +1,6 @@
 import { settleBookingCancellation } from "../lib/cancellationSettlement.js";
 import { recordSupplementalPayment } from "../lib/supplementalPayments.js";
+import { cardOwnerMatches } from "../lib/paymentOwner.js";
 import { settlePaidOvertimeInvoice } from "../lib/overtimePayment.js";
 import { withMailScope } from "../lib/mailOutbox.js";
 import { withLock, rows, bookingAction, setActor } from "../lib/durability.js";
@@ -1487,6 +1488,16 @@ router.post(
 
       if (intent.status !== "succeeded") {
         res.json({ saved: false, reason: "Payment not yet succeeded" });
+        return;
+      }
+
+      const [paidBooking] = await db
+        .select({ id: bookings.id, userId: bookings.userId })
+        .from(bookings)
+        .where(eq(bookings.id, Number(intent.metadata["bookingId"]) || 0));
+      if (!cardOwnerMatches(intent, paidBooking, caller.userId)) {
+        req.log.warn({ userId: caller.userId, path: req.path }, "authorization_failed");
+        res.status(404).json({ error: "Payment not found" });
         return;
       }
 
