@@ -279,7 +279,6 @@ export default function Book() {
   useEffect(() => {
     if (searchParams.get("service") === "hourly") {
       setCharterMode("hourly");
-      setWaypoints(current => current.length > 0 ? current : [""]);
     }
   }, []);
 
@@ -582,15 +581,6 @@ export default function Book() {
       "passengers", "luggage",
     ]);
     if (!valid) return;
-
-    if (charterMode === "hourly" && !waypoints.some(w => w.trim().length >= 3)) {
-      toast({
-        title: "Add an intermediate stop",
-        description: "Hourly chauffeur service requires at least one stop before the final destination.",
-        variant: "destructive",
-      });
-      return;
-    }
 
     const { pickupAddress, dropoffAddress, pickupDate, pickupTime, passengers, luggage } = form.getValues();
     const isoDate = floridaWallTimeToIso(floridaCalendarDate(pickupDate), pickupTime);
@@ -1183,9 +1173,8 @@ export default function Book() {
                           <button
                             type="button"
                             onClick={() => setWaypoints(prev => prev.filter((_, i) => i !== idx))}
-                            disabled={charterMode === "hourly" && waypoints.length === 1}
                             aria-label={`Remove stop ${idx + 1}`}
-                            className="text-gray-600 hover:text-white p-1 disabled:opacity-25 disabled:cursor-not-allowed"
+                            className="text-gray-600 hover:text-white p-1"
                           >
                             <X className="w-4 h-4" />
                           </button>
@@ -1215,10 +1204,7 @@ export default function Book() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          setCharterMode("hourly");
-                          setWaypoints(prev => prev.length > 0 ? prev : [""]);
-                        }}
+                        onClick={() => setCharterMode("hourly")}
                         className={`px-3 py-1.5 text-xs transition-colors ${charterMode === "hourly" ? "bg-primary text-black font-semibold" : "text-gray-400 hover:text-white"}`}
                       >
                         Hourly Charter
@@ -1249,7 +1235,7 @@ export default function Book() {
                   </div>
                   {charterMode === "hourly" && (
                     <p className="text-xs text-gray-500">
-                      At least one stop is required. The final destination may be the same as the pickup. Your route is checked against the mileage included with the booked hours.
+                      Stops are optional: list the ones you already know. The final destination may be the same as the pickup. Your route is checked against the mileage included with the booked hours.
                     </p>
                   )}
 
@@ -1397,7 +1383,7 @@ export default function Book() {
                   </div>
                   {quotes.business && (
                     <span className="sm:ml-auto flex items-center gap-1 text-gray-600 text-xs whitespace-nowrap">
-                      <Clock className="w-3 h-3" /> ~{quotes.business.estimatedDuration} min · {quotes.business.estimatedDistance} mi
+                      <Clock className="w-3 h-3" /> {charterMode === "hourly" ? `${charterHours} hours` : `~${quotes.business.estimatedDuration} min · ${quotes.business.estimatedDistance} mi`}
                     </span>
                   )}
                 </div>
@@ -1489,9 +1475,9 @@ export default function Book() {
                             </div>
                             {quote && (
                               <div>
-                                <p className="text-[10px] uppercase tracking-widest text-gray-700 mb-1">Est. Time</p>
+                                <p className="text-[10px] uppercase tracking-widest text-gray-700 mb-1">{charterMode === "hourly" ? "Booked Time" : "Est. Time"}</p>
                                 <p className="text-sm text-white flex items-center gap-1.5">
-                                  <Clock className="w-3.5 h-3.5 text-gray-500" /> {quote.estimatedDuration} min
+                                  <Clock className="w-3.5 h-3.5 text-gray-500" /> {charterMode === "hourly" ? `${charterHours} hours` : `${quote.estimatedDuration} min`}
                                 </p>
                               </div>
                             )}

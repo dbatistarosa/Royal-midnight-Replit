@@ -122,3 +122,28 @@ describe("longest trip sold online", () => {
     expect(await refusal({ ...trip, skipDistanceLimit: true })).toBe("quoted");
   });
 });
+
+describe("hourly charter without intermediate stops", () => {
+  const charter = { ...trip, charterMode: "hourly", charterHours: 3 };
+
+  it("is priced by the hour with no stop listed", async () => {
+    expect(await computeQuote(charter)).toMatchObject({ ok: true, quote: { baseFare: 20, distanceCharge: 205, subtotal: 225 } });
+  });
+
+  it("may end where it began, without asking for a route from a point to itself", async () => {
+    expect(await computeQuote({ ...charter, dropoffAddress: BRICKELL })).toMatchObject({
+      ok: true,
+      quote: { estimatedDistance: 0, subtotal: 225 },
+    });
+    expect(state.directionsCalls).toBe(0);
+  });
+
+  it("still measures the stops when there are any", async () => {
+    state.route = { distance: 1609.344 * 200, duration: 14400 };
+    expect(await refusal({ ...charter, waypoints: [BEACH] })).toBe("HOURLY_MILEAGE_LIMIT");
+  });
+
+  it("does not sell a transfer from an address to itself", async () => {
+    expect(await refusal({ ...trip, dropoffAddress: BRICKELL })).toBe("ROUTE_UNVERIFIED");
+  });
+});

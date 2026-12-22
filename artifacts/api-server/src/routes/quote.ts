@@ -87,6 +87,12 @@ async function getDirectionsDistance(
     const coords = await Promise.all([origin, ...stops, destination].map((addr) => geocodeMapbox(addr, token)));
     if (coords.some((c) => !c)) return null;
 
+    // An hourly charter may simply return to its pickup. There is no road to
+    // measure between a point and itself.
+    if (coords.every((c) => c![0] === coords[0]![0] && c![1] === coords[0]![1])) {
+      return { distance: 0, duration: 0 };
+    }
+
     const coordString = coords.map((c) => `${c![0]},${c![1]}`).join(";");
     const url = new URL(`https://api.mapbox.com/directions/v5/mapbox/driving/${coordString}`);
     url.searchParams.set("access_token", token);
@@ -426,17 +432,6 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteOutcome> {
     }
   }
 
-  if (charterMode === "hourly" && waypoints.length === 0) {
-    return {
-      ok: false,
-      status: 400,
-      body: {
-        error: "Hourly chauffeur service requires at least one intermediate stop.",
-        code: "HOURLY_STOP_REQUIRED",
-      },
-    };
-  }
-
   // Get Florida tax rate from settings (stored as decimal: 0.07 = 7%, or as a
   // whole percent like 7 — normalizePercentRate() handles both forms)
   const taxRateStr = await getSetting("florida_tax_rate", "0.07");
@@ -463,7 +458,7 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteOutcome> {
         ok: false,
         status: 422,
         body: {
-          error: "We could not verify the complete hourly itinerary. Please select valid pickup, stop, and destination addresses.",
+          error: "We could not verify the complete hourly itinerary. Please select each address from the suggestions.",
           code: "HOURLY_ROUTE_UNVERIFIED",
         },
       };
@@ -489,7 +484,7 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteOutcome> {
     // Route-based (single or multi-stop)
     const mapsResult = await getDirectionsDistance(pickupAddress, dropoffAddress, waypoints.length > 0 ? waypoints : undefined);
     // No measured route, no price: a guessed distance was sold as a fixed fare.
-    if (!mapsResult) {
+    if (!mapsResult || mapsResult.distance <= 0) {
       return {
         ok: false,
         status: 422,
