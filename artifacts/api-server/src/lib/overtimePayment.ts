@@ -1,3 +1,4 @@
+import type Stripe from "stripe";
 import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { rows, type Transaction } from "./durability.js";
@@ -27,8 +28,9 @@ export async function overtimeOperation(bookingId: number, charge: AddonSnapshot
   return op;
 }
 
-/** Caller holds payment:<bookingId>. The confirmed payment, totals and receipt commit together. */
-export async function settleOvertime(op: AddonOperation, paymentIntentId: string, existingTx?: Transaction) {
+/** `paymentReference` is the card payment, or the invoice the passenger paid.
+ *  Caller holds payment:<bookingId>. The confirmed payment, totals and receipt commit together. */
+export async function settleOvertime(op: AddonOperation, paymentReference: string, existingTx?: Transaction) {
   const charge = op.snapshot.charge;
   const minutes = op.snapshot.overtimeMinutes;
   if (!Number.isFinite(minutes) || minutes! < 0) throw new Error('Overtime duration needs review');
@@ -37,19 +39,31 @@ export async function settleOvertime(op: AddonOperation, paymentIntentId: string
       UPDATE bookings SET extra_charge=${charge.total}, total_price=price_quoted+${charge.total},
         overage_fare=${charge.fare}, overage_tax=${charge.taxAmount},
         overage_card_fee=${charge.cardProcessingFee}, overage_minutes=${minutes!},
-        extra_charge_payment_intent_id=${paymentIntentId}, updated_at=now()
+        extra_charge_payment_intent_id=${paymentReference}, updated_at=now()
       WHERE id=${op.booking_id} AND status='completed'
-        AND (extra_charge_payment_intent_id IS NULL OR extra_charge_payment_intent_id=${paymentIntentId})
+        AND (extra_charge_payment_intent_id IS NULL OR extra_charge_payment_intent_id=${paymentReference})
       RETURNING passenger_name,passenger_email,total_price`));
     if (!booking) throw new Error('Booking changed; overtime settlement needs review');
     await withMailScope(op.id, () => withMailTransaction(tx, () => sendExtraTimeChargedEmail({
       bookingId:op.booking_id, passengerName:booking.passenger_name, passengerEmail:booking.passenger_email,
-      overtimeMinutes:minutes!, ...charge,
+      overtimeMinutes:minutes!, ...charge, byInvoice:paymentReference===op.invoice_id,
     })));
-    const response = {ok:true,paymentIntentId,charge,totalPrice:Number(booking.total_price)};
+    const response = {ok:true,paymentIntentId:paymentReference,charge,totalPrice:Number(booking.total_price)};
     await tx.execute(sql`UPDATE booking_adjustments SET response=${JSON.stringify(response)}::jsonb,
-      applied_at=now() WHERE id=${op.id} AND payment_intent_id=${paymentIntentId}`);
+      applied_at=now() WHERE id=${op.id} AND (payment_intent_id=${paymentReference} OR invoice_id=${paymentReference})`);
     return response;
   };
   return existingTx ? settle(existingTx) : db.transaction(settle);
+}
+
+/** Webhook: the passenger paid the extra-time invoice. Caller holds payment:<bookingId>. */
+export async function settlePaidOvertimeInvoice(event: Stripe.Event) {
+  if (event.type !== 'invoice.paid') return;
+  const invoice = event.data.object as Stripe.Invoice;
+  if (invoice.metadata?.['type'] !== 'extra_time') return;
+  const op = await loadOvertimeOperation(Number(invoice.metadata['bookingId']));
+  if (!op || op.invoice_id !== invoice.id || invoice.amount_paid < Math.round(op.snapshot.charge.total * 100)) {
+    throw new Error('Extra-time invoice does not match the trip');
+  }
+  if (!op.response) await settleOvertime(op, invoice.id!);
 }

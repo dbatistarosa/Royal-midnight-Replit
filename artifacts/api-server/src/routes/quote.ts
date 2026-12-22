@@ -448,6 +448,18 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteOutcome> {
     }
   }
 
+  // With no stop it is a transfer, which is sold by distance.
+  if (charterMode === "hourly" && waypoints.length === 0) {
+    return {
+      ok: false,
+      status: 400,
+      body: {
+        error: "Hourly service needs at least one stop before the final destination.",
+        code: "HOURLY_STOP_REQUIRED",
+      },
+    };
+  }
+
   // Get Florida tax rate from settings (stored as decimal: 0.07 = 7%, or as a
   // whole percent like 7 — normalizePercentRate() handles both forms)
   const taxRateStr = await getSetting("florida_tax_rate", "0.07");

@@ -136,22 +136,21 @@ describe("longest trip sold online", () => {
   });
 });
 
-describe("hourly charter without intermediate stops", () => {
+describe("hourly charter", () => {
   const charter = { ...trip, charterMode: "hourly", charterHours: 3 };
 
-  it("is priced by the hour with no stop listed", async () => {
-    expect(await computeQuote(charter)).toMatchObject({ ok: true, quote: { baseFare: 20, distanceCharge: 205, subtotal: 225 } });
+  it("needs at least one stop: with none it is a transfer", async () => {
+    expect(await refusal(charter)).toBe("HOURLY_STOP_REQUIRED");
+    expect(await refusal({ ...charter, waypoints: ["  "] })).toBe("HOURLY_STOP_REQUIRED");
   });
 
-  it("may end where it began, without asking for a route from a point to itself", async () => {
-    expect(await computeQuote({ ...charter, dropoffAddress: BRICKELL })).toMatchObject({
-      ok: true,
-      quote: { estimatedDistance: 0, subtotal: 225 },
-    });
-    expect(state.directionsCalls).toBe(0);
+  it("is priced by the hour, however many stops it has", async () => {
+    const fare = { ok: true, quote: { baseFare: 20, distanceCharge: 205, subtotal: 225 } };
+    expect(await computeQuote({ ...charter, waypoints: [BEACH] })).toMatchObject(fare);
+    expect(await computeQuote({ ...charter, waypoints: [BEACH, BRICKELL] })).toMatchObject(fare);
   });
 
-  it("still measures the stops when there are any", async () => {
+  it("measures the stops against the miles included", async () => {
     state.route = { distance: 1609.344 * 200, duration: 14400 };
     expect(await refusal({ ...charter, waypoints: [BEACH] })).toBe("HOURLY_MILEAGE_LIMIT");
   });

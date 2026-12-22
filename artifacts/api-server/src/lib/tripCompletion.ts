@@ -1,5 +1,5 @@
-import { db, bookingsTable, driversTable } from "@workspace/db";
-import { and, eq, sql } from "drizzle-orm";
+import { db, bookingItineraryStopsTable, bookingsTable, driversTable } from "@workspace/db";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { sendTripCompletionEmail } from "./mailer.js";
 import { getGoogleReviewUrl } from "./googleReview.js";
 import { maybeRewardReferrerForCompletedRide } from "./referrals.js";
@@ -40,6 +40,15 @@ export async function commitTripCompletion(input: Completion, existingTx?: Trans
       const b = input.breakdown;
       await tx.execute(sql`UPDATE bookings SET overage_fare=${b.fare}, overage_tax=${b.taxAmount},
         overage_card_fee=${b.cardProcessingFee}, overage_minutes=${b.minutes} WHERE id=${input.bookingId}`);
+    }
+    // Ending the trip is arriving. The driver apps have no separate button for
+    // the final destination, and requiring it left hourly trips impossible to
+    // end from a phone while the passenger's clock kept running.
+    if (updated.charterMode === "hourly") {
+      await tx.update(bookingItineraryStopsTable)
+        .set({ arrivedAt: input.endedAt, arrivedByDriverId: input.driverId, updatedAt: input.endedAt })
+        .where(and(eq(bookingItineraryStopsTable.bookingId, input.bookingId),
+          eq(bookingItineraryStopsTable.kind, "final"), isNull(bookingItineraryStopsTable.arrivedAt)));
     }
     await recordTripCompletion(tx, updated);
     return updated;
