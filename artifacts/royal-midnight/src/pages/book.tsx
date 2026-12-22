@@ -26,6 +26,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { readQuotes, type QuoteProblem, type QuoteResult } from "@/lib/quoteOutcome";
+import { drivingSummary, endsAtPickup, tripEnd } from "@/lib/itinerary";
 import { FLORIDA_TIME_LABEL, floridaCalendarDate, floridaToday, floridaWallTimeToIso } from "@/lib/floridaTime";
 
 const bookingSchema = z.object({
@@ -239,6 +240,11 @@ export default function Book() {
   const [waypoints, setWaypoints] = useState<string[]>([]);
   const [charterMode, setCharterMode] = useState<"route" | "hourly">("route");
   const [charterHours, setCharterHours] = useState(3);
+  /** Hourly only: the trip ends where it started. */
+  const [roundTrip, setRoundTrip] = useState(() => {
+    const url = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
+    return endsAtPickup(url.get("pickup") ?? "", url.get("dropoff") ?? "");
+  });
   /** Admin-set floor for hourly charters, loaded from /settings/public below.
    *  Defaults to the server's own default so the stepper is never looser than
    *  the rule while the request is in flight. */
@@ -402,6 +408,7 @@ export default function Book() {
           waypoints,
           charterMode,
           charterHours,
+          roundTrip,
           promoCode,
           promoResult,
           selectedExtras: [...selectedExtras],
@@ -412,7 +419,7 @@ export default function Book() {
         }));
       } catch { /* storage full or unavailable — ignore */ }
     }, 400);
-  }, [step, selectedVehicle, waypoints, charterMode, charterHours, promoCode, promoResult, selectedExtras, pickupAirline, dropoffAirline, quotes, onRequestQuotes, form]);
+  }, [step, selectedVehicle, waypoints, charterMode, charterHours, roundTrip, promoCode, promoResult, selectedExtras, pickupAirline, dropoffAirline, quotes, onRequestQuotes, form]);
 
   // Save whenever state vars or any form field changes
   useEffect(() => {
@@ -454,6 +461,7 @@ export default function Book() {
       if (d.selectedVehicle) setSelectedVehicle(d.selectedVehicle as string);
       if (Array.isArray(d.waypoints)) setWaypoints(d.waypoints as string[]);
       if (d.charterMode === "hourly" || d.charterMode === "route") setCharterMode(d.charterMode);
+      setRoundTrip(typeof d.roundTrip === "boolean" ? d.roundTrip : endsAtPickup(String(f.pickupAddress ?? ""), String(f.dropoffAddress ?? "")));
       // A draft saved before the minimum was raised must not restore a block
       // the server will now refuse to quote. The clamp against the loaded
       // minimum happens in the /settings/public effect.
@@ -509,8 +517,23 @@ export default function Book() {
   const pickupAddress = form.watch("pickupAddress");
   const dropoffAddress = form.watch("dropoffAddress");
 
+  const isRoundTrip = charterMode === "hourly" && roundTrip;
   const pickupAirportCode = detectAirportCode(pickupAddress || "");
-  const dropoffAirportCode = detectAirportCode(dropoffAddress || "");
+  const dropoffAirportCode = isRoundTrip ? null : detectAirportCode(dropoffAddress || "");
+
+  // On a round trip the dropoff follows the pickup as it is typed, so the
+  // quote, the booking and the review all carry the real end of the trip.
+  useEffect(() => {
+    if (isRoundTrip && dropoffAddress !== pickupAddress) form.setValue("dropoffAddress", pickupAddress);
+  }, [isRoundTrip, pickupAddress, dropoffAddress, form]);
+
+  const chooseTripShape = (mode: typeof charterMode, wantsRoundTrip: boolean) => {
+    const { pickupAddress: pickup, dropoffAddress: dropoff } = form.getValues();
+    setCharterMode(mode);
+    setRoundTrip(wantsRoundTrip);
+    form.setValue("dropoffAddress", tripEnd({ charterMode: mode, roundTrip: wantsRoundTrip, pickup, dropoff }));
+    form.clearErrors("dropoffAddress");
+  };
 
   useEffect(() => {
     setPickupAirline("");
@@ -1144,6 +1167,11 @@ export default function Book() {
                         <FormLabel className="text-gray-500 uppercase tracking-widest text-[10px] flex items-center gap-1.5 mb-2">
                           <MapPin className="w-3 h-3 text-gray-600" /> Dropoff Location
                         </FormLabel>
+                        {isRoundTrip ? (
+                          <p className="border border-white/8 px-3 py-2.5 text-sm text-gray-400">
+                            Same as pickup{field.value ? `: ${field.value}` : ""}
+                          </p>
+                        ) : (
                         <FormControl>
                           <PlacesAutocomplete
                             value={field.value}
@@ -1154,6 +1182,7 @@ export default function Book() {
                             mode="dropoff"
                           />
                         </FormControl>
+                        )}
                         <FormMessage className="text-red-400 text-xs mt-1" />
                       </FormItem>
                     )} />
@@ -1202,14 +1231,14 @@ export default function Book() {
                     <div className="flex items-center gap-1 bg-white/5 border border-white/10 p-0.5">
                       <button
                         type="button"
-                        onClick={() => setCharterMode("route")}
+                        onClick={() => chooseTripShape("route", roundTrip)}
                         className={`px-3 py-1.5 text-xs transition-colors ${charterMode === "route" ? "bg-primary text-black font-semibold" : "text-gray-400 hover:text-white"}`}
                       >
                         By Route
                       </button>
                       <button
                         type="button"
-                        onClick={() => setCharterMode("hourly")}
+                        onClick={() => { if (charterMode !== "hourly") chooseTripShape("hourly", endsAtPickup(form.getValues("pickupAddress"), form.getValues("dropoffAddress"))); }}
                         className={`px-3 py-1.5 text-xs transition-colors ${charterMode === "hourly" ? "bg-primary text-black font-semibold" : "text-gray-400 hover:text-white"}`}
                       >
                         Hourly Charter
@@ -1239,9 +1268,26 @@ export default function Book() {
                     )}
                   </div>
                   {charterMode === "hourly" && (
-                    <p className="text-xs text-gray-500">
-                      Stops are optional: list the ones you already know. The final destination may be the same as the pickup. Your route is checked against the mileage included with the booked hours.
-                    </p>
+                    <div className="space-y-3">
+                      <div role="radiogroup" aria-label="Where the trip ends" className="inline-flex items-center gap-1 bg-white/5 border border-white/10 p-0.5">
+                        {([[true, "Round Trip"], [false, "Different Drop-off"]] as const).map(([value, label]) => (
+                          <button
+                            key={label}
+                            type="button"
+                            role="radio"
+                            aria-checked={roundTrip === value}
+                            onClick={() => { if (roundTrip !== value) chooseTripShape("hourly", value); }}
+                            className={`px-3 py-1.5 text-xs transition-colors ${roundTrip === value ? "bg-primary text-black font-semibold" : "text-gray-400 hover:text-white"}`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="text-xs text-gray-500">
+                        {roundTrip ? "Your chauffeur brings you back to the pickup address. " : "The trip ends at the drop-off address above. "}
+                        Add the stops you already know; you can also leave them open. We check that the miles and driving time fit your {charterHours} hours.
+                      </p>
+                    </div>
                   )}
 
                   {/* Airline selectors — shown when airport detected */}
@@ -1395,7 +1441,7 @@ export default function Book() {
                   </div>
                   {quotes.business && (
                     <span className="sm:ml-auto flex items-center gap-1 text-gray-600 text-xs whitespace-nowrap">
-                      <Clock className="w-3 h-3" /> {charterMode === "hourly" ? `${charterHours} hours` : `~${quotes.business.estimatedDuration} min · ${quotes.business.estimatedDistance} mi`}
+                      <Clock className="w-3 h-3" /> {charterMode === "hourly" ? [`${charterHours} hours`, drivingSummary(quotes.business)].filter(Boolean).join(" · ") : `~${quotes.business.estimatedDuration} min · ${quotes.business.estimatedDistance} mi`}
                     </span>
                   )}
                 </div>
@@ -1668,7 +1714,8 @@ export default function Book() {
                         { label: "Name", value: form.getValues("passengerName") },
                         { label: "Email", value: form.getValues("passengerEmail") },
                         { label: "Phone", value: form.getValues("passengerPhone") },
-                        ...(charterMode === "hourly" ? [{ label: "Charter", value: `${charterHours} hr${charterHours !== 1 ? "s" : ""} hourly charter` }] : []),
+                        ...(charterMode === "hourly" ? [{ label: "Charter", value: `${charterHours} hr${charterHours !== 1 ? "s" : ""} hourly charter${isRoundTrip ? ", round trip" : ""}` }] : []),
+                        ...(charterMode === "hourly" && selectedQuote && drivingSummary(selectedQuote) ? [{ label: "Planned Route", value: drivingSummary(selectedQuote)! }] : []),
                         ...waypoints.filter(w => w.trim()).map((w, i) => ({ label: `Stop ${i + 1}`, value: w })),
                         ...(form.getValues("flightNumber") ? [{ label: "Flight", value: form.getValues("flightNumber")! }] : []),
                         ...(pickupAirline ? [{ label: "Pickup Airline", value: pickupAirline }] : []),
