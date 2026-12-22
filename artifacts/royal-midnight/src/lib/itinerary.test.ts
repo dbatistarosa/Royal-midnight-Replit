@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { drivingSummary, endsAtPickup, tripEnd } from "./itinerary";
+import { drivingSummary, endsAtPickup, missingHourlyStop, stopsFor, tripEnd } from "./itinerary";
 
 const PICKUP = "1395 Brickell Ave, Miami, Florida 33131";
 const DROPOFF = "1001 Ocean Dr, Miami Beach, Florida 33139";
@@ -33,5 +33,20 @@ describe("driving summary of an hourly trip", () => {
   });
   it("says nothing when no stops were planned", () => {
     expect(drivingSummary({ estimatedDistance: 0, estimatedDuration: 0 })).toBeNull();
+  });
+});
+
+describe("the stops of an hourly trip", () => {
+  it("always has a stop to fill in", () => {
+    expect(stopsFor("hourly", [])).toEqual([""]);
+    expect(stopsFor("hourly", ["Prime 112", ""])).toEqual(["Prime 112", ""]);
+  });
+  it("leaves no empty stop behind when it becomes a transfer", () => {
+    expect(stopsFor("route", ["", "Prime 112"])).toEqual(["Prime 112"]);
+  });
+  it("is missing one until an address is written", () => {
+    expect(missingHourlyStop("hourly", ["", "  "])).toBe(true);
+    expect(missingHourlyStop("hourly", ["", "Prime 112"])).toBe(false);
+    expect(missingHourlyStop("route", [])).toBe(false);
   });
 });

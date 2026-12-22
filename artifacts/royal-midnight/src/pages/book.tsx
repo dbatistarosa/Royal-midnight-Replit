@@ -26,7 +26,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { readQuotes, type QuoteProblem, type QuoteResult } from "@/lib/quoteOutcome";
-import { drivingSummary, endsAtPickup, tripEnd } from "@/lib/itinerary";
+import { drivingSummary, endsAtPickup, missingHourlyStop, stopsFor, tripEnd } from "@/lib/itinerary";
 import { FLORIDA_TIME_LABEL, floridaCalendarDate, floridaToday, floridaWallTimeToIso } from "@/lib/floridaTime";
 
 const bookingSchema = z.object({
@@ -238,6 +238,7 @@ export default function Book() {
   const [selectedExtras, setSelectedExtras] = useState<Set<number>>(new Set());
   // Multi-stop itinerary state
   const [waypoints, setWaypoints] = useState<string[]>([]);
+  const [stopMissing, setStopMissing] = useState(false);
   const [charterMode, setCharterMode] = useState<"route" | "hourly">("route");
   const [charterHours, setCharterHours] = useState(3);
   /** Hourly only: the trip ends where it started. */
@@ -535,6 +536,12 @@ export default function Book() {
     form.clearErrors("dropoffAddress");
   };
 
+  // Runs for every way of choosing hourly: the toggle, a link and a saved draft.
+  useEffect(() => {
+    setWaypoints(prev => stopsFor(charterMode, prev));
+    setStopMissing(false);
+  }, [charterMode]);
+
   useEffect(() => {
     setPickupAirline("");
   }, [pickupAirportCode]);
@@ -603,7 +610,9 @@ export default function Book() {
       "pickupAddress", "dropoffAddress", "pickupDate", "pickupTime",
       "passengers", "luggage",
     ]);
-    if (!valid) return;
+    const noStop = missingHourlyStop(charterMode, waypoints);
+    setStopMissing(noStop);
+    if (!valid || noStop) return;
 
     const { pickupAddress, dropoffAddress, pickupDate, pickupTime, passengers, luggage } = form.getValues();
     const isoDate = floridaWallTimeToIso(floridaCalendarDate(pickupDate), pickupTime);
@@ -1200,22 +1209,27 @@ export default function Book() {
                           <div className="flex-1 min-w-0">
                             <PlacesAutocomplete
                               value={wp}
-                              onChange={val => setWaypoints(prev => prev.map((w, i) => i === idx ? val : w))}
+                              onChange={val => { setWaypoints(prev => prev.map((w, i) => i === idx ? val : w)); setStopMissing(false); }}
                               placeholder="Stop: place name or address"
                               className={inputClass}
                               mode="dropoff"
                             />
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => setWaypoints(prev => prev.filter((_, i) => i !== idx))}
-                            aria-label={`Remove stop ${idx + 1}`}
-                            className="text-gray-600 hover:text-white p-1"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
+                          {(charterMode !== "hourly" || waypoints.length > 1) && (
+                            <button
+                              type="button"
+                              onClick={() => setWaypoints(prev => prev.filter((_, i) => i !== idx))}
+                              aria-label={`Remove stop ${idx + 1}`}
+                              className="text-gray-600 hover:text-white p-1"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
                       ))}
+                      {stopMissing && (
+                        <p role="alert" className="text-red-400 text-xs">Add at least one stop: hourly service takes you there and waits.</p>
+                      )}
                     </div>
                   )}
 
@@ -1287,7 +1301,7 @@ export default function Book() {
                       </div>
                       <p className="text-xs text-gray-500">
                         {roundTrip ? "Your chauffeur brings you back to the pickup address. " : "The trip ends at the drop-off address above. "}
-                        Add the stops you already know; you can also leave them open. We check that the miles and driving time fit your {charterHours} hours.
+                        At least one stop is required. Your {charterHours} hours start when the trip starts; up to 20 minutes over is free, then each additional hour is charged in full. We check that the miles and driving time fit your {charterHours} hours.
                       </p>
                     </div>
                   )}

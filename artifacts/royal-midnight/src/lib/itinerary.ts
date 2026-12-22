@@ -31,3 +31,15 @@ export function drivingSummary({ estimatedDistance, estimatedDuration }: {
   const time = [hours && `${hours} h`, minutes && `${minutes} min`].filter(Boolean).join(" ");
   return `${estimatedDistance} mi · ${time} driving`;
 }
+
+/** Hourly service is sold to go somewhere and wait, so it always shows a stop
+ *  to fill in. A transfer keeps only the stops that were written. */
+export function stopsFor(charterMode: CharterMode, stops: string[]): string[] {
+  if (charterMode === "hourly") return stops.length > 0 ? stops : [""];
+  return stops.filter((stop) => stop.trim());
+}
+
+/** An hourly trip that cannot be quoted yet. The server applies the same rule. */
+export function missingHourlyStop(charterMode: CharterMode, stops: string[]): boolean {
+  return charterMode === "hourly" && !stops.some((stop) => stop.trim().length >= 3);
+}
