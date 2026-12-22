@@ -121,7 +121,7 @@ export function GuestBookingActions({
               <div className="flex-1 space-y-3">
                 <div>
                   <p className="text-sm text-white font-medium">Optional: save your details for next time</p>
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-gray-400 mt-1">
                     You don't need an account to manage this ride — this page and your confirmation email are enough.
                     Set a password if you'd like all your trips in one place.
                   </p>
@@ -161,7 +161,7 @@ export function GuestBookingActions({
 
       {cancellation?.canCancel && (
         <div className="border border-white/8 p-6">
-          <p className="text-[10px] uppercase tracking-[0.3em] text-primary mb-2">Need to cancel?</p>
+          <p className="text-xs uppercase tracking-[0.3em] text-primary mb-2">Need to cancel?</p>
           <p className="text-xs text-gray-400 mb-4">{cancellation.message}</p>
           <div className="mb-4">
             <Input
@@ -172,7 +172,7 @@ export function GuestBookingActions({
               onChange={(e) => setEmail(e.target.value)}
               className="bg-white/4 border border-white/12 text-white rounded-none h-11 sm:max-w-xs"
             />
-            <p className="text-[11px] text-gray-600 mt-1">For your security, confirm the email you booked with.</p>
+            <p className="text-[11px] text-gray-400 mt-1">For your security, confirm the email you booked with.</p>
           </div>
           <AlertDialog>
             <AlertDialogTrigger asChild>

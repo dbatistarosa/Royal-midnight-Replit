@@ -142,7 +142,7 @@ export default function ResetPassword() {
 
               <Link
                 href="/auth/login"
-                className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-300 transition-colors"
+                className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-gray-300 transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Back to sign in

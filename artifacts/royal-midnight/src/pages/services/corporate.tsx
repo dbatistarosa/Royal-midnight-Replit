@@ -7,8 +7,8 @@ export default function Corporate() {
   return (
     <div className="py-24">
       <PageSeo
-        title="Corporate Car Service South Florida | Executive Black Car Accounts"
-        description="Corporate transportation accounts for South Florida businesses. Centralized billing, executive sedans and SUVs, dedicated concierge, and reliable service for your entire team. Set up a corporate account today."
+        title="Corporate Car Service South Florida – Royal Midnight"
+        description="Corporate car accounts in South Florida: one bill, trips for your whole team and online booking in Miami, Fort Lauderdale and Palm Beach."
         path="/services/corporate"
         schema={SCHEMA.corporate}
       />

@@ -40,7 +40,7 @@ function Item({ icon: Icon, label, value }: { icon: typeof Tag; label: string; v
     <div className="flex items-start gap-2">
       <Icon className="w-3.5 h-3.5 text-primary/70 flex-shrink-0 mt-0.5" />
       <div>
-        <p className="text-[10px] uppercase tracking-widest text-gray-600">{label}</p>
+        <p className="text-xs uppercase tracking-widest text-gray-400">{label}</p>
         <p className="text-xs text-gray-300">{value}</p>
       </div>
     </div>
@@ -60,10 +60,10 @@ export function PassengerPreferencesPanel({
 
   return (
     <div className={standalone ? "" : "mt-3 pt-3 border-t border-primary/20"}>
-      <p className="text-[10px] uppercase tracking-widest text-primary mb-2">Passenger Preferences</p>
+      <p className="text-xs uppercase tracking-widest text-primary mb-2">Passenger Preferences</p>
       {p.vipNotes && (
         <div className="mb-3 p-2 bg-primary/10 border border-primary/30">
-          <p className="text-[10px] uppercase tracking-widest text-primary mb-1">VIP Note</p>
+          <p className="text-xs uppercase tracking-widest text-primary mb-1">VIP Note</p>
           <p className="text-xs text-gray-200 italic">{p.vipNotes}</p>
         </div>
       )}

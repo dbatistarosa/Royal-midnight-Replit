@@ -79,5 +79,5 @@ export function readQuotes(classes: string[], results: ReadonlyArray<PromiseSett
   });
 
   const somethingToOffer = Object.values(quotes).some(Boolean) || Object.keys(onRequest).length > 0;
-  return { quotes, onRequest, problem: somethingToOffer ? null : firstProblem };
+  return { quotes, onRequest, problem: somethingToOffer ? null : (firstProblem as QuoteProblem | null) };
 }

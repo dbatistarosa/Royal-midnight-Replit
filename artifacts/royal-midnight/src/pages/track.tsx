@@ -119,27 +119,27 @@ export default function Track() {
           <p className="text-primary font-mono tracking-widest text-sm mb-12">RM-{booking.id.toString().padStart(6, "0")}</p>
 
           <div className="bg-black border border-white/10 p-8 mb-8">
-            <h3 className="text-xs uppercase tracking-widest text-gray-500 mb-6">Current Status</h3>
+            <h3 className="text-xs uppercase tracking-widest text-gray-400 mb-6">Current Status</h3>
             <div className={`inline-block px-4 py-2 border uppercase tracking-widest text-xs font-bold mb-6 ${STATUS_COLORS[booking.status] ?? "text-gray-400 border-gray-400/30"}`} aria-live="polite">
               {STATUS_LABELS[booking.status] ?? booking.status.replaceAll("_", " ")}
             </div>
-            {lastChecked && <p className="text-xs text-gray-500 mb-6">Updates automatically · checked {formatDistanceToNow(lastChecked)} ago</p>}
+            {lastChecked && <p className="text-xs text-gray-400 mb-6">Updates automatically · checked {formatDistanceToNow(lastChecked)} ago</p>}
 
             <div className="space-y-6 border-t border-white/10 pt-6">
               <div>
-                <p className="text-xs uppercase tracking-widest text-gray-500 mb-1">Scheduled For</p>
+                <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">Scheduled For</p>
                 <p className="text-white">{formatFlorida(booking.pickupAt, "PPPP 'at' p 'ET'")}</p>
               </div>
               <div>
-                <p className="text-xs uppercase tracking-widest text-gray-500 mb-1">Passenger</p>
+                <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">Passenger</p>
                 <p className="text-white">{booking.passengerName}</p>
               </div>
               <div>
-                <p className="text-xs uppercase tracking-widest text-gray-500 mb-1">Pick-up</p>
+                <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">Pick-up</p>
                 <p className="text-white text-sm">{booking.pickupAddress}</p>
               </div>
               <div>
-                <p className="text-xs uppercase tracking-widest text-gray-500 mb-1">Drop-off</p>
+                <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">Drop-off</p>
                 <p className="text-white text-sm">{booking.dropoffAddress}</p>
               </div>
             </div>
@@ -161,7 +161,7 @@ export default function Track() {
                     <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 z-10 transition-colors ${
                       status === "done" ? "bg-primary text-black" :
                       status === "active" ? "bg-black border-2 border-primary text-primary" :
-                      "bg-black border border-white/20 text-gray-600"
+                      "bg-black border border-white/20 text-gray-400"
                     }`}>
                       <Icon className="w-4 h-4" />
                     </div>
@@ -169,7 +169,7 @@ export default function Track() {
                       <p className={`text-sm uppercase tracking-widest transition-colors ${
                         status === "done" ? "text-white" :
                         status === "active" ? "text-primary font-bold" :
-                        "text-gray-500"
+                        "text-gray-400"
                       }`}>
                         {step.label}
                       </p>

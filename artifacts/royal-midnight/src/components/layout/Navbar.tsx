@@ -116,7 +116,7 @@ export function Navbar() {
                 <div className="absolute right-0 top-full mt-2 w-52 bg-black border border-white/10 shadow-2xl py-1 z-50">
                   <div className="px-4 py-3 border-b border-white/10">
                     <p className="text-white text-sm font-medium truncate">{user.name}</p>
-                    <p className="text-gray-500 text-xs truncate">{user.email}</p>
+                    <p className="text-gray-400 text-xs truncate">{user.email}</p>
                   </div>
                   <Link
                     href={portalLink}

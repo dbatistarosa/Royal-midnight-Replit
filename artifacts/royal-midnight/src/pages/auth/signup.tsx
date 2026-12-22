@@ -115,7 +115,7 @@ export default function Signup() {
 
               <FormField control={form.control} name="phone" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">Phone Number <span className="text-gray-600">(optional)</span></FormLabel>
+                  <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">Phone Number <span className="text-gray-400">(optional)</span></FormLabel>
                   <FormControl>
                     <Input
                       type="tel"
@@ -169,7 +169,7 @@ export default function Signup() {
           </Form>
 
           <div className="mt-8 pt-6 border-t border-white/10 text-center">
-            <p className="text-gray-500 text-sm">
+            <p className="text-gray-400 text-sm">
               Already have an account?{" "}
               <Link href="/auth/login" className="text-primary hover:text-primary/80 transition-colors">
                 Sign in

@@ -11,8 +11,8 @@ export default function Fleet() {
   return (
     <div className="min-h-screen bg-black pt-32 pb-24">
       <PageSeo
-        title="Our Fleet — Luxury Vehicles"
-        description="Explore Royal Midnight's curated fleet of luxury vehicles. From executive sedans to premium SUVs — choose the perfect vehicle for your South Florida journey."
+        title="Our Black Car Fleet – Royal Midnight"
+        description="See the vehicles you can book with Royal Midnight in South Florida, with passenger and luggage capacity for each one."
         path="/fleet"
       />
       <div className="container mx-auto px-6">
@@ -52,7 +52,7 @@ export default function Fleet() {
                 <h3 className="text-primary text-sm uppercase tracking-widest mb-4 border-b border-primary/30 pb-2 inline-block">{vehicle.category}</h3>
                 <h2 className="text-2xl sm:text-4xl font-serif text-white mb-4 sm:mb-6">{vehicle.name}</h2>
                 {vehicle.onRequest && (
-                  <span className="inline-block text-[10px] uppercase tracking-widest border border-amber-500/50 text-amber-300 px-2 py-0.5 mb-4">On request</span>
+                  <span className="inline-block text-xs uppercase tracking-widest border border-amber-500/50 text-amber-300 px-2 py-0.5 mb-4">On request</span>
                 )}
                 <p className="text-gray-400 text-base sm:text-lg mb-6 sm:mb-8 leading-relaxed">
                   {vehicle.description} Perfect for airport transfers, executive road shows, or a discreet night out.
@@ -60,11 +60,11 @@ export default function Fleet() {
                 
                 <div className="grid grid-cols-2 gap-6 mb-10 border-t border-b border-white/10 py-6">
                   <div>
-                    <span className="block text-xs uppercase tracking-widest text-gray-500 mb-1">Capacity</span>
+                    <span className="block text-xs uppercase tracking-widest text-gray-400 mb-1">Capacity</span>
                     <span className="text-white text-lg">{vehicle.passengers} Passengers</span>
                   </div>
                   <div>
-                    <span className="block text-xs uppercase tracking-widest text-gray-500 mb-1">Luggage</span>
+                    <span className="block text-xs uppercase tracking-widest text-gray-400 mb-1">Luggage</span>
                     <span className="text-white text-lg">{vehicle.bags} Bags</span>
                   </div>
                 </div>

@@ -7,8 +7,8 @@ export default function HourlyChauffeur() {
   return (
     <div className="py-24">
       <PageSeo
-        title="Hourly Chauffeur Service South Florida | By-the-Hour Luxury Car"
-        description="Hire a professional chauffeur by the hour in South Florida. Flexible luxury transportation for business meetings, shopping, events, and multi-stop trips. Executive sedans and premium SUVs."
+        title="Hourly Chauffeur in South Florida – Royal Midnight"
+        description="Book a chauffeur by the hour in South Florida for meetings, shopping, dinners and trips with several stops. Hourly rate shown online."
         path="/services/hourly-chauffeur"
         schema={SCHEMA.hourlyChauffeur}
       />

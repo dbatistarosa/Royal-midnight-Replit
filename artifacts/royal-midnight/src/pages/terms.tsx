@@ -5,7 +5,7 @@ export default function Terms() {
     <div className="py-24 min-h-screen">
       <PageSeo
         title="Terms of Service | Royal Midnight"
-        description="Terms and conditions governing use of Royal Midnight's luxury black car service in South Florida. Booking, cancellation, payment, and liability policies."
+        description="Terms and conditions of Royal Midnight's car service in South Florida: booking, cancellation, payment and liability."
         path="/terms"
       />
       <div className="container mx-auto max-w-4xl px-4">

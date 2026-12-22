@@ -108,7 +108,7 @@ export default function PayPage() {
           <>
             <div className="space-y-3 text-sm text-gray-300">
               <p className="flex gap-2"><Calendar className="w-4 h-4 text-primary shrink-0 mt-0.5" />{formatFlorida(booking.pickupAt, "EEE, MMM d yyyy · h:mm a 'ET'")}</p>
-              <p className="flex gap-2"><MapPin className="w-4 h-4 text-primary shrink-0 mt-0.5" /><span>{booking.pickupAddress}<br /><span className="text-gray-500">to</span> {booking.dropoffAddress}</span></p>
+              <p className="flex gap-2"><MapPin className="w-4 h-4 text-primary shrink-0 mt-0.5" /><span>{booking.pickupAddress}<br /><span className="text-gray-400">to</span> {booking.dropoffAddress}</span></p>
               {booking.vehicleClass && <p className="flex gap-2"><Car className="w-4 h-4 text-primary shrink-0 mt-0.5" />{booking.vehicleClass}</p>}
             </div>
             <div className="flex justify-between items-baseline border-t border-white/10 pt-4">

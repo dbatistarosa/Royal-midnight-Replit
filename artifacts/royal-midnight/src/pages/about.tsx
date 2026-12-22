@@ -6,7 +6,7 @@ export default function About() {
     <div className="py-24">
       <PageSeo
         title="About Royal Midnight"
-        description="Learn about Royal Midnight — South Florida's premier luxury chauffeur service. Founded on discretion, punctuality, and uncompromising quality for Miami, Fort Lauderdale, and Palm Beach clients."
+        description="Royal Midnight is a South Florida chauffeur service for airport, hourly and corporate trips in Miami, Fort Lauderdale and Palm Beach."
         path="/about"
       />
       <div className="container mx-auto max-w-6xl px-4">
@@ -38,7 +38,7 @@ export default function About() {
                 "Immaculate late-model luxury vehicles",
                 "Professionally trained, background-checked chauffeurs",
                 "Strict confidentiality and privacy protocols",
-                "Real-time flight tracking and adjustment",
+                "60 minutes of waiting included at airports",
                 "24/7 dedicated concierge support"
               ].map((item, i) => (
                 <li key={i} className="flex items-start gap-3">

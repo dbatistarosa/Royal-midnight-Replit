@@ -5,7 +5,7 @@ export default function Privacy() {
     <div className="py-24 min-h-screen">
       <PageSeo
         title="Privacy Policy | Royal Midnight"
-        description="Royal Midnight's privacy policy. How we collect, use, and protect your personal data when using our luxury black car and chauffeur service in South Florida."
+        description="How Royal Midnight collects, uses and protects your personal data when you use our car service in South Florida."
         path="/privacy"
       />
       <div className="container mx-auto max-w-4xl px-4">

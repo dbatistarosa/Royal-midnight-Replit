@@ -84,14 +84,14 @@ export function FlightStatusPanel({ bookingId, flightNumber }: { bookingId: numb
   return (
     <div className="border border-white/10 bg-white/[0.02] p-3 text-xs">
       <div className="flex items-center justify-between gap-2">
-        <p className="uppercase tracking-widest text-[10px] text-gray-500 flex items-center gap-1">
+        <p className="uppercase tracking-widest text-xs text-gray-400 flex items-center gap-1">
           <Plane className="w-3 h-3 text-primary" /> Flight {flightNumber}
         </p>
         <button
           type="button"
           onClick={check}
           disabled={loading}
-          className="flex items-center gap-1 text-primary hover:text-primary/80 disabled:opacity-50 uppercase tracking-widest text-[10px]"
+          className="flex items-center gap-1 text-primary hover:text-primary/80 disabled:opacity-50 uppercase tracking-widest text-xs"
         >
           {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
           {data ? "Refresh" : "Check flight status"}
@@ -103,7 +103,7 @@ export function FlightStatusPanel({ bookingId, flightNumber }: { bookingId: numb
       {data && !data.available && (
         <p className="mt-2 text-gray-400">
           {REASONS[data.reason] ?? "Flight status unavailable."}
-          {data.fetchedAt && <span className="text-gray-600"> · checked {ago(data.fetchedAt)}</span>}
+          {data.fetchedAt && <span className="text-gray-400"> · checked {ago(data.fetchedAt)}</span>}
         </p>
       )}
 
@@ -115,12 +115,12 @@ export function FlightStatusPanel({ bookingId, flightNumber }: { bookingId: numb
           </p>
           <p className="text-gray-300">
             {data.departure.iata} → {data.arrival.iata}
-            {data.airline && <span className="text-gray-500"> · {data.airline}</span>}
+            {data.airline && <span className="text-gray-400"> · {data.airline}</span>}
           </p>
           <p className="text-gray-300">
             Arrives {clock(data.arrival.actual ?? data.arrival.estimated ?? data.arrival.scheduled) ?? "—"}
             {data.arrival.scheduled && (data.arrival.estimated || data.arrival.actual) && (
-              <span className="text-gray-500"> (scheduled {clock(data.arrival.scheduled)})</span>
+              <span className="text-gray-400"> (scheduled {clock(data.arrival.scheduled)})</span>
             )}
           </p>
           {(data.arrival.terminal || data.arrival.gate) && (
@@ -130,7 +130,7 @@ export function FlightStatusPanel({ bookingId, flightNumber }: { bookingId: numb
               {data.arrival.gate && `Gate ${data.arrival.gate}`}
             </p>
           )}
-          <p className="text-gray-600">
+          <p className="text-gray-400">
             Updated {ago(data.fetchedAt)}
             {data.stale && data.note && ` · ${REASONS[data.note] ?? ""}`}
           </p>

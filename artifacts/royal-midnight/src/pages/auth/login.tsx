@@ -163,7 +163,7 @@ export default function Login() {
                         <button
                           type="button"
                           onClick={() => setMode("forgot")}
-                          className="text-xs text-gray-500 hover:text-primary transition-colors"
+                          className="text-xs text-gray-400 hover:text-primary transition-colors"
                         >
                           Forgot password?
                         </button>
@@ -191,7 +191,7 @@ export default function Login() {
               </Form>
 
               <div className="mt-8 pt-6 border-t border-white/10 text-center">
-                <p className="text-gray-500 text-sm">
+                <p className="text-gray-400 text-sm">
                   New to Royal Midnight?{" "}
                   <Link href="/auth/signup" className="text-primary hover:text-primary/80 transition-colors">
                     Create an account
@@ -244,7 +244,7 @@ export default function Login() {
 
               <button
                 onClick={() => { setMode("login"); setForgotResult(null); setForgotEmail(""); }}
-                className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-300 transition-colors"
+                className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-gray-300 transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Back to sign in
@@ -253,7 +253,7 @@ export default function Login() {
           )}
         </div>
 
-        <p className="text-center text-gray-600 text-xs mt-6">
+        <p className="text-center text-gray-400 text-xs mt-6">
           Driver or corporate partner?{" "}
           <Link href="/contact" className="text-gray-400 hover:text-white transition-colors">
             Contact us

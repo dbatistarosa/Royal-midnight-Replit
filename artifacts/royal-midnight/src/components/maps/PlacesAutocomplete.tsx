@@ -176,7 +176,7 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
           {/* Airport shortcuts */}
           {hasAirports && (
             <>
-              <div className="px-3 py-1.5 text-[10px] uppercase tracking-widest text-gray-500 border-b border-white/10 bg-white/3">
+              <div className="px-3 py-1.5 text-xs uppercase tracking-widest text-gray-400 border-b border-white/10 bg-white/3">
                 {mode === "dropoff" ? "Florida Airports" : "South Florida Airports"}
               </div>
               {byReach(airports, hourly?.hours).map(airport => (
@@ -193,7 +193,7 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
                   <Plane className="w-4 h-4 text-primary mt-0.5 shrink-0" />
                   <div>
                     <div className="text-sm font-medium text-white">{airport.code} — {airport.name}</div>
-                    <div className="text-xs text-gray-500 mt-0.5">{airport.address}</div>
+                    <div className="text-xs text-gray-400 mt-0.5">{airport.address}</div>
                     {moreHours(airport)}
                   </div>
                 </button>
@@ -204,7 +204,7 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
           {/* Address suggestions */}
           {hasSuggestions && (
             <>
-              <div className="px-3 py-1.5 text-[10px] uppercase tracking-widest text-gray-500 border-b border-white/10 bg-white/3">
+              <div className="px-3 py-1.5 text-xs uppercase tracking-widest text-gray-400 border-b border-white/10 bg-white/3">
                 Places &amp; Addresses
               </div>
               {byReach(suggestions, hourly?.hours).map((s, i) => (
@@ -220,11 +220,11 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
                 >
                   {s.kind === "place"
                     ? <Building2 className="w-4 h-4 text-primary mt-0.5 shrink-0" />
-                    : <MapPin className="w-4 h-4 text-gray-500 mt-0.5 shrink-0" />}
+                    : <MapPin className="w-4 h-4 text-gray-400 mt-0.5 shrink-0" />}
                   <div>
                     <div className="text-sm text-white">{s.mainText}</div>
                     {s.secondaryText && (
-                      <div className="text-xs text-gray-500 mt-0.5">{s.secondaryText}</div>
+                      <div className="text-xs text-gray-400 mt-0.5">{s.secondaryText}</div>
                     )}
                     {moreHours(s)}
                   </div>
@@ -235,7 +235,7 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
 
           {/* Loading state (no results yet) */}
           {loading && !hasAirports && !hasSuggestions && (
-            <div className="px-3 py-4 flex items-center gap-2 text-gray-500 text-sm">
+            <div className="px-3 py-4 flex items-center gap-2 text-gray-400 text-sm">
               <Loader2 className="w-4 h-4 animate-spin" />
               Searching places...
             </div>

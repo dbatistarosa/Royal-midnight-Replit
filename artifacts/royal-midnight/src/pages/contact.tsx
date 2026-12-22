@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Mail, Phone, MapPin } from "lucide-react";
+import { PHONE_DISPLAY, PHONE_TEL } from "@/lib/constants";
 import { PageSeo } from "@/components/PageSeo";
 
 const formSchema = z.object({
@@ -68,8 +69,8 @@ export default function Contact() {
   return (
     <div className="py-24">
       <PageSeo
-        title="Contact Us — 24/7 Concierge"
-        description="Reach Royal Midnight's concierge team 24/7. Call, email, or send a message — we're here to assist with reservations, corporate accounts, and any questions about our South Florida luxury service."
+        title="Contact Us – Royal Midnight"
+        description="Call, text or email Royal Midnight about a reservation, a corporate account or any question about our South Florida car service."
         path="/contact"
       />
       <div className="container mx-auto max-w-6xl px-4">
@@ -90,7 +91,8 @@ export default function Contact() {
                 </div>
                 <div>
                   <h3 className="font-medium mb-1">Phone</h3>
-                  <p className="text-muted-foreground">+1 (728) 230-4531</p>
+                  <a href={`tel:${PHONE_TEL}`} className="text-primary hover:underline">{PHONE_DISPLAY}</a>
+                  <p className="mt-1"><a href={`sms:${PHONE_TEL}`} className="text-primary hover:underline">Send a text</a></p>
                   <p className="text-sm text-muted-foreground mt-1">Available 24/7 for immediate assistance</p>
                 </div>
               </div>
@@ -100,7 +102,7 @@ export default function Contact() {
                 </div>
                 <div>
                   <h3 className="font-medium mb-1">Email</h3>
-                  <p className="text-muted-foreground">support@royalmidnight.com</p>
+                  <a href="mailto:support@royalmidnight.com" className="text-primary hover:underline">support@royalmidnight.com</a>
                   <p className="text-sm text-muted-foreground mt-1">We aim to respond within 1 hour</p>
                 </div>
               </div>

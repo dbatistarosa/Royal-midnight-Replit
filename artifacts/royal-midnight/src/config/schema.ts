@@ -9,12 +9,12 @@ export const airportTransferSchema = {
   serviceType: "Black Car Airport Transfer",
   areaServed: ["Fort Lauderdale", "Miami", "Palm Beach", "Boca Raton"],
   description:
-    "Flat-rate luxury black car airport transfers to and from Fort Lauderdale-Hollywood International (FLL), Miami International (MIA), and Palm Beach International (PBI). Professional chauffeurs, meet & greet, real-time flight tracking, and no surge pricing.",
+    "Flat-rate luxury black car airport transfers to and from Fort Lauderdale-Hollywood International (FLL), Miami International (MIA), and Palm Beach International (PBI). Professional chauffeurs, meet & greet, 60 minutes of waiting included on arrivals, and no surge pricing.",
   offers: {
     "@type": "Offer",
     priceCurrency: "USD",
     availability: "https://schema.org/InStock",
-    description: "Flat-rate pricing — no surge, no hidden fees",
+    description: "Full price shown before booking, tax and fees included",
   },
 };
 
@@ -77,12 +77,12 @@ export const FAQ_ITEMS = [
   {
     question: "What airports does Royal Midnight serve?",
     answer:
-      "Royal Midnight provides luxury black car service to and from Fort Lauderdale-Hollywood International (FLL), Miami International (MIA), and Palm Beach International (PBI). We track all incoming flights in real time.",
+      "Royal Midnight provides luxury black car service to and from Fort Lauderdale-Hollywood International (FLL), Miami International (MIA), and Palm Beach International (PBI). Add your flight number when you book so we can check its status before pickup.",
   },
   {
     question: "Is the pricing flat-rate or metered?",
     answer:
-      "All Royal Midnight rides are flat-rate with no surge pricing, hidden fees, or meters. The price you are quoted when you book is exactly what you pay — guaranteed.",
+      "There is no meter and no surge pricing. You see the total before you pay, with tax, airport fee and card fee on their own lines. For hourly service, extra time you ask for during the trip is charged separately.",
   },
   {
     question: "What is your cancellation policy?",
@@ -97,7 +97,7 @@ export const FAQ_ITEMS = [
   {
     question: "What if my flight is delayed?",
     answer:
-      "We track all incoming flights in real time. If your flight is delayed or arrives early, your chauffeur's arrival time is adjusted automatically at no additional charge.",
+      "Add your flight number when you book. Our team can check its status before pickup, and airport pickups include 60 minutes of waiting at no extra charge. If you know about a long delay, call or text us so we can move the pickup.",
   },
   {
     question: "Do you provide child seats?",

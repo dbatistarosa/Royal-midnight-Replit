@@ -12,8 +12,8 @@ export default function FAQ() {
   return (
     <div className="py-24 min-h-screen">
       <PageSeo
-        title="FAQ | Royal Midnight Luxury Black Car Service South Florida"
-        description="Answers to common questions about Royal Midnight's luxury black car service in South Florida. Learn about flat-rate pricing, vehicle classes, booking, cancellation policy, and airport pickups."
+        title="Booking and Airport Pickup FAQ – Royal Midnight"
+        description="How to book, what the price includes, airport pickup, flight delays, child seats, extra stops and the cancellation policy."
         path="/faq"
         schema={SCHEMA.faq}
       />
@@ -32,7 +32,7 @@ export default function FAQ() {
                 <AccordionTrigger className="text-left font-serif text-lg">
                   {faq.question}
                 </AccordionTrigger>
-                <AccordionContent className="text-muted-foreground text-base leading-relaxed">
+                <AccordionContent forceMount className="text-muted-foreground text-base leading-relaxed">
                   {faq.answer}
                 </AccordionContent>
               </AccordionItem>
