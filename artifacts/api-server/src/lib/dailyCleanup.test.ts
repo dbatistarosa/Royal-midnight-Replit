@@ -20,6 +20,7 @@ it("removes only expired sessions, old positions and the text of delivered email
   const [sessions, positions, mail] = state.sql;
   expect(sessions).toMatch(/DELETE FROM sessions WHERE expires_at < now\(\)/);
   expect(positions).toMatch(/DELETE FROM driver_locations WHERE recorded_at < now\(\) - interval '90 days'/);
+  expect(positions).toContain("booking_id IS NULL");
   expect(mail).toMatch(/UPDATE mail_outbox SET html=''/);
   expect(mail).toContain("status='sent'");
   expect(mail).toContain("interval '7 days'");
