@@ -11,8 +11,10 @@ export async function cleanUpOldData(): Promise<void> {
   const failures = new JobFailures("daily-cleanup");
   await failures.guard("expired sessions", () =>
     db.execute(sql`DELETE FROM sessions WHERE expires_at < now()`));
+  // The route of a booked trip stays: the privacy page says trip history is
+  // kept, and it answers a payment dispute.
   await failures.guard("old driver positions", () =>
-    db.execute(sql`DELETE FROM driver_locations WHERE recorded_at < now() - interval '90 days'`));
+    db.execute(sql`DELETE FROM driver_locations WHERE recorded_at < now() - interval '90 days' AND booking_id IS NULL`));
   // The row stays: its dedupe key is what stops the same email going out twice.
   await failures.guard("text of delivered emails", () =>
     db.execute(sql`UPDATE mail_outbox SET html='' WHERE status='sent' AND sent_at < now() - interval '7 days' AND html<>''`));
