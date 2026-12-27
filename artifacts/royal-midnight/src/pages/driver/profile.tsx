@@ -287,7 +287,7 @@ export default function DriverProfile() {
               <div className="text-xs text-muted-foreground uppercase tracking-widest">{tr("Total Rides")}</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-serif mb-1 capitalize">{driverRecord?.approvalStatus ?? "—"}</div>
+              <div className="text-2xl font-serif mb-1 capitalize">{tr(driverRecord?.approvalStatus) ?? "—"}</div>
               <div className="text-xs text-muted-foreground uppercase tracking-widest">{tr("Status")}</div>
             </div>
           </div>

@@ -49,7 +49,7 @@ export default function Fleet() {
               </div>
 
               <div className="w-full md:w-2/5">
-                <h3 className="text-primary text-sm uppercase tracking-widest mb-4 border-b border-primary/30 pb-2 inline-block">{vehicle.category}</h3>
+                <h3 className="text-primary text-sm uppercase tracking-widest mb-4 border-b border-primary/30 pb-2 inline-block">{tr(vehicle.category)}</h3>
                 <h2 className="text-2xl sm:text-4xl font-serif text-white mb-4 sm:mb-6">{tr(vehicle.name)}</h2>
                 {vehicle.onRequest && (
                   <span className="inline-block text-xs uppercase tracking-widest border border-amber-500/50 text-amber-300 px-2 py-0.5 mb-4">{tr("On request")}</span>

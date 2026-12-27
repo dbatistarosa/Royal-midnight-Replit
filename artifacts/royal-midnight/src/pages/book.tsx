@@ -1494,7 +1494,7 @@ export default function Book() {
                         <div className={`p-6 sm:p-8 md:p-10 relative ${isSelected ? "bg-gradient-to-br from-[#0d0b06] to-[#080808]" : "bg-[#080808]"}`}>
                           <div className="flex items-start justify-between mb-5">
                             <div>
-                              {info.category && <p className="text-xs uppercase tracking-[0.35em] text-primary mb-2">{info.category}</p>}
+                              {info.category && <p className="text-xs uppercase tracking-[0.35em] text-primary mb-2">{tr(info.category)}</p>}
                               <h3 className="text-xl sm:text-2xl md:text-3xl font-serif text-white leading-tight">{tr(info.name)}</h3>
                               {isOnRequest && (
                                 <span className="inline-block mt-2 text-xs uppercase tracking-widest border border-amber-500/50 text-amber-300 px-2 py-0.5">{tr("On request")}</span>
