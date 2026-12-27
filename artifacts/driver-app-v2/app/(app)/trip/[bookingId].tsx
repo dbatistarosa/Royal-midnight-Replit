@@ -16,6 +16,7 @@ import { CharterTimer } from "@/components/CharterTimer";
 import { GoldButton } from "@/components/GoldButton";
 import { colors } from "@/theme/colors";
 import { parseStops } from "@/trip/charterClock";
+import { useTr } from "@/i18n";
 
 const STEPS = ["confirmed", "on_way", "on_location", "in_progress", "completed"] as const;
 const STEP_LABELS: Record<string, string> = {
@@ -45,6 +46,7 @@ function openNavigation(address: string) {
 }
 
 export default function TripScreen() {
+  const tr = useTr();
   const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
   const id = Number(bookingId);
   const { data: booking, isError, refetch, isRefetching } = useBooking(id);
@@ -62,8 +64,8 @@ export default function TripScreen() {
     return (
       <ScreenContainer scroll={false}>
         <View className="flex-1 items-center justify-center px-4">
-          <Text className="text-danger text-sm mb-4 text-center">Could not load this trip. Check your connection.</Text>
-          <GoldButton label="Retry" variant="outline" onPress={() => void refetch()} loading={isRefetching} />
+          <Text className="text-danger text-sm mb-4 text-center">{tr("Could not load this trip. Check your connection.")}</Text>
+          <GoldButton label={tr("Retry")} variant="outline" onPress={() => void refetch()} loading={isRefetching} />
         </View>
       </ScreenContainer>
     );
@@ -73,7 +75,7 @@ export default function TripScreen() {
     return (
       <ScreenContainer scroll={false}>
         <View className="flex-1 items-center justify-center">
-          <Text className="text-muted">Loading trip…</Text>
+          <Text className="text-muted">{tr("Loading trip…")}</Text>
         </View>
       </ScreenContainer>
     );
@@ -85,25 +87,25 @@ export default function TripScreen() {
       <ScreenContainer scroll={false}>
         <View className="flex-1 items-center justify-center px-4">
           <Ionicons name="checkmark-circle" size={64} color={colors.success} />
-          <Text className="font-serif text-2xl text-white mt-4 mb-1">Trip Complete</Text>
+          <Text className="font-serif text-2xl text-white mt-4 mb-1">{tr("Trip Complete")}</Text>
           <Text className="text-muted text-sm mb-6">{booking.passengerName}</Text>
           <Card className="w-full mb-6">
             <View className="flex-row justify-between mb-2">
-              <Text className="text-muted text-sm">Earnings</Text>
+              <Text className="text-muted text-sm">{tr("Earnings")}</Text>
               <Text className="text-white">${booking.driverEarnings.toFixed(2)}</Text>
             </View>
             {booking.tipAmount ? (
               <View className="flex-row justify-between mb-2">
-                <Text className="text-muted text-sm">Tip</Text>
+                <Text className="text-muted text-sm">{tr("Tip")}</Text>
                 <Text className="text-success">${booking.tipAmount.toFixed(2)}</Text>
               </View>
             ) : null}
             <View className="flex-row justify-between pt-2 border-t border-border">
-              <Text className="text-white font-sans-medium">Total</Text>
+              <Text className="text-white font-sans-medium">{tr("Total")}</Text>
               <Text className="font-serif text-gold text-lg">${total.toFixed(2)}</Text>
             </View>
           </Card>
-          <GoldButton label="Back to Home" onPress={() => router.replace("/(app)")} />
+          <GoldButton label={tr("Back to Home")} onPress={() => router.replace("/(app)")} />
         </View>
       </ScreenContainer>
     );
@@ -127,15 +129,15 @@ export default function TripScreen() {
         await complete.mutateAsync();
       }
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError(tr("Something went wrong. Please try again."));
     }
   }
 
   const primaryLabel =
-    booking.status === "confirmed" ? "Confirm Checklist & On My Way" :
-    booking.status === "on_way" ? "Arrived at Pickup" :
-    booking.status === "on_location" ? "Start Trip" :
-    "Complete Trip";
+    booking.status === "confirmed" ? tr("Confirm Checklist & On My Way") :
+    booking.status === "on_way" ? tr("Arrived at Pickup") :
+    booking.status === "on_location" ? tr("Start Trip") :
+    tr("Complete Trip");
 
   const isPending = checklist.isPending || onWay.isPending || onLocation.isPending || start.isPending || complete.isPending;
 
@@ -147,7 +149,7 @@ export default function TripScreen() {
             <View key={step} className="flex-1 items-center">
               <View className={`h-2 w-full rounded-full ${i <= currentStepIndex ? "bg-gold" : "bg-border"}`} />
               <Text className={`text-[10px] mt-1 ${i <= currentStepIndex ? "text-gold" : "text-muted"}`}>
-                {STEP_LABELS[step]}
+                {tr(STEP_LABELS[step])}
               </Text>
             </View>
           ))}
@@ -161,7 +163,7 @@ export default function TripScreen() {
       <Card className="mb-4">
         {isHourly && booking.status !== "in_progress" ? (
           <Text className="text-gold text-sm mb-3">
-            Hourly service · {booking.charterHours} h. The clock starts when you tap Start Trip.
+            {tr("Hourly service · {0} h. The clock starts when you tap Start Trip.", booking.charterHours)}
           </Text>
         ) : null}
         <View className="flex-row justify-between items-center mb-3">
@@ -169,17 +171,17 @@ export default function TripScreen() {
           <Ionicons name="call" size={20} color={colors.gold} onPress={() => callPassenger(booking.passengerPhone)} />
         </View>
         <View className="mb-2">
-          <Text className="text-[11px] uppercase text-muted">Pickup</Text>
+          <Text className="text-[11px] uppercase text-muted">{tr("Pickup")}</Text>
           <Text className="text-white" onPress={() => openNavigation(booking.pickupAddress)}>{booking.pickupAddress}</Text>
         </View>
         {stops.map((stop, i) => (
           <View key={`${i}-${stop}`} className="mb-2">
-            <Text className="text-[11px] uppercase text-muted">Stop {i + 1}</Text>
+            <Text className="text-[11px] uppercase text-muted">{tr("Stop {0}", i + 1)}</Text>
             <Text className="text-white" onPress={() => openNavigation(stop)}>{stop}</Text>
           </View>
         ))}
         <View>
-          <Text className="text-[11px] uppercase text-muted">Drop-off</Text>
+          <Text className="text-[11px] uppercase text-muted">{tr("Drop-off")}</Text>
           <Text className="text-white" onPress={() => openNavigation(booking.dropoffAddress)}>{booking.dropoffAddress}</Text>
         </View>
       </Card>
@@ -188,7 +190,7 @@ export default function TripScreen() {
         <Card className="mb-4">
           <View className="flex-row items-center gap-2">
             <Ionicons name="airplane" size={16} color={colors.gold} />
-            <Text className="text-[11px] uppercase text-muted">Flight</Text>
+            <Text className="text-[11px] uppercase text-muted">{tr("Flight")}</Text>
           </View>
           <Text className="text-white text-sm mt-1">{booking.flightNumber}</Text>
         </Card>
@@ -196,15 +198,15 @@ export default function TripScreen() {
 
       {booking.passengerPreferences ? (
         <Card className="mb-4">
-          <Text className="text-[11px] uppercase text-muted mb-2">Passenger Preferences</Text>
+          <Text className="text-[11px] uppercase text-muted mb-2">{tr("Passenger Preferences")}</Text>
           {booking.passengerPreferences.cabinTempF ? (
-            <Text className="text-white text-sm mb-1">Cabin: {booking.passengerPreferences.cabinTempF}°F</Text>
+            <Text className="text-white text-sm mb-1">{tr("Cabin: {0}°F", booking.passengerPreferences.cabinTempF)}</Text>
           ) : null}
           {booking.passengerPreferences.musicPreference ? (
-            <Text className="text-white text-sm mb-1">Music: {booking.passengerPreferences.musicPreference}</Text>
+            <Text className="text-white text-sm mb-1">{tr("Music: {0}", booking.passengerPreferences.musicPreference)}</Text>
           ) : null}
           {booking.passengerPreferences.preferredBeverage ? (
-            <Text className="text-white text-sm mb-1">Beverage: {booking.passengerPreferences.preferredBeverage}</Text>
+            <Text className="text-white text-sm mb-1">{tr("Beverage: {0}", booking.passengerPreferences.preferredBeverage)}</Text>
           ) : null}
           {booking.passengerPreferences.vipNotes ? (
             <Text className="text-gold text-sm mt-1">{booking.passengerPreferences.vipNotes}</Text>
@@ -214,12 +216,12 @@ export default function TripScreen() {
 
       {booking.specialRequests ? (
         <Card className="mb-4">
-          <Text className="text-[11px] uppercase text-muted mb-1">Special Requests</Text>
+          <Text className="text-[11px] uppercase text-muted mb-1">{tr("Special Requests")}</Text>
           <Text className="text-white text-sm">{booking.specialRequests}</Text>
         </Card>
       ) : null}
 
-      {error ? <Text className="text-danger text-sm mb-3 text-center">{error}</Text> : null}
+      {error ? <Text className="text-danger text-sm mb-3 text-center">{tr(error)}</Text> : null}
 
       <GoldButton label={primaryLabel} onPress={handlePrimaryAction} loading={isPending} />
     </ScreenContainer>

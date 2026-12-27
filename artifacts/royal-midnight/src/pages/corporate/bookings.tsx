@@ -10,6 +10,7 @@ import { STATUS_COLORS } from "@/lib/constants";
 import { corporateNavItems } from "@/config/portalNav";
 import { useVehicleClasses } from "@/hooks/useVehicleClasses";
 import { formatFlorida } from "@/lib/floridaTime";
+import { useTr } from "@/lib/i18n";
 
 
 type Booking = {
@@ -33,6 +34,7 @@ const CLASS_LABELS: Record<string, string> = {
 };
 
 function CorporateBookingsInner() {
+  const tr = useTr();
   const { token, isAuthenticated } = useAuth();
   const [, setLocation] = useLocation();
   const { vehicleClasses } = useVehicleClasses();
@@ -60,15 +62,15 @@ function CorporateBookingsInner() {
   });
 
   return (
-    <PortalLayout title="Corporate Portal" navItems={corporateNavItems}>
+    <PortalLayout title={tr("Corporate Portal")} navItems={corporateNavItems}>
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end mb-8 gap-3">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl mb-1">All Bookings</h1>
-          <p className="text-muted-foreground text-sm">All trips booked on your corporate account.</p>
+          <h1 className="font-serif text-2xl sm:text-3xl mb-1">{tr("All Bookings")}</h1>
+          <p className="text-muted-foreground text-sm">{tr("All trips booked on your corporate account.")}</p>
         </div>
         <Button asChild className="bg-primary text-black hover:bg-primary/90 rounded-none uppercase tracking-widest text-xs px-6 min-h-[44px]">
           <Link href="/corporate/book">
-            <Plus className="w-4 h-4 mr-2" /> Book a Trip
+            <Plus className="w-4 h-4 mr-2" />{tr(" Book a Trip")}
           </Link>
         </Button>
       </div>
@@ -84,7 +86,7 @@ function CorporateBookingsInner() {
                 : "border-border text-muted-foreground hover:text-foreground"
             }`}
           >
-            {f === "all" ? "All" : f.charAt(0).toUpperCase() + f.slice(1)}
+            {f === "all" ? tr("All") : f === "upcoming" ? tr("Upcoming") : tr("Completed")}
           </button>
         ))}
       </div>
@@ -96,7 +98,7 @@ function CorporateBookingsInner() {
       ) : filtered.length === 0 ? (
         <div className="bg-card border border-border p-10 text-center">
           <Car className="w-10 h-10 text-muted-foreground mx-auto mb-4 opacity-40" />
-          <p className="text-muted-foreground text-sm">No bookings found.</p>
+          <p className="text-muted-foreground text-sm">{tr("No bookings found.")}</p>
         </div>
       ) : (
         <div className="bg-card border border-border overflow-hidden">
@@ -104,13 +106,13 @@ function CorporateBookingsInner() {
             <table className="w-full text-sm text-left min-w-[680px]">
               <thead className="bg-background/50 border-b border-border">
                 <tr>
-                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Ref</th>
-                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Passenger</th>
-                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Pickup</th>
-                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Date</th>
-                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Class</th>
-                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Cost</th>
-                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Status</th>
+                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Ref")}</th>
+                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Passenger")}</th>
+                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Pickup")}</th>
+                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Date")}</th>
+                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Class")}</th>
+                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Cost")}</th>
+                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Status")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -121,7 +123,7 @@ function CorporateBookingsInner() {
                     className="hover:bg-white/5 transition-colors cursor-pointer"
                   >
                     <td className="px-5 py-4 font-mono text-xs text-muted-foreground whitespace-nowrap">
-                      RM-{String(b.id).padStart(6, "0")}
+                      {tr("RM-{0}", String(b.id).padStart(6, "0"))}
                     </td>
                     <td className="px-5 py-4 font-medium whitespace-nowrap">{b.passengerName}</td>
                     <td className="px-5 py-4 text-muted-foreground max-w-[180px] truncate">{b.pickupAddress}</td>
@@ -129,14 +131,14 @@ function CorporateBookingsInner() {
                       {formatFlorida(b.pickupAt, "MMM d, yyyy h:mm a")}
                     </td>
                     <td className="px-5 py-4 text-muted-foreground whitespace-nowrap">
-                      {classLabel(b.vehicleClass)}
+                      {tr(classLabel(b.vehicleClass))}
                     </td>
                     <td className="px-5 py-4 font-medium text-primary whitespace-nowrap">
-                      {b.priceQuoted > 0 ? `$${b.priceQuoted.toFixed(2)}` : <span className="text-muted-foreground text-xs italic">Billed to account</span>}
+                      {b.priceQuoted > 0 ? `$${b.priceQuoted.toFixed(2)}` : <span className="text-muted-foreground text-xs italic">{tr("Billed to account")}</span>}
                     </td>
                     <td className="px-5 py-4 whitespace-nowrap">
                       <span className={`text-xs px-2 py-0.5 rounded-full border ${STATUS_COLORS[b.status] ?? "bg-gray-500/10 text-gray-400 border-gray-500/20"}`}>
-                        {b.status.replace("_", " ").toUpperCase()}
+                        {tr(b.status.replace("_", " ").toUpperCase())}
                       </span>
                     </td>
                   </tr>

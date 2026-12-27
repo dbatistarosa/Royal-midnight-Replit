@@ -1,7 +1,7 @@
 import { useListUsers } from "@workspace/api-client-react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import { Shield, Save, X, Pencil, Eye, Loader2 } from "lucide-react";
-import { format } from "date-fns";
+import { format } from "@/lib/formatDate";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/auth";
 import { API_BASE } from "@/lib/constants";
@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PassengerPreferencesPanel, hasAnyPreference } from "@/components/PassengerPreferencesPanel";
 import { formatFlorida } from "@/lib/floridaTime";
+import { useTr } from "@/lib/i18n";
 
 /**
  * The admin passenger screen.
@@ -84,6 +85,7 @@ function EditPassengerModal({
   onClose: () => void;
   onSaved: (updated: Passenger) => void;
 }) {
+  const tr = useTr();
   const { toast } = useToast();
   const [draft, setDraft] = useState<Draft>(() => toDraft(passenger));
   const [saving, setSaving] = useState(false);
@@ -105,7 +107,7 @@ function EditPassengerModal({
   const save = async () => {
     const tempRaw = draft.cabinTempF.trim();
     if (tempRaw !== "" && (!Number.isFinite(Number(tempRaw)) || Number(tempRaw) < 55 || Number(tempRaw) > 85)) {
-      toast({ title: "Check the cabin temperature", description: "Enter a value between 55 and 85 °F, or leave it blank.", variant: "destructive" });
+      toast({ title: tr("Check the cabin temperature"), description: tr("Enter a value between 55 and 85 °F, or leave it blank."), variant: "destructive" });
       return;
     }
 
@@ -138,12 +140,12 @@ function EditPassengerModal({
         phone: draft.phone.trim() || null,
         ...preview,
       });
-      toast({ title: "Passenger updated", description: `Saved changes for ${draft.name.trim()}.` });
+      toast({ title: tr("Passenger updated"), description: tr("Saved changes for {0}.", draft.name.trim()) });
       onClose();
     } catch (err) {
       toast({
-        title: "Could not save passenger",
-        description: err instanceof Error ? err.message : "Unexpected error.",
+        title: tr("Could not save passenger"),
+        description: err instanceof Error ? tr(err.message) : tr("Unexpected error."),
         variant: "destructive",
       });
     } finally {
@@ -155,74 +157,74 @@ function EditPassengerModal({
     <div className="fixed inset-0 bg-black/80 flex items-start justify-center z-50 p-4 overflow-y-auto">
       <div className="bg-card border border-border w-full max-w-4xl my-8">
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-          <h2 className="font-serif text-xl">Edit Passenger — {passenger.name}</h2>
+          <h2 className="font-serif text-xl">{tr("Edit Passenger — {0}", passenger.name)}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-white"><X className="w-5 h-5" /></button>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 p-6">
           <div className="space-y-6">
             <section>
-              <h3 className="text-sm uppercase tracking-widest text-primary mb-3">Contact</h3>
+              <h3 className="text-sm uppercase tracking-widest text-primary mb-3">{tr("Contact")}</h3>
               <div className="space-y-3">
                 <div>
-                  <label className={LABEL}>Full Name</label>
+                  <label className={LABEL}>{tr("Full Name")}</label>
                   <Input className={INPUT} value={draft.name} onChange={e => set("name", e.target.value)} />
                 </div>
                 <div>
-                  <label className={LABEL}>Email</label>
+                  <label className={LABEL}>{tr("Email")}</label>
                   <Input className={INPUT} type="email" value={draft.email} onChange={e => set("email", e.target.value)} />
                   <p className="text-[11px] text-muted-foreground mt-1">
-                    This is how they sign in, and how their past bookings are matched. Change it only to correct a mistake.
+                    {tr("This is how they sign in, and how their past bookings are matched. Change it only to correct a mistake.")}
                   </p>
                 </div>
                 <div>
-                  <label className={LABEL}>Phone</label>
+                  <label className={LABEL}>{tr("Phone")}</label>
                   <Input className={INPUT} value={draft.phone} onChange={e => set("phone", e.target.value)} />
                 </div>
               </div>
             </section>
 
             <section>
-              <h3 className="text-sm uppercase tracking-widest text-primary mb-3">Cabin Preferences</h3>
+              <h3 className="text-sm uppercase tracking-widest text-primary mb-3">{tr("Cabin Preferences")}</h3>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className={LABEL}>Address As</label>
-                  <Input className={INPUT} placeholder="Dr., Mr., Ms." value={draft.addressTitle} onChange={e => set("addressTitle", e.target.value)} />
+                  <label className={LABEL}>{tr("Address As")}</label>
+                  <Input className={INPUT} placeholder={tr("Dr., Mr., Ms.")} value={draft.addressTitle} onChange={e => set("addressTitle", e.target.value)} />
                 </div>
                 <div>
-                  <label className={LABEL}>Cabin Temp (°F)</label>
+                  <label className={LABEL}>{tr("Cabin Temp (°F)")}</label>
                   <Input className={INPUT} inputMode="numeric" placeholder="70" value={draft.cabinTempF} onChange={e => set("cabinTempF", e.target.value.replace(/[^\d]/g, "").slice(0, 2))} />
                 </div>
                 <div>
-                  <label className={LABEL}>Music</label>
-                  <Input className={INPUT} placeholder="Jazz, Classical, None" value={draft.musicPreference} onChange={e => set("musicPreference", e.target.value)} />
+                  <label className={LABEL}>{tr("Music")}</label>
+                  <Input className={INPUT} placeholder={tr("Jazz, Classical, None")} value={draft.musicPreference} onChange={e => set("musicPreference", e.target.value)} />
                 </div>
                 <div>
-                  <label className={LABEL}>Beverage</label>
-                  <Input className={INPUT} placeholder="Sparkling Water" value={draft.preferredBeverage} onChange={e => set("preferredBeverage", e.target.value)} />
+                  <label className={LABEL}>{tr("Beverage")}</label>
+                  <Input className={INPUT} placeholder={tr("Sparkling Water")} value={draft.preferredBeverage} onChange={e => set("preferredBeverage", e.target.value)} />
                 </div>
               </div>
               <div className="flex flex-col gap-2 mt-3">
                 <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
                   <input type="checkbox" checked={draft.quietRide} onChange={e => set("quietRide", e.target.checked)} className="accent-primary" />
-                  Prefers minimal conversation
+                  {tr("Prefers minimal conversation")}
                 </label>
                 <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
                   <input type="checkbox" checked={draft.opensOwnDoor} onChange={e => set("opensOwnDoor", e.target.checked)} className="accent-primary" />
-                  Opens own door — chauffeur should not
+                  {tr("Opens own door — chauffeur should not")}
                 </label>
               </div>
             </section>
 
             <section>
               <h3 className="text-sm uppercase tracking-widest text-primary mb-1 flex items-center gap-1.5">
-                <Shield className="w-3.5 h-3.5" /> VIP / Admin Notes
+                <Shield className="w-3.5 h-3.5" />{tr(" VIP / Admin Notes")}
               </h3>
-              <p className="text-[11px] text-muted-foreground mb-2">Never shown to the passenger. Appears on the chauffeur's manifest.</p>
+              <p className="text-[11px] text-muted-foreground mb-2">{tr("Never shown to the passenger. Appears on the chauffeur's manifest.")}</p>
               <textarea
                 className="w-full bg-white/5 border border-white/10 text-sm text-white p-3 resize-none focus:outline-none focus:border-primary placeholder:text-gray-600"
                 rows={3}
-                placeholder="e.g. CEO of Acme Corp · Prefers front-of-terminal pickup"
+                placeholder={tr("e.g. CEO of Acme Corp · Prefers front-of-terminal pickup")}
                 value={draft.vipNotes}
                 onChange={e => set("vipNotes", e.target.value)}
               />
@@ -231,17 +233,17 @@ function EditPassengerModal({
 
           <div>
             <h3 className="text-sm uppercase tracking-widest text-primary mb-1 flex items-center gap-1.5">
-              <Eye className="w-3.5 h-3.5" /> What the chauffeur sees
+              <Eye className="w-3.5 h-3.5" />{tr(" What the chauffeur sees")}
             </h3>
             <p className="text-[11px] text-muted-foreground mb-3">
-              The same panel that appears on the driver's trip manifest, updating as you type.
+              {tr("The same panel that appears on the driver's trip manifest, updating as you type.")}
             </p>
             <div className="border border-primary/20 bg-black/40 p-4 min-h-[160px]">
               {hasAnyPreference(preview) ? (
                 <PassengerPreferencesPanel preferences={preview} standalone />
               ) : (
                 <p className="text-xs text-muted-foreground italic">
-                  No preferences set — the chauffeur sees no preference panel for this passenger.
+                  {tr("No preferences set — the chauffeur sees no preference panel for this passenger.")}
                 </p>
               )}
             </div>
@@ -249,9 +251,9 @@ function EditPassengerModal({
         </div>
 
         <div className="flex justify-end gap-3 px-6 py-4 border-t border-border">
-          <Button variant="outline" onClick={onClose} className="rounded-none border-white/20 text-xs uppercase tracking-widest px-6">Cancel</Button>
+          <Button variant="outline" onClick={onClose} className="rounded-none border-white/20 text-xs uppercase tracking-widest px-6">{tr("Cancel")}</Button>
           <Button onClick={() => void save()} disabled={saving} className="bg-primary text-black hover:bg-primary/90 rounded-none text-xs uppercase tracking-widest px-6">
-            {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Saving…</> : <><Save className="w-4 h-4 mr-2" />Save</>}
+            {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr("Saving…")}</> : <><Save className="w-4 h-4 mr-2" />{tr("Save")}</>}
           </Button>
         </div>
       </div>
@@ -273,6 +275,7 @@ type GuestPassenger = {
 
 /** Customers who booked and paid without creating an account (by email). */
 function GuestPassengers({ token }: { token: string | null }) {
+  const tr = useTr();
   const [rows, setRows] = useState<GuestPassenger[] | null>(null);
   const [error, setError] = useState(false);
 
@@ -290,30 +293,30 @@ function GuestPassengers({ token }: { token: string | null }) {
 
   return (
     <div className="mt-10">
-      <h2 className="font-serif text-xl sm:text-2xl mb-1">Guest Customers</h2>
+      <h2 className="font-serif text-xl sm:text-2xl mb-1">{tr("Guest Customers")}</h2>
       <p className="text-sm text-muted-foreground mb-4">
-        Booked and paid without creating an account. Unpaid checkouts are under Checkout Leads.
+        {tr("Booked and paid without creating an account. Unpaid checkouts are under Checkout Leads.")}
       </p>
       <div className="bg-card border border-border overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left min-w-[720px]">
             <thead className="bg-background/50 border-b border-border">
               <tr>
-                <th className="px-6 py-4 font-medium text-muted-foreground">Name</th>
-                <th className="px-6 py-4 font-medium text-muted-foreground">Email</th>
-                <th className="px-6 py-4 font-medium text-muted-foreground">Phone</th>
-                <th className="px-6 py-4 font-medium text-muted-foreground">Trips</th>
-                <th className="px-6 py-4 font-medium text-muted-foreground">Spent</th>
-                <th className="px-6 py-4 font-medium text-muted-foreground">Last ride</th>
+                <th className="px-6 py-4 font-medium text-muted-foreground">{tr("Name")}</th>
+                <th className="px-6 py-4 font-medium text-muted-foreground">{tr("Email")}</th>
+                <th className="px-6 py-4 font-medium text-muted-foreground">{tr("Phone")}</th>
+                <th className="px-6 py-4 font-medium text-muted-foreground">{tr("Trips")}</th>
+                <th className="px-6 py-4 font-medium text-muted-foreground">{tr("Spent")}</th>
+                <th className="px-6 py-4 font-medium text-muted-foreground">{tr("Last ride")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {error ? (
-                <tr><td colSpan={6} className="px-6 py-8 text-center text-red-400">Could not load guest customers.</td></tr>
+                <tr><td colSpan={6} className="px-6 py-8 text-center text-red-400">{tr("Could not load guest customers.")}</td></tr>
               ) : !rows ? (
-                <tr><td colSpan={6} className="px-6 py-8 text-center text-muted-foreground">Loading...</td></tr>
+                <tr><td colSpan={6} className="px-6 py-8 text-center text-muted-foreground">{tr("Loading...")}</td></tr>
               ) : rows.length === 0 ? (
-                <tr><td colSpan={6} className="px-6 py-8 text-center text-muted-foreground">No guest customers yet.</td></tr>
+                <tr><td colSpan={6} className="px-6 py-8 text-center text-muted-foreground">{tr("No guest customers yet.")}</td></tr>
               ) : rows.map(g => (
                 <tr key={g.email} className="hover:bg-background/50">
                   <td className="px-6 py-4 font-medium">{g.name}</td>
@@ -321,7 +324,7 @@ function GuestPassengers({ token }: { token: string | null }) {
                   <td className="px-6 py-4 text-muted-foreground">{g.phone ? <a href={`tel:${g.phone}`} className="hover:text-primary">{g.phone}</a> : "—"}</td>
                   <td className="px-6 py-4 text-muted-foreground">
                     {g.trips}
-                    <span className="text-xs text-muted-foreground/60"> ({g.completed} done{g.cancelled ? `, ${g.cancelled} cancelled` : ""})</span>
+                    <span className="text-xs text-muted-foreground/60">{tr(" ({0} done{1})", g.completed, g.cancelled ? tr(", {0} cancelled", g.cancelled) : "")}</span>
                   </td>
                   <td className="px-6 py-4 text-muted-foreground">${g.totalSpent.toFixed(2)}</td>
                   <td className="px-6 py-4 text-muted-foreground">{g.lastPickupAt ? formatFlorida(g.lastPickupAt, "MMM d, yyyy") : "—"}</td>
@@ -336,6 +339,7 @@ function GuestPassengers({ token }: { token: string | null }) {
 }
 
 export default function AdminPassengers() {
+  const tr = useTr();
   const { data: rawPassengers, isLoading } = useListUsers({ role: "passenger" });
   const { token } = useAuth();
   const [overrides, setOverrides] = useState<Record<number, Partial<Passenger>>>({});
@@ -348,10 +352,10 @@ export default function AdminPassengers() {
   }));
 
   return (
-    <PortalLayout title="Royal Admin" navItems={adminNavItems}>
-      <h1 className="font-serif text-2xl sm:text-3xl mb-2">Passengers</h1>
+    <PortalLayout title={tr("Royal Admin")} navItems={adminNavItems}>
+      <h1 className="font-serif text-2xl sm:text-3xl mb-2">{tr("Passengers")}</h1>
       <p className="text-sm text-muted-foreground mb-6">
-        Edit contact details, cabin preferences and VIP notes — and preview exactly what the chauffeur will see.
+        {tr("Edit contact details, cabin preferences and VIP notes — and preview exactly what the chauffeur will see.")}
       </p>
 
       <div className="bg-card border border-border overflow-hidden">
@@ -359,20 +363,20 @@ export default function AdminPassengers() {
           <table className="w-full text-sm text-left min-w-[720px]">
             <thead className="bg-background/50 border-b border-border">
               <tr>
-                <th className="px-6 py-4 font-medium text-muted-foreground">ID</th>
-                <th className="px-6 py-4 font-medium text-muted-foreground">Name</th>
-                <th className="px-6 py-4 font-medium text-muted-foreground">Email</th>
-                <th className="px-6 py-4 font-medium text-muted-foreground">Phone</th>
-                <th className="px-6 py-4 font-medium text-muted-foreground">Preferences</th>
-                <th className="px-6 py-4 font-medium text-muted-foreground">Joined</th>
+                <th className="px-6 py-4 font-medium text-muted-foreground">{tr("ID")}</th>
+                <th className="px-6 py-4 font-medium text-muted-foreground">{tr("Name")}</th>
+                <th className="px-6 py-4 font-medium text-muted-foreground">{tr("Email")}</th>
+                <th className="px-6 py-4 font-medium text-muted-foreground">{tr("Phone")}</th>
+                <th className="px-6 py-4 font-medium text-muted-foreground">{tr("Preferences")}</th>
+                <th className="px-6 py-4 font-medium text-muted-foreground">{tr("Joined")}</th>
                 <th className="px-6 py-4" />
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {isLoading ? (
-                <tr><td colSpan={7} className="px-6 py-8 text-center text-muted-foreground">Loading passengers...</td></tr>
+                <tr><td colSpan={7} className="px-6 py-8 text-center text-muted-foreground">{tr("Loading passengers...")}</td></tr>
               ) : passengers.length === 0 ? (
-                <tr><td colSpan={7} className="px-6 py-8 text-center text-muted-foreground">No passengers yet.</td></tr>
+                <tr><td colSpan={7} className="px-6 py-8 text-center text-muted-foreground">{tr("No passengers yet.")}</td></tr>
               ) : passengers.map(p => {
                 const hasNotes = !!p.vipNotes?.trim();
                 const prefCount = [
@@ -387,7 +391,7 @@ export default function AdminPassengers() {
                         {p.name}
                         {hasNotes && (
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] uppercase tracking-widest bg-primary/10 text-primary border border-primary/20">
-                            <Shield className="w-2.5 h-2.5" /> VIP
+                            <Shield className="w-2.5 h-2.5" />{tr(" VIP")}
                           </span>
                         )}
                       </div>
@@ -396,8 +400,8 @@ export default function AdminPassengers() {
                     <td className="px-6 py-4 text-muted-foreground">{p.phone ?? "—"}</td>
                     <td className="px-6 py-4 text-muted-foreground">
                       {prefCount > 0
-                        ? <span className="text-primary">{prefCount} set</span>
-                        : <span className="text-muted-foreground/50">none</span>}
+                        ? <span className="text-primary">{tr("{0} set", prefCount)}</span>
+                        : <span className="text-muted-foreground/50">{tr("none")}</span>}
                     </td>
                     <td className="px-6 py-4 text-muted-foreground">{format(new Date(p.createdAt), "MMM d, yyyy")}</td>
                     <td className="px-6 py-4 text-right">
@@ -405,7 +409,7 @@ export default function AdminPassengers() {
                         onClick={() => setEditing(p)}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-white/20 text-xs uppercase tracking-widest text-muted-foreground hover:text-primary hover:border-primary/50 transition-colors"
                       >
-                        <Pencil className="w-3 h-3" /> Edit
+                        <Pencil className="w-3 h-3" />{tr(" Edit")}
                       </button>
                     </td>
                   </tr>

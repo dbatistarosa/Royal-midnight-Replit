@@ -1,4 +1,5 @@
-import { format } from "date-fns";
+import { format } from "@/lib/formatDate";
+import type { Language } from "@/lib/i18n";
 
 /** Every pickup happens in Florida, so every pickup time is typed and shown in
  *  this zone, whatever zone the device is in. (The Panhandle is on Central
@@ -77,13 +78,14 @@ export function isoToFloridaInput(iso: string | Date): string {
   return `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}`;
 }
 
-/** date-fns format(), but always on a Florida clock. */
-export function formatFlorida(value: string | number | Date, pattern: string): string {
+/** date-fns format(), but always on a Florida clock. Uses the language on
+ *  screen unless one is given. */
+export function formatFlorida(value: string | number | Date, pattern: string, language?: Language): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
   const p = floridaParts(date);
   // A Date whose *device-local* fields are Florida's: only ever formatted.
-  return format(new Date(p.year, p.month - 1, p.day, p.hour, p.minute, p.second), pattern);
+  return format(new Date(p.year, p.month - 1, p.day, p.hour, p.minute, p.second), pattern, language);
 }
 
 /** Midnight (device clock) of today's Florida date, for the calendar picker. */

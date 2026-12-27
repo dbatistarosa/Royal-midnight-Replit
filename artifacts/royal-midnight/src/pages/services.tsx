@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { Plane, Clock, Briefcase, GlassWater, ArrowRight } from "lucide-react";
 import { PageSeo } from "@/components/PageSeo";
+import { useTr } from "@/lib/i18n";
 
 const services = [
   {
@@ -34,18 +35,19 @@ const services = [
 ];
 
 export default function Services() {
+  const tr = useTr();
   return (
     <div className="py-24">
       <PageSeo
-        title="Chauffeur Services – Royal Midnight"
-        description="Airport transfers, hourly chauffeur, corporate accounts and event transportation across South Florida, with the full price shown before you book."
+        title={tr("Chauffeur Services – Royal Midnight")}
+        description={tr("Airport transfers, hourly chauffeur, corporate accounts and event transportation across South Florida, with the full price shown before you book.")}
         path="/services"
       />
       <div className="container mx-auto max-w-6xl px-4">
         <div className="text-center mb-16">
-          <h1 className="font-serif text-3xl sm:text-4xl md:text-6xl mb-6">Our Services</h1>
+          <h1 className="font-serif text-3xl sm:text-4xl md:text-6xl mb-6">{tr("Our Services")}</h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Tailored transportation solutions designed for those who demand excellence in every journey.
+            {tr("Tailored transportation solutions designed for those who demand excellence in every journey.")}
           </p>
         </div>
 
@@ -64,20 +66,20 @@ export default function Services() {
                   </div>
                   <ArrowRight className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" />
                 </div>
-                <h3 className="font-serif text-2xl mb-4 group-hover:text-primary transition-colors">{service.title}</h3>
-                <p className="text-muted-foreground text-lg">{service.description}</p>
+                <h3 className="font-serif text-2xl mb-4 group-hover:text-primary transition-colors">{tr(service.title)}</h3>
+                <p className="text-muted-foreground text-lg">{tr(service.description)}</p>
               </Link>
             );
           })}
         </div>
 
         <div className="mt-24 text-center bg-card border border-border rounded-lg p-12">
-          <h2 className="font-serif text-3xl mb-6">Ready to Experience Royal Midnight?</h2>
+          <h2 className="font-serif text-3xl mb-6">{tr("Ready to Experience Royal Midnight?")}</h2>
           <Link 
             href="/book" 
             className="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-11 px-8"
           >
-            Book Now
+            {tr("Book Now")}
           </Link>
         </div>
       </div>

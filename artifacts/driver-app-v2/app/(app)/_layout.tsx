@@ -9,8 +9,10 @@ import { GoldButton } from "@/components/GoldButton";
 import { colors } from "@/theme/colors";
 import { registerForPushNotifications } from "@/notifications/registerForPushNotifications";
 import { useNotificationHandlers } from "@/notifications/useNotificationHandlers";
+import { useTr } from "@/i18n";
 
 export default function AppLayout() {
+  const tr = useTr();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const segments = useSegments();
@@ -48,8 +50,8 @@ export default function AppLayout() {
   if (isError) {
     return (
       <View className="flex-1 items-center justify-center bg-background gap-4 px-8">
-        <Text className="text-muted text-center">Couldn't load your account. Check your connection and try again.</Text>
-        <GoldButton label="Retry" onPress={() => void refetch()} variant="outline" />
+        <Text className="text-muted text-center">{tr("Couldn't load your account. Check your connection and try again.")}</Text>
+        <GoldButton label={tr("Retry")} onPress={() => void refetch()} variant="outline" />
       </View>
     );
   }
@@ -75,11 +77,11 @@ export default function AppLayout() {
         tabBarInactiveTintColor: colors.muted,
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Home", tabBarIcon: ({ color, size }) => <Ionicons name="home" size={size} color={color} /> }} />
-      <Tabs.Screen name="trips" options={{ title: "Trips", tabBarIcon: ({ color, size }) => <Ionicons name="time" size={size} color={color} /> }} />
-      <Tabs.Screen name="earnings" options={{ title: "Earnings", tabBarIcon: ({ color, size }) => <Ionicons name="cash" size={size} color={color} /> }} />
-      <Tabs.Screen name="notifications/index" options={{ title: "Alerts", tabBarIcon: ({ color, size }) => <Ionicons name="notifications" size={size} color={color} /> }} />
-      <Tabs.Screen name="account" options={{ title: "Profile", tabBarIcon: ({ color, size }) => <Ionicons name="person" size={size} color={color} /> }} />
+      <Tabs.Screen name="index" options={{ title: tr("Home"), tabBarIcon: ({ color, size }) => <Ionicons name="home" size={size} color={color} /> }} />
+      <Tabs.Screen name="trips" options={{ title: tr("Trips"), tabBarIcon: ({ color, size }) => <Ionicons name="time" size={size} color={color} /> }} />
+      <Tabs.Screen name="earnings" options={{ title: tr("Earnings"), tabBarIcon: ({ color, size }) => <Ionicons name="cash" size={size} color={color} /> }} />
+      <Tabs.Screen name="notifications/index" options={{ title: tr("Alerts"), tabBarIcon: ({ color, size }) => <Ionicons name="notifications" size={size} color={color} /> }} />
+      <Tabs.Screen name="account" options={{ title: tr("Profile"), tabBarIcon: ({ color, size }) => <Ionicons name="person" size={size} color={color} /> }} />
       <Tabs.Screen name="offer/[bookingId]" options={{ href: null }} />
       <Tabs.Screen name="trip/[bookingId]" options={{ href: null }} />
     </Tabs>

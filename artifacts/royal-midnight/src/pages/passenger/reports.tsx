@@ -9,9 +9,11 @@ import {
 import { useAuth } from "@/contexts/auth";
 import { API_BASE } from "@/lib/constants";
 import { authHeaders } from "@/lib/authHeaders";
-import { format, startOfMonth, endOfMonth } from "date-fns";
+import { startOfMonth, endOfMonth } from "date-fns";
+import { format } from "@/lib/formatDate";
 import { passengerNavItems } from "@/config/portalNav";
 import { formatFlorida } from "@/lib/floridaTime";
+import { useTr } from "@/lib/i18n";
 
 
 type BookingRow = {
@@ -52,19 +54,21 @@ interface StatCardProps {
 }
 
 function StatCard({ label, value, sub, icon: Icon, color, borderColor }: StatCardProps) {
+  const tr = useTr();
   return (
     <div className={`bg-card border ${borderColor ?? "border-border"} rounded-none p-5`}>
       <div className="flex items-start justify-between mb-3">
-        <p className="text-xs uppercase tracking-widest text-muted-foreground leading-tight">{label}</p>
+        <p className="text-xs uppercase tracking-widest text-muted-foreground leading-tight">{tr(label)}</p>
         <Icon className={`w-4 h-4 shrink-0 ${color}`} />
       </div>
-      <p className={`text-2xl font-serif font-semibold ${color}`}>{value}</p>
-      {sub && <p className="text-xs text-muted-foreground mt-1">{sub}</p>}
+      <p className={`text-2xl font-serif font-semibold ${color}`}>{tr(value)}</p>
+      {sub && <p className="text-xs text-muted-foreground mt-1">{tr(sub)}</p>}
     </div>
   );
 }
 
 export default function PassengerReports() {
+  const tr = useTr();
   const { user, token } = useAuth();
 
   const now = new Date();
@@ -104,14 +108,14 @@ export default function PassengerReports() {
 
   const dateRangeLabel = dateRange
     ? `${format(dateRange.startDate, "MMM d, yyyy")} – ${format(dateRange.endDate, "MMM d, yyyy")}`
-    : "All Time";
+    : tr("All Time");
 
   const handleDownloadPdf = async () => {
     if (!user) return;
     setPdfLoading(true);
     try {
       await generatePassengerReportPdf({
-        passengerName: user.name ?? user.email ?? "Passenger",
+        passengerName: user.name ?? user.email ?? tr("Passenger"),
         dateRangeLabel,
         totalSpent,
         tripCount,
@@ -132,17 +136,17 @@ export default function PassengerReports() {
   };
 
   return (
-    <PortalLayout title="Passenger Portal" navItems={passengerNavItems}>
+    <PortalLayout title={tr("Passenger Portal")} navItems={passengerNavItems}>
       {/* Header row */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 sm:mb-8">
-        <h1 className="font-serif text-2xl sm:text-3xl">Travel Reports</h1>
+        <h1 className="font-serif text-2xl sm:text-3xl">{tr("Travel Reports")}</h1>
         <button
           onClick={handleDownloadPdf}
           disabled={pdfLoading || isLoading || filteredBookings.length === 0}
           className="flex items-center gap-2 px-4 py-2 text-xs uppercase tracking-widest font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           {pdfLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />}
-          Download PDF
+          {tr("Download PDF")}
         </button>
       </div>
 
@@ -160,27 +164,27 @@ export default function PassengerReports() {
 
           {/* ── Summary Cards ─────────────────────────────────────────── */}
           <div>
-            <h2 className="font-serif text-lg mb-4">{dateRangeLabel}</h2>
+            <h2 className="font-serif text-lg mb-4">{tr(dateRangeLabel)}</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               <StatCard
-                label="Total Spent"
+                label={tr("Total Spent")}
                 value={fmt$(totalSpent)}
-                sub={`${tripCount} completed trips`}
+                sub={tr("{0} completed trips", tripCount)}
                 icon={DollarSign}
                 color="text-primary"
                 borderColor="border-primary/20"
               />
               <StatCard
-                label="Trips Taken"
+                label={tr("Trips Taken")}
                 value={String(tripCount)}
-                sub={`${filteredBookings.length} total bookings`}
+                sub={tr("{0} total bookings", filteredBookings.length)}
                 icon={CheckCircle}
                 color="text-green-400"
               />
               <StatCard
-                label="Avg Cost / Trip"
+                label={tr("Avg Cost / Trip")}
                 value={fmt$(avgCostPerTrip)}
-                sub="Completed rides"
+                sub={tr("Completed rides")}
                 icon={TrendingUp}
                 color="text-blue-400"
               />
@@ -189,17 +193,17 @@ export default function PassengerReports() {
 
           {/* ── Trip Table ─────────────────────────────────────────────── */}
           <div>
-            <h2 className="font-serif text-lg mb-4">Trip History</h2>
+            <h2 className="font-serif text-lg mb-4">{tr("Trip History")}</h2>
             {filteredBookings.length > 0 ? (
               <div className="bg-card border border-border rounded-none overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm text-left min-w-[600px]">
                     <thead className="bg-background/50 border-b border-border">
                       <tr>
-                        <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Date</th>
-                        <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Route</th>
-                        <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Status</th>
-                        <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs text-right">Amount</th>
+                        <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Date")}</th>
+                        <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Route")}</th>
+                        <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Status")}</th>
+                        <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs text-right">{tr("Amount")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
@@ -218,7 +222,7 @@ export default function PassengerReports() {
                           </td>
                           <td className="px-5 py-4">
                             <span className={`px-2 py-1 border text-xs capitalize ${STATUS_COLORS[booking.status] ?? "text-muted-foreground bg-muted border-transparent"}`}>
-                              {booking.status.replace("_", " ")}
+                              {tr(booking.status.replace("_", " "))}
                             </span>
                           </td>
                           <td className="px-5 py-4 text-right tabular-nums font-medium text-primary">
@@ -232,7 +236,7 @@ export default function PassengerReports() {
               </div>
             ) : (
               <div className="bg-card border border-border rounded-none p-12 text-center text-muted-foreground">
-                No trips found for the selected period.
+                {tr("No trips found for the selected period.")}
               </div>
             )}
           </div>

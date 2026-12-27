@@ -9,11 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminNavItems } from "@/config/portalNav";
 import { EditDriverModal } from "@/components/admin/EditDriverModal";
+import { dateLocaleCode, useTr } from "@/lib/i18n";
 
 const LABEL = "text-gray-400 uppercase tracking-widest text-xs block mb-1.5";
 const FINPUT = "bg-white/5 border-white/10 text-white rounded-none h-10 text-sm";
 
 function DocViewButton({ path, label }: { path?: string | null; label: string }) {
+  const tr = useTr();
   const [open, setOpen] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
   // Private documents need a signed, short-lived URL — minted only once the
@@ -30,7 +32,7 @@ function DocViewButton({ path, label }: { path?: string | null; label: string })
         className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-primary/30 bg-primary/5 hover:bg-primary/10 hover:border-primary/50 text-primary text-xs uppercase tracking-widest transition-all"
       >
         <FileText className="w-3 h-3" />
-        View
+        {tr("View")}
       </button>
 
       {open && (
@@ -43,7 +45,7 @@ function DocViewButton({ path, label }: { path?: string | null; label: string })
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-3 border-b border-white/10 flex-shrink-0">
-              <p className="text-xs uppercase tracking-widest text-primary">{label}</p>
+              <p className="text-xs uppercase tracking-widest text-primary">{tr(label)}</p>
               <div className="flex items-center gap-3">
                 {url && (
                   <a
@@ -52,7 +54,7 @@ function DocViewButton({ path, label }: { path?: string | null; label: string })
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition-colors"
                   >
-                    <ExternalLink className="w-3.5 h-3.5" /> Open in new tab
+                    <ExternalLink className="w-3.5 h-3.5" />{tr(" Open in new tab")}
                   </a>
                 )}
                 <button onClick={() => setOpen(false)} className="text-gray-500 hover:text-white transition-colors p-1">
@@ -64,18 +66,18 @@ function DocViewButton({ path, label }: { path?: string | null; label: string })
               {loading ? (
                 <Loader2 className="w-6 h-6 text-primary animate-spin" />
               ) : !url ? (
-                <p className="text-gray-400 text-sm">This document could not be loaded.</p>
+                <p className="text-gray-400 text-sm">{tr("This document could not be loaded.")}</p>
               ) : imgFailed ? (
                 <div className="text-center space-y-4">
                   <FileText className="w-12 h-12 text-gray-600 mx-auto" />
-                  <p className="text-gray-400 text-sm">This document cannot be previewed inline.</p>
+                  <p className="text-gray-400 text-sm">{tr("This document cannot be previewed inline.")}</p>
                   <a
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-black text-xs uppercase tracking-widest hover:bg-primary/90 transition-colors"
                   >
-                    <ExternalLink className="w-3.5 h-3.5" /> Open Document
+                    <ExternalLink className="w-3.5 h-3.5" />{tr(" Open Document")}
                   </a>
                 </div>
               ) : (
@@ -135,6 +137,7 @@ function DocReviewModal({
   onReject: (docId: number, reason: string) => Promise<void>;
   saving: boolean;
 }) {
+  const tr = useTr();
   const [imgFailed, setImgFailed] = useState(false);
   const [mode, setMode] = useState<"approve" | "reject" | null>(null);
   const [newExpiry, setNewExpiry] = useState("");
@@ -145,7 +148,7 @@ function DocReviewModal({
 
   if (!modal) return null;
 
-  const submittedAt = new Date(modal.submission.submittedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const submittedAt = new Date(modal.submission.submittedAt).toLocaleDateString(dateLocaleCode(), { month: "short", day: "numeric", year: "numeric" });
 
   return (
     <div className="fixed inset-0 z-[300] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
@@ -156,7 +159,7 @@ function DocReviewModal({
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 flex-shrink-0">
           <div>
             <p className="text-xs uppercase tracking-widest text-primary">{modal.submission.docType}</p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Submitted {submittedAt}{modal.submission.newExpiry ? ` · Expiry: ${modal.submission.newExpiry}` : ""}</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">{tr("Submitted {0}{1}", submittedAt, modal.submission.newExpiry ? tr(" · Expiry: {0}", modal.submission.newExpiry) : "")}</p>
           </div>
           <button onClick={onClose} className="text-gray-500 hover:text-white transition-colors p-1">
             <X className="w-4 h-4" />
@@ -168,12 +171,12 @@ function DocReviewModal({
           {urlLoading ? (
             <Loader2 className="w-6 h-6 text-primary animate-spin" />
           ) : !url ? (
-            <p className="text-muted-foreground text-sm">No file URL</p>
+            <p className="text-muted-foreground text-sm">{tr("No file URL")}</p>
           ) : imgFailed ? (
             <div className="text-center space-y-3">
               <FileText className="w-10 h-10 text-gray-600 mx-auto" />
               <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-black text-xs uppercase tracking-widest hover:bg-primary/90 transition-colors">
-                <ExternalLink className="w-3.5 h-3.5" /> Open Document
+                <ExternalLink className="w-3.5 h-3.5" />{tr(" Open Document")}
               </a>
             </div>
           ) : (
@@ -194,13 +197,13 @@ function DocReviewModal({
                 onClick={() => setMode("approve")}
                 className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm font-medium transition-colors"
               >
-                <ShieldCheck className="w-4 h-4" /> Approve
+                <ShieldCheck className="w-4 h-4" />{tr(" Approve")}
               </button>
               <button
                 onClick={() => setMode("reject")}
                 className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-red-700 hover:bg-red-800 text-white text-sm font-medium transition-colors"
               >
-                <ShieldAlert className="w-4 h-4" /> Reject & Request Re-upload
+                <ShieldAlert className="w-4 h-4" />{tr(" Reject & Request Re-upload")}
               </button>
             </div>
           )}
@@ -208,7 +211,7 @@ function DocReviewModal({
           {mode === "approve" && (
             <div className="space-y-3">
               <div>
-                <label className="text-xs text-muted-foreground uppercase tracking-widest block mb-2">New Expiry Date <span className="text-red-400">*</span></label>
+                <label className="text-xs text-muted-foreground uppercase tracking-widest block mb-2">{tr("New Expiry Date ")}<span className="text-red-400">*</span></label>
                 <Input
                   type="date"
                   value={newExpiry}
@@ -218,11 +221,11 @@ function DocReviewModal({
                 />
               </div>
               <div>
-                <label className="text-xs text-muted-foreground uppercase tracking-widest block mb-2">Admin Notes (optional)</label>
+                <label className="text-xs text-muted-foreground uppercase tracking-widest block mb-2">{tr("Admin Notes (optional)")}</label>
                 <Input
                   value={approveNotes}
                   onChange={e => setApproveNotes(e.target.value)}
-                  placeholder="e.g. Verified against DL record"
+                  placeholder={tr("e.g. Verified against DL record")}
                   className="rounded-none bg-white/5 border-white/10 text-white"
                 />
               </div>
@@ -233,10 +236,10 @@ function DocReviewModal({
                   className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white text-sm transition-colors"
                 >
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-                  Confirm Approval
+                  {tr("Confirm Approval")}
                 </button>
                 <button onClick={() => setMode(null)} className="px-4 py-2.5 border border-border text-sm text-muted-foreground hover:text-foreground transition-colors">
-                  Back
+                  {tr("Back")}
                 </button>
               </div>
             </div>
@@ -245,7 +248,7 @@ function DocReviewModal({
           {mode === "reject" && (
             <div className="space-y-3">
               <div>
-                <label className="text-xs text-muted-foreground uppercase tracking-widest block mb-2">Reason for Rejection <span className="text-red-400">*</span></label>
+                <label className="text-xs text-muted-foreground uppercase tracking-widest block mb-2">{tr("Reason for Rejection ")}<span className="text-red-400">*</span></label>
                 <div className="relative">
                   <select
                     value={rejectReason}
@@ -257,7 +260,7 @@ function DocReviewModal({
                     ))}
                   </select>
                 </div>
-                <p className="text-xs text-muted-foreground mt-1.5">The driver will be emailed and asked to re-upload.</p>
+                <p className="text-xs text-muted-foreground mt-1.5">{tr("The driver will be emailed and asked to re-upload.")}</p>
               </div>
               <div className="flex gap-3 pt-1">
                 <button
@@ -266,10 +269,10 @@ function DocReviewModal({
                   className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-red-700 hover:bg-red-800 disabled:opacity-50 text-white text-sm transition-colors"
                 >
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}
-                  Confirm Rejection
+                  {tr("Confirm Rejection")}
                 </button>
                 <button onClick={() => setMode(null)} className="px-4 py-2.5 border border-border text-sm text-muted-foreground hover:text-foreground transition-colors">
-                  Back
+                  {tr("Back")}
                 </button>
               </div>
             </div>
@@ -318,22 +321,25 @@ type DriverRow = {
 };
 
 function ApprovalBadge({ status }: { status?: string }) {
-  if (status === "approved") return <span className="px-2 py-0.5 text-[10px] uppercase tracking-widest rounded-full bg-green-500/10 text-green-400 border border-green-500/20">Approved</span>;
-  if (status === "rejected") return <span className="px-2 py-0.5 text-[10px] uppercase tracking-widest rounded-full bg-red-500/10 text-red-400 border border-red-500/20">Rejected</span>;
-  return <span className="px-2 py-0.5 text-[10px] uppercase tracking-widest rounded-full bg-yellow-500/10 text-yellow-400 border border-yellow-500/20">Pending</span>;
+  const tr = useTr();
+  if (status === "approved") return <span className="px-2 py-0.5 text-[10px] uppercase tracking-widest rounded-full bg-green-500/10 text-green-400 border border-green-500/20">{tr("Approved")}</span>;
+  if (status === "rejected") return <span className="px-2 py-0.5 text-[10px] uppercase tracking-widest rounded-full bg-red-500/10 text-red-400 border border-red-500/20">{tr("Rejected")}</span>;
+  return <span className="px-2 py-0.5 text-[10px] uppercase tracking-widest rounded-full bg-yellow-500/10 text-yellow-400 border border-yellow-500/20">{tr("Pending")}</span>;
 }
 
 function DetailRow({ label, value }: { label: string; value?: string | number | boolean | null }) {
-  const display = value == null ? "—" : typeof value === "boolean" ? (value ? "Yes" : "No") : String(value) || "—";
+  const tr = useTr();
+  const display = value == null ? "—" : typeof value === "boolean" ? (value ? tr("Yes") : tr("No")) : String(value) || "—";
   return (
     <div>
-      <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">{label}</p>
+      <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">{tr(label)}</p>
       <p className="text-sm text-white">{display}</p>
     </div>
   );
 }
 
 export default function AdminDrivers() {
+  const tr = useTr();
   const { toast } = useToast();
   const { token, isAuthenticated } = useAuth();
   const [drivers, setDrivers] = useState<DriverRow[] | null>(null);
@@ -436,12 +442,12 @@ export default function AdminDrivers() {
         body: JSON.stringify({ newExpiry, adminNotes }),
       });
       if (!res.ok) throw new Error("Failed");
-      toast({ title: "Document approved", description: "Expiry updated. Compliance hold lifted if all docs are valid." });
+      toast({ title: tr("Document approved"), description: tr("Expiry updated. Compliance hold lifted if all docs are valid.") });
       setReviewModal(null);
       await reloadDriverDocs(reviewModal.driverId);
       refetch();
     } catch {
-      toast({ title: "Error", description: "Could not approve document.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not approve document."), variant: "destructive" });
     }
     setReviewSaving(false);
   };
@@ -456,11 +462,11 @@ export default function AdminDrivers() {
         body: JSON.stringify({ reason }),
       });
       if (!res.ok) throw new Error("Failed");
-      toast({ title: "Document rejected", description: "Driver will be emailed to re-upload." });
+      toast({ title: tr("Document rejected"), description: tr("Driver will be emailed to re-upload.") });
       setReviewModal(null);
       await reloadDriverDocs(reviewModal.driverId);
     } catch {
-      toast({ title: "Error", description: "Could not reject document.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not reject document."), variant: "destructive" });
     }
     setReviewSaving(false);
   };
@@ -476,11 +482,11 @@ export default function AdminDrivers() {
         const data = await res.json() as { error?: string };
         throw new Error(data.error || "Failed to approve");
       }
-      toast({ title: "Driver approved", description: "The driver can now go online." });
+      toast({ title: tr("Driver approved"), description: tr("The driver can now go online.") });
       refetch();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Could not approve driver.";
-      toast({ title: "Error", description: msg, variant: "destructive" });
+      const msg = err instanceof Error ? tr(err.message) : tr("Could not approve driver.");
+      toast({ title: tr("Error"), description: tr(msg), variant: "destructive" });
     }
     setActionLoading(null);
   };
@@ -498,19 +504,19 @@ export default function AdminDrivers() {
         const data = await res.json() as { error?: string };
         throw new Error(data.error || "Failed to reject");
       }
-      toast({ title: "Driver rejected", description: "The driver has been notified." });
+      toast({ title: tr("Driver rejected"), description: tr("The driver has been notified.") });
       setRejectingId(null);
       refetch();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Could not reject driver.";
-      toast({ title: "Error", description: msg, variant: "destructive" });
+      const msg = err instanceof Error ? tr(err.message) : tr("Could not reject driver.");
+      toast({ title: tr("Error"), description: tr(msg), variant: "destructive" });
     }
     setActionLoading(null);
   };
 
   const handleAddDriver = async () => {
     if (!addForm.name || !addForm.email || !addForm.phone || !addForm.licenseNumber) {
-      toast({ title: "Missing fields", description: "Name, email, phone, and license number are required.", variant: "destructive" });
+      toast({ title: tr("Missing fields"), description: tr("Name, email, phone, and license number are required."), variant: "destructive" });
       return;
     }
     setAddSaving(true);
@@ -529,12 +535,12 @@ export default function AdminDrivers() {
         method: "POST", headers: authHeaders, body: JSON.stringify(payload),
       });
       if (!res.ok) { const e = await res.json() as { error?: string }; throw new Error(e.error ?? "Failed"); }
-      toast({ title: "Driver created", description: `${addForm.name} has been added and emailed a link to set their password and upload documents.` });
+      toast({ title: tr("Driver created"), description: tr("{0} has been added and emailed a link to set their password and upload documents.", addForm.name) });
       setShowAdd(false);
       setAddForm(EMPTY_DRIVER);
       refetch();
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not create driver.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not create driver."), variant: "destructive" });
     }
     setAddSaving(false);
   };
@@ -549,14 +555,14 @@ export default function AdminDrivers() {
       toast({ title: successMsg });
       refetch();
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not update driver.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not update driver."), variant: "destructive" });
     }
     setActionLoading(null);
   };
 
-  const handlePause = (d: DriverRow) => patchDriver(d.id, { status: "inactive" }, `${d.name} paused — cannot go online until reactivated.`);
-  const handleDeactivate = (d: DriverRow) => patchDriver(d.id, { status: "inactive", approvalStatus: "rejected" }, `${d.name} deactivated.`);
-  const handleReactivate = (d: DriverRow) => patchDriver(d.id, { status: "active", approvalStatus: "approved" }, `${d.name} reactivated.`);
+  const handlePause = (d: DriverRow) => patchDriver(d.id, { status: "inactive" }, tr("{0} paused — cannot go online until reactivated.", d.name));
+  const handleDeactivate = (d: DriverRow) => patchDriver(d.id, { status: "inactive", approvalStatus: "rejected" }, tr("{0} deactivated.", d.name));
+  const handleReactivate = (d: DriverRow) => patchDriver(d.id, { status: "active", approvalStatus: "approved" }, tr("{0} reactivated.", d.name));
 
   // The modal now owns its own draft state and talks to
   // PATCH /admin/drivers/:id/details, which reaches every column rather than
@@ -566,21 +572,21 @@ export default function AdminDrivers() {
   const pendingCount = drivers?.filter(d => !d.approvalStatus || d.approvalStatus === "pending").length ?? 0;
 
   return (
-    <PortalLayout title="Royal Admin" navItems={adminNavItems}>
+    <PortalLayout title={tr("Royal Admin")} navItems={adminNavItems}>
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end mb-6 sm:mb-8 gap-3">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl mb-1">Drivers</h1>
+          <h1 className="font-serif text-2xl sm:text-3xl mb-1">{tr("Drivers")}</h1>
           {pendingCount > 0 && (
-            <p className="text-sm text-yellow-400">{pendingCount} application{pendingCount > 1 ? "s" : ""} pending review</p>
+            <p className="text-sm text-yellow-400">{tr("{0} application{1} pending review", pendingCount, pendingCount > 1 ? "s" : "")}</p>
           )}
         </div>
         <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-          <span className="text-xs text-muted-foreground">{drivers?.length ?? 0} total</span>
+          <span className="text-xs text-muted-foreground">{tr("{0} total", drivers?.length ?? 0)}</span>
           <Button
             onClick={() => setShowAdd(true)}
             className="bg-primary text-black hover:bg-primary/90 rounded-none text-xs uppercase tracking-widest px-5 min-h-[44px]"
           >
-            <Plus className="w-4 h-4 mr-2" />Add Driver
+            <Plus className="w-4 h-4 mr-2" />{tr("Add Driver")}
           </Button>
         </div>
       </div>
@@ -590,13 +596,13 @@ export default function AdminDrivers() {
           <table className="w-full text-sm text-left min-w-[600px]">
             <thead className="bg-background/50 border-b border-border">
               <tr>
-                <th className="px-5 py-4 font-medium text-muted-foreground">ID</th>
-                <th className="px-5 py-4 font-medium text-muted-foreground">Name</th>
-                <th className="px-5 py-4 font-medium text-muted-foreground">Application</th>
-                <th className="px-5 py-4 font-medium text-muted-foreground hidden md:table-cell">Online</th>
-                <th className="px-5 py-4 font-medium text-muted-foreground hidden md:table-cell">Rating</th>
-                <th className="px-5 py-4 font-medium text-muted-foreground hidden md:table-cell">Rides</th>
-                <th className="px-5 py-4 font-medium text-muted-foreground">Actions</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground">{tr("ID")}</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground">{tr("Name")}</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground">{tr("Application")}</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground hidden md:table-cell">{tr("Online")}</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground hidden md:table-cell">{tr("Rating")}</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground hidden md:table-cell">{tr("Rides")}</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground">{tr("Actions")}</th>
                 <th className="px-5 py-4 font-medium text-muted-foreground w-8"></th>
               </tr>
             </thead>
@@ -604,12 +610,12 @@ export default function AdminDrivers() {
               {isLoading ? (
                 <tr>
                   <td colSpan={8} className="px-5 py-8 text-center text-muted-foreground">
-                    <Loader2 className="w-4 h-4 animate-spin inline mr-2" />Loading drivers...
+                    <Loader2 className="w-4 h-4 animate-spin inline mr-2" />{tr("Loading drivers...")}
                   </td>
                 </tr>
               ) : !drivers?.length ? (
                 <tr>
-                  <td colSpan={8} className="px-5 py-8 text-center text-muted-foreground">No drivers found.</td>
+                  <td colSpan={8} className="px-5 py-8 text-center text-muted-foreground">{tr("No drivers found.")}</td>
                 </tr>
               ) : (drivers ?? []).map((driver) => {
                 const isPending = !driver.approvalStatus || driver.approvalStatus === "pending";
@@ -632,18 +638,18 @@ export default function AdminDrivers() {
                           <ApprovalBadge status={driver.approvalStatus} />
                           {isExpanded && docsLoading !== driver.id && pendingSubmissions.length > 0 && (
                             <span className="px-1.5 py-0.5 text-[10px] rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                              {pendingSubmissions.length} doc{pendingSubmissions.length > 1 ? "s" : ""}
+                              {tr("{0} doc{1}", pendingSubmissions.length, pendingSubmissions.length > 1 ? "s" : "")}
                             </span>
                           )}
                         </div>
                       </td>
                       <td className="px-5 py-4 hidden md:table-cell">
                         {onDutyIds.has(driver.id) ? (
-                          <span className="text-blue-400 text-xs">On Duty</span>
+                          <span className="text-blue-400 text-xs">{tr("On Duty")}</span>
                         ) : driver.isOnline ? (
-                          <span className="text-green-400 text-xs">Online</span>
+                          <span className="text-green-400 text-xs">{tr("Online")}</span>
                         ) : (
-                          <span className="text-muted-foreground text-xs">Offline</span>
+                          <span className="text-muted-foreground text-xs">{tr("Offline")}</span>
                         )}
                       </td>
                       <td className="px-5 py-4 text-muted-foreground hidden md:table-cell">{driver.rating?.toFixed(2) ?? "—"}</td>
@@ -657,7 +663,7 @@ export default function AdminDrivers() {
                               onClick={() => handleApprove(driver.id)}
                               disabled={loading}
                             >
-                              {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <><CheckCircle className="w-3 h-3 mr-1" />Approve</>}
+                              {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <><CheckCircle className="w-3 h-3 mr-1" />{tr("Approve")}</>}
                             </Button>
                             <Button
                               size="sm"
@@ -666,15 +672,15 @@ export default function AdminDrivers() {
                               onClick={() => setRejectingId(isRejecting ? null : driver.id)}
                               disabled={loading}
                             >
-                              <XCircle className="w-3 h-3 mr-1" />Reject
+                              <XCircle className="w-3 h-3 mr-1" />{tr("Reject")}
                             </Button>
                           </div>
                         )}
                         {driver.approvalStatus === "approved" && (
-                          <span className="text-xs text-muted-foreground">Active driver</span>
+                          <span className="text-xs text-muted-foreground">{tr("Active driver")}</span>
                         )}
                         {driver.approvalStatus === "rejected" && (
-                          <span className="text-xs text-muted-foreground">Rejected</span>
+                          <span className="text-xs text-muted-foreground">{tr("Rejected")}</span>
                         )}
                       </td>
                       <td className="px-5 py-4">
@@ -693,7 +699,7 @@ export default function AdminDrivers() {
                         <td colSpan={8} className="px-5 py-4">
                           <div className="flex items-center gap-3 max-w-xl">
                             <Input
-                              placeholder="Optional: reason for rejection"
+                              placeholder={tr("Optional: reason for rejection")}
                               value={rejectReason[driver.id] || ""}
                               onChange={e => setRejectReason(prev => ({ ...prev, [driver.id]: e.target.value }))}
                               className="bg-white/5 border-white/10 text-white rounded-none h-9 text-xs"
@@ -704,9 +710,9 @@ export default function AdminDrivers() {
                               onClick={() => handleReject(driver.id)}
                               disabled={loading}
                             >
-                              {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : "Confirm Reject"}
+                              {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : tr("Confirm Reject")}
                             </Button>
-                            <button type="button" className="text-xs text-muted-foreground hover:text-white" onClick={() => setRejectingId(null)}>Cancel</button>
+                            <button type="button" className="text-xs text-muted-foreground hover:text-white" onClick={() => setRejectingId(null)}>{tr("Cancel")}</button>
                           </div>
                         </td>
                       </tr>
@@ -722,7 +728,7 @@ export default function AdminDrivers() {
                                 onClick={() => openEdit(driver)}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs border border-white/20 text-gray-300 hover:text-white hover:border-white/40 transition-all uppercase tracking-widest"
                               >
-                                <Pencil className="w-3 h-3" /> Edit
+                                <Pencil className="w-3 h-3" />{tr(" Edit")}
                               </button>
                               {driver.approvalStatus === "approved" && driver.status !== "inactive" && (
                                 <button
@@ -730,7 +736,7 @@ export default function AdminDrivers() {
                                   disabled={loading}
                                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs border border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/10 transition-all uppercase tracking-widest disabled:opacity-50"
                                 >
-                                  {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <><PauseCircle className="w-3 h-3" /> Pause</>}
+                                  {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <><PauseCircle className="w-3 h-3" />{tr(" Pause")}</>}
                                 </button>
                               )}
                               {driver.approvalStatus === "approved" && (
@@ -739,7 +745,7 @@ export default function AdminDrivers() {
                                   disabled={loading}
                                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-all uppercase tracking-widest disabled:opacity-50"
                                 >
-                                  {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <><Ban className="w-3 h-3" /> Deactivate</>}
+                                  {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <><Ban className="w-3 h-3" />{tr(" Deactivate")}</>}
                                 </button>
                               )}
                               {(driver.approvalStatus === "rejected" || driver.status === "inactive") && (
@@ -748,63 +754,63 @@ export default function AdminDrivers() {
                                   disabled={loading}
                                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs border border-green-500/30 text-green-400 hover:bg-green-500/10 transition-all uppercase tracking-widest disabled:opacity-50"
                                 >
-                                  {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <><PlayCircle className="w-3 h-3" /> Reactivate</>}
+                                  {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <><PlayCircle className="w-3 h-3" />{tr(" Reactivate")}</>}
                                 </button>
                               )}
                             </div>
 
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-                              <DetailRow label="Phone" value={driver.phone} />
-                              <DetailRow label="Service Area" value={driver.serviceArea} />
-                              <DetailRow label="User ID" value={driver.userId} />
-                              <DetailRow label="Status" value={onDutyIds.has(driver.id) ? "on_duty" : driver.status} />
+                              <DetailRow label={tr("Phone")} value={driver.phone} />
+                              <DetailRow label={tr("Service Area")} value={driver.serviceArea} />
+                              <DetailRow label={tr("User ID")} value={driver.userId} />
+                              <DetailRow label={tr("Status")} value={onDutyIds.has(driver.id) ? "on_duty" : driver.status} />
                             </div>
 
                             <div>
-                              <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-3 border-b border-white/8 pb-1">Vehicle</p>
+                              <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-3 border-b border-white/8 pb-1">{tr("Vehicle")}</p>
                               <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-                                <DetailRow label="Year" value={driver.vehicleYear} />
-                                <DetailRow label="Make" value={driver.vehicleMake} />
-                                <DetailRow label="Model" value={driver.vehicleModel} />
-                                <DetailRow label="Color" value={driver.vehicleColor} />
-                                <DetailRow label="Passenger Capacity" value={driver.passengerCapacity} />
-                                <DetailRow label="Luggage Capacity" value={driver.luggageCapacity} />
-                                <DetailRow label="Has Car Seat" value={driver.hasCarSeat} />
+                                <DetailRow label={tr("Year")} value={driver.vehicleYear} />
+                                <DetailRow label={tr("Make")} value={driver.vehicleMake} />
+                                <DetailRow label={tr("Model")} value={driver.vehicleModel} />
+                                <DetailRow label={tr("Color")} value={driver.vehicleColor} />
+                                <DetailRow label={tr("Passenger Capacity")} value={driver.passengerCapacity} />
+                                <DetailRow label={tr("Luggage Capacity")} value={driver.luggageCapacity} />
+                                <DetailRow label={tr("Has Car Seat")} value={driver.hasCarSeat} />
                               </div>
                             </div>
 
                             <div>
-                              <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-3 border-b border-white/8 pb-1">Driver's License</p>
+                              <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-3 border-b border-white/8 pb-1">{tr("Driver's License")}</p>
                               <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-                                <DetailRow label="License #" value={driver.licenseNumber} />
-                                <DetailRow label="Expiry" value={driver.licenseExpiry} />
+                                <DetailRow label={tr("License #")} value={driver.licenseNumber} />
+                                <DetailRow label={tr("Expiry")} value={driver.licenseExpiry} />
                                 <div>
-                                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">Document</p>
-                                  <DocViewButton path={driver.licenseDoc} label="Driver's License" />
+                                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">{tr("Document")}</p>
+                                  <DocViewButton path={driver.licenseDoc} label={tr("Driver's License")} />
                                 </div>
                               </div>
                             </div>
 
                             <div>
-                              <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-3 border-b border-white/8 pb-1">Vehicle Registration</p>
+                              <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-3 border-b border-white/8 pb-1">{tr("Vehicle Registration")}</p>
                               <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-                                <DetailRow label="VIN" value={driver.regVin} />
-                                <DetailRow label="Plate" value={driver.regPlate} />
-                                <DetailRow label="Reg. Expiry" value={driver.regExpiry} />
+                                <DetailRow label={tr("VIN")} value={driver.regVin} />
+                                <DetailRow label={tr("Plate")} value={driver.regPlate} />
+                                <DetailRow label={tr("Reg. Expiry")} value={driver.regExpiry} />
                                 <div>
-                                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">Document</p>
-                                  <DocViewButton path={driver.regDoc} label="Vehicle Registration" />
+                                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">{tr("Document")}</p>
+                                  <DocViewButton path={driver.regDoc} label={tr("Vehicle Registration")} />
                                 </div>
                               </div>
                             </div>
 
                             <div>
-                              <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-3 border-b border-white/8 pb-1">Insurance</p>
+                              <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-3 border-b border-white/8 pb-1">{tr("Insurance")}</p>
                               <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-                                <DetailRow label="Policy Expiry" value={driver.insuranceExpiry} />
+                                <DetailRow label={tr("Policy Expiry")} value={driver.insuranceExpiry} />
                                 <div>
-                                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">Certificate</p>
-                                  <DocViewButton path={driver.insuranceDoc} label="Insurance Certificate" />
+                                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">{tr("Certificate")}</p>
+                                  <DocViewButton path={driver.insuranceDoc} label={tr("Insurance Certificate")} />
                                 </div>
                               </div>
                             </div>
@@ -812,15 +818,15 @@ export default function AdminDrivers() {
                             {/* ── Compliance Document Submissions ── */}
                             <div>
                               <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-3 border-b border-white/8 pb-1 flex items-center gap-2">
-                                Compliance Submissions
+                                {tr("Compliance Submissions")}
                                 {docsLoading === driver.id && <Loader2 className="w-3 h-3 animate-spin" />}
                               </p>
                               {docsLoading === driver.id ? (
-                                <p className="text-xs text-muted-foreground">Loading...</p>
+                                <p className="text-xs text-muted-foreground">{tr("Loading...")}</p>
                               ) : !docs ? (
                                 <p className="text-xs text-muted-foreground">—</p>
                               ) : docs.submissions.length === 0 ? (
-                                <p className="text-xs text-muted-foreground">No documents uploaded yet.</p>
+                                <p className="text-xs text-muted-foreground">{tr("No documents uploaded yet.")}</p>
                               ) : (
                                 <div className="space-y-2">
                                   {docs.submissions.map(sub => {
@@ -833,12 +839,12 @@ export default function AdminDrivers() {
                                           <div className="flex items-center gap-2 mb-0.5">
                                             <span className="text-xs text-white font-medium">{sub.docType}</span>
                                             <span className={`px-1.5 py-0.5 text-[10px] rounded border ${statusColor}`}>
-                                              {sub.status === "pending_review" ? "Pending" : sub.status === "approved" ? "Approved" : "Rejected"}
+                                              {sub.status === "pending_review" ? tr("Pending") : sub.status === "approved" ? tr("Approved") : tr("Rejected")}
                                             </span>
                                           </div>
                                           <p className="text-[11px] text-muted-foreground">
-                                            {new Date(sub.submittedAt).toLocaleDateString()}
-                                            {sub.newExpiry ? ` · Expiry: ${sub.newExpiry}` : ""}
+                                            {new Date(sub.submittedAt).toLocaleDateString(dateLocaleCode())}
+                                            {sub.newExpiry ? tr(" · Expiry: {0}", sub.newExpiry) : ""}
                                             {sub.adminNotes ? ` · ${sub.adminNotes}` : ""}
                                           </p>
                                         </div>
@@ -847,7 +853,7 @@ export default function AdminDrivers() {
                                             onClick={() => setReviewModal({ submission: sub, driverId: driver.id })}
                                             className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-xs uppercase tracking-widest transition-all"
                                           >
-                                            <FileText className="w-3 h-3" /> Review
+                                            <FileText className="w-3 h-3" />{tr(" Review")}
                                           </button>
                                         ) : (
                                           <DocViewButton path={sub.fileUrl} label={sub.docType} />
@@ -861,8 +867,8 @@ export default function AdminDrivers() {
 
                             {driver.approvalStatus === "rejected" && driver.rejectionReason && (
                               <div className="bg-red-900/10 border border-red-900/30 p-4">
-                                <p className="text-[10px] uppercase tracking-widest text-red-400 mb-1">Rejection Reason</p>
-                                <p className="text-sm text-red-300">{driver.rejectionReason}</p>
+                                <p className="text-[10px] uppercase tracking-widest text-red-400 mb-1">{tr("Rejection Reason")}</p>
+                                <p className="text-sm text-red-300">{tr(driver.rejectionReason)}</p>
                               </div>
                             )}
                           </div>
@@ -879,69 +885,69 @@ export default function AdminDrivers() {
 
       {showAdd && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="bg-card border border-border w-full max-w-lg">
+          <div className="bg-card border border-border w-full max-h-[90vh] overflow-y-auto max-w-lg">
             <div className="flex items-center justify-between px-7 py-5 border-b border-border">
-              <h2 className="font-serif text-xl">Add Driver</h2>
+              <h2 className="font-serif text-xl">{tr("Add Driver")}</h2>
               <button onClick={() => { setShowAdd(false); setAddForm(EMPTY_DRIVER); }} className="text-muted-foreground hover:text-white"><X className="w-5 h-5" /></button>
             </div>
             <div className="p-7 space-y-5 max-h-[60vh] overflow-y-auto">
-              <p className="text-xs text-muted-foreground">Admin-created drivers bypass the approval flow and are immediately active. They'll receive an email with a link to set their password and upload their license, registration, and insurance documents.</p>
+              <p className="text-xs text-muted-foreground">{tr("Admin-created drivers bypass the approval flow and are immediately active. They'll receive an email with a link to set their password and upload their license, registration, and insurance documents.")}</p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className={LABEL}>Full Name *</label>
-                  <Input value={addForm.name} onChange={e => setAddForm(p => ({ ...p, name: e.target.value }))} className={FINPUT} placeholder="James Williams" />
+                  <label className={LABEL}>{tr("Full Name *")}</label>
+                  <Input value={addForm.name} onChange={e => setAddForm(p => ({ ...p, name: e.target.value }))} className={FINPUT} placeholder={tr("James Williams")} />
                 </div>
                 <div>
-                  <label className={LABEL}>Email Address *</label>
+                  <label className={LABEL}>{tr("Email Address *")}</label>
                   <Input type="email" value={addForm.email} onChange={e => setAddForm(p => ({ ...p, email: e.target.value }))} className={FINPUT} placeholder="driver@royalmidnight.com" />
                 </div>
                 <div>
-                  <label className={LABEL}>Phone Number *</label>
+                  <label className={LABEL}>{tr("Phone Number *")}</label>
                   <Input value={addForm.phone} onChange={e => setAddForm(p => ({ ...p, phone: e.target.value }))} className={FINPUT} placeholder="+1 (305) 555-0000" />
                 </div>
                 <div>
-                  <label className={LABEL}>License Number *</label>
-                  <Input value={addForm.licenseNumber} onChange={e => setAddForm(p => ({ ...p, licenseNumber: e.target.value }))} className={FINPUT} placeholder="FL-D12345678" />
+                  <label className={LABEL}>{tr("License Number *")}</label>
+                  <Input value={addForm.licenseNumber} onChange={e => setAddForm(p => ({ ...p, licenseNumber: e.target.value }))} className={FINPUT} placeholder={tr("FL-D12345678")} />
                 </div>
               </div>
               <div className="border-t border-white/10 pt-4">
-                <p className="text-xs text-muted-foreground mb-3 uppercase tracking-widest">Vehicle Details (Optional)</p>
+                <p className="text-xs text-muted-foreground mb-3 uppercase tracking-widest">{tr("Vehicle Details (Optional)")}</p>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="col-span-2">
-                    <label className={LABEL}>Vehicle Class</label>
+                    <label className={LABEL}>{tr("Vehicle Class")}</label>
                     <select value={addForm.vehicleClass} onChange={e => setAddForm(p => ({ ...p, vehicleClass: e.target.value }))} className="bg-white/5 border border-white/10 text-white rounded-none h-10 text-sm px-3 w-full">
-                      <option value="">— Select class —</option>
-                      <option value="business">Business Class Sedan</option>
-                      <option value="suv">Premium SUV (Chevrolet Suburban)</option>
+                      <option value="">{tr("— Select class —")}</option>
+                      <option value="business">{tr("Business Class Sedan")}</option>
+                      <option value="suv">{tr("Premium SUV (Chevrolet Suburban)")}</option>
                     </select>
                   </div>
                   <div>
-                    <label className={LABEL}>Make</label>
-                    <Input value={addForm.vehicleMake} onChange={e => setAddForm(p => ({ ...p, vehicleMake: e.target.value }))} className={FINPUT} placeholder="Chevrolet" />
+                    <label className={LABEL}>{tr("Make")}</label>
+                    <Input value={addForm.vehicleMake} onChange={e => setAddForm(p => ({ ...p, vehicleMake: e.target.value }))} className={FINPUT} placeholder={tr("Chevrolet")} />
                   </div>
                   <div>
-                    <label className={LABEL}>Model</label>
-                    <Input value={addForm.vehicleModel} onChange={e => setAddForm(p => ({ ...p, vehicleModel: e.target.value }))} className={FINPUT} placeholder="Suburban" />
+                    <label className={LABEL}>{tr("Model")}</label>
+                    <Input value={addForm.vehicleModel} onChange={e => setAddForm(p => ({ ...p, vehicleModel: e.target.value }))} className={FINPUT} placeholder={tr("Suburban")} />
                   </div>
                   <div>
-                    <label className={LABEL}>Year</label>
+                    <label className={LABEL}>{tr("Year")}</label>
                     <Input value={addForm.vehicleYear} onChange={e => setAddForm(p => ({ ...p, vehicleYear: e.target.value }))} className={FINPUT} placeholder="2026" />
                   </div>
                   <div>
-                    <label className={LABEL}>Color</label>
-                    <Input value={addForm.vehicleColor} onChange={e => setAddForm(p => ({ ...p, vehicleColor: e.target.value }))} className={FINPUT} placeholder="Midnight Black" />
+                    <label className={LABEL}>{tr("Color")}</label>
+                    <Input value={addForm.vehicleColor} onChange={e => setAddForm(p => ({ ...p, vehicleColor: e.target.value }))} className={FINPUT} placeholder={tr("Midnight Black")} />
                   </div>
                   <div>
-                    <label className={LABEL}>Passenger Capacity</label>
+                    <label className={LABEL}>{tr("Passenger Capacity")}</label>
                     <Input type="number" min="1" max="14" value={addForm.passengerCapacity} onChange={e => setAddForm(p => ({ ...p, passengerCapacity: e.target.value }))} className={FINPUT} placeholder="6" />
                   </div>
                 </div>
               </div>
             </div>
             <div className="px-7 py-5 border-t border-border flex justify-end gap-3">
-              <Button variant="outline" onClick={() => { setShowAdd(false); setAddForm(EMPTY_DRIVER); }} className="rounded-none border-white/20 text-white hover:bg-white/10 text-xs uppercase tracking-widest">Cancel</Button>
+              <Button variant="outline" onClick={() => { setShowAdd(false); setAddForm(EMPTY_DRIVER); }} className="rounded-none border-white/20 text-white hover:bg-white/10 text-xs uppercase tracking-widest">{tr("Cancel")}</Button>
               <Button onClick={handleAddDriver} disabled={addSaving} className="bg-primary text-black hover:bg-primary/90 rounded-none text-xs uppercase tracking-widest px-6">
-                {addSaving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Creating...</> : "Create Driver"}
+                {addSaving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr("Creating...")}</> : tr("Create Driver")}
               </Button>
             </div>
           </div>

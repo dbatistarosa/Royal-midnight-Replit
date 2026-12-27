@@ -1,4 +1,5 @@
 import { useListPricingRules } from "@workspace/api-client-react";
+import { useTr } from "@/lib/i18n";
 
 export interface VehicleClass {
   id: string;
@@ -19,6 +20,7 @@ export interface VehicleClass {
  * image set. Fare-only rules (e.g. a surcharge with no display fields) are excluded.
  */
 export function useVehicleClasses() {
+  const tr = useTr();
   const { data, isLoading, error } = useListPricingRules();
 
   const vehicleClasses: VehicleClass[] = (data ?? [])
@@ -29,7 +31,7 @@ export function useVehicleClasses() {
       id: r.vehicleClass,
       name: r.name,
       category: r.category ?? "",
-      description: r.description ?? "",
+      description: tr(r.description) ?? "",
       passengers: r.passengers,
       bags: r.bags ?? r.passengers,
       image: r.imageUrl,

@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import { LayoutDashboard, Calendar, Users, Car, Map, DollarSign, Tag, MessageSquare, BarChart, Settings, Wallet, Smartphone, Gift, Building2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
@@ -7,6 +7,7 @@ import { authHeaders, jsonAuthHeaders } from "@/lib/authHeaders";
 import { useAuth } from "@/contexts/auth";
 import { useToast } from "@/hooks/use-toast";
 import { adminNavItems } from "@/config/portalNav";
+import { useTr } from "@/lib/i18n";
 
 
 const ANDROID_KEY = "driver_app_android_link";
@@ -20,9 +21,10 @@ const IOS_KEY = "driver_app_ios_link";
 function LinkCard({ title, value, onChange, onSave, saving }: {
   title: string; value: string; onChange: (v: string) => void; onSave: () => void; saving: boolean;
 }) {
+  const tr = useTr();
   return (
     <div className="border border-border bg-card p-6">
-      <h2 className="font-serif text-lg mb-4">{title}</h2>
+      <h2 className="font-serif text-lg mb-4">{tr(title)}</h2>
       {value ? (
         <div className="flex flex-col items-center mb-4">
           <div className="p-4 bg-[#0a0a0f]">
@@ -30,7 +32,7 @@ function LinkCard({ title, value, onChange, onSave, saving }: {
           </div>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground mb-4">No link set yet.</p>
+        <p className="text-sm text-muted-foreground mb-4">{tr("No link set yet.")}</p>
       )}
       <div className="flex gap-2">
         <input
@@ -44,7 +46,7 @@ function LinkCard({ title, value, onChange, onSave, saving }: {
           disabled={saving}
           className="px-4 py-2 bg-primary text-primary-foreground text-xs uppercase tracking-wide disabled:opacity-50"
         >
-          {saving ? "Saving…" : "Save"}
+          {saving ? tr("Saving…") : tr("Save")}
         </button>
       </div>
     </div>
@@ -52,6 +54,7 @@ function LinkCard({ title, value, onChange, onSave, saving }: {
 }
 
 export default function AdminDriverApp() {
+  const tr = useTr();
   const { token } = useAuth();
   const { toast } = useToast();
   const [androidUrl, setAndroidUrl] = useState("");
@@ -90,11 +93,11 @@ export default function AdminDriverApp() {
         const body = await res.json().catch(() => null) as { error?: string } | null;
         throw new Error(body?.error ?? `Save failed (HTTP ${res.status}).`);
       }
-      toast({ title: "Link saved" });
+      toast({ title: tr("Link saved") });
     } catch (err) {
       toast({
-        title: "Could not save the link",
-        description: err instanceof Error ? err.message : "Unexpected error.",
+        title: tr("Could not save the link"),
+        description: err instanceof Error ? tr(err.message) : tr("Unexpected error."),
         variant: "destructive",
       });
     } finally {
@@ -103,25 +106,25 @@ export default function AdminDriverApp() {
   }
 
   return (
-    <PortalLayout title="Royal Admin" navItems={adminNavItems}>
-      <h1 className="font-serif text-3xl mb-2">Driver App</h1>
+    <PortalLayout title={tr("Royal Admin")} navItems={adminNavItems}>
+      <h1 className="font-serif text-3xl mb-2">{tr("Driver App")}</h1>
       <p className="text-sm text-muted-foreground mb-8">
-        Scan to install the Royal Midnight Driver app directly — not yet published to the App Store or Play Store.
+        {tr("Scan to install the Royal Midnight Driver app directly — not yet published to the App Store or Play Store.")}
       </p>
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <p className="text-sm text-muted-foreground">{tr("Loading…")}</p>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl">
           <LinkCard
-            title="Android"
+            title={tr("Android")}
             value={androidUrl}
             onChange={setAndroidUrl}
             onSave={() => saveKey(ANDROID_KEY, androidUrl)}
             saving={savingKey === ANDROID_KEY}
           />
           <LinkCard
-            title="iOS (TestFlight)"
+            title={tr("iOS (TestFlight)")}
             value={iosUrl}
             onChange={setIosUrl}
             onSave={() => saveKey(IOS_KEY, iosUrl)}
@@ -131,8 +134,8 @@ export default function AdminDriverApp() {
       )}
 
       <div className="mt-8 max-w-3xl text-xs text-muted-foreground space-y-1">
-        <p><strong className="text-foreground">Android:</strong> upload the latest .apk to Supabase Storage and paste its public URL above.</p>
-        <p><strong className="text-foreground">iOS:</strong> paste the public TestFlight join link from App Store Connect (set up once, stays stable across builds).</p>
+        <p><strong className="text-foreground">{tr("Android:")}</strong>{tr(" upload the latest .apk to Supabase Storage and paste its public URL above.")}</p>
+        <p><strong className="text-foreground">{tr("iOS:")}</strong>{tr(" paste the public TestFlight join link from App Store Connect (set up once, stays stable across builds).")}</p>
       </div>
     </PortalLayout>
   );

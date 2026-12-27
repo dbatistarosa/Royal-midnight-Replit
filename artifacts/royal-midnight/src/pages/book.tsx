@@ -4,7 +4,7 @@ import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { format } from "date-fns";
+import { format } from "@/lib/formatDate";
 import { CalendarIcon, Loader2, CheckCircle2, Lock, ChevronLeft, ArrowRight, MapPin, Users, Briefcase, Clock, Plane, CreditCard, Plus, X, Route } from "lucide-react";
 
 import { useGetQuote, QuoteRequestVehicleClass } from "@workspace/api-client-react";
@@ -31,6 +31,7 @@ import { useToast } from "@/hooks/use-toast";
 import { readQuotes, type QuoteProblem, type QuoteResult } from "@/lib/quoteOutcome";
 import { drivingSummary, endsAtPickup, hourlyFit, routeToMeasure, type HourlyRoute, missingHourlyStop, stopsFor, tripEnd } from "@/lib/itinerary";
 import { FLORIDA_TIME_LABEL, floridaCalendarDate, floridaToday, floridaWallTimeToIso } from "@/lib/floridaTime";
+import { useTr } from "@/lib/i18n";
 
 const bookingSchema = z.object({
   pickupAddress: z.string().min(3, "Pickup location is required"),
@@ -63,10 +64,11 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** The way out whenever the site cannot sell a ride by itself. */
 function CallOrText() {
+  const tr = useTr();
   return (
     <>
-      Call <a href={`tel:${PHONE_TEL}`} className="text-primary underline underline-offset-2">{PHONE_DISPLAY}</a>
-      {" "}or <a href={`sms:${PHONE_TEL}`} className="text-primary underline underline-offset-2">send a text</a>.
+      {tr("Call ")}<a href={`tel:${PHONE_TEL}`} className="text-primary underline underline-offset-2">{PHONE_DISPLAY}</a>
+      {tr(" or ")}<a href={`sms:${PHONE_TEL}`} className="text-primary underline underline-offset-2">{tr("send a text")}</a>.
     </>
   );
 }
@@ -97,6 +99,7 @@ function detectAirportCode(address: string): AirportCode | null {
 }
 
 export default function Book() {
+  const tr = useTr();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const { user, token, isAuthenticated } = useAuth();
@@ -201,7 +204,7 @@ export default function Book() {
 
     // If the 3DS auth was cancelled or failed, show an error so the user can retry
     if (pi && status === "failed") {
-      setPaymentError("Payment authentication failed or was cancelled. Please try again.");
+      setPaymentError(tr("Payment authentication failed or was cancelled. Please try again."));
       // Reset the payment form so the user can re-enter their card
       setPaymentClientSecret(null);
       setPaymentPublishableKey(null);
@@ -506,11 +509,11 @@ export default function Book() {
     fetch(`${API_BASE}/payments/config`)
       .then(r => {
         if (!r.ok) {
-          setPaymentError("Payment processing is not configured. Contact support to complete your booking.");
+          setPaymentError(tr("Payment processing is not configured. Contact support to complete your booking."));
         }
       })
       .catch(() => {
-        setPaymentError("Cannot connect to payment service. Please check your connection and try again.");
+        setPaymentError(tr("Cannot connect to payment service. Please check your connection and try again."));
       });
   }, [step]);
 
@@ -524,7 +527,7 @@ export default function Book() {
   );
 
   const formattedDateTime = pickupDate && pickupTime
-    ? `${format(pickupDate, "EEEE, MMMM d, yyyy")} at ${pickupTime}, ${FLORIDA_TIME_LABEL}`
+    ? tr("{0} at {1}, {2}", format(pickupDate, "EEEE, MMMM d, yyyy"), pickupTime, tr(FLORIDA_TIME_LABEL))
     : null;
 
   const today = floridaToday();
@@ -547,7 +550,7 @@ export default function Book() {
       v => numPax <= v.passengers && numBags <= v.bags,
     );
     if (candidateClasses.length === 0) {
-      toast({ title: "No vehicle available", description: "No vehicle category fits both this passenger and luggage count.", variant: "destructive" });
+      toast({ title: tr("No vehicle available"), description: tr("No vehicle category fits both this passenger and luggage count."), variant: "destructive" });
       return;
     }
 
@@ -590,7 +593,7 @@ export default function Book() {
       setRequestError("");
       setStep(2);
     } catch (err: any) {
-      toast({ title: "Error", description: err?.message || "Could not retrieve pricing.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr(err?.message) || tr("Could not retrieve pricing."), variant: "destructive" });
     }
     setIsGettingQuotes(false);
   };
@@ -709,7 +712,7 @@ export default function Book() {
       setRequestSent(true);
     } catch (err) {
       const reason = err instanceof Error && !(err instanceof TypeError) ? err.message : "";
-      setRequestError(reason || "Your request could not be sent.");
+      setRequestError(tr(reason) || tr("Your request could not be sent."));
     }
     setIsRequesting(false);
   };
@@ -858,7 +861,7 @@ export default function Book() {
           setPromoResult(null);
           setPromoCode("");
           throw new Error(
-            `Your promo code could not be applied to this reservation (it may already have been used with this email or phone). The total is now $${booking.priceQuoted.toFixed(2)}. Review it and press Pay again to continue.`,
+            tr("Your promo code could not be applied to this reservation (it may already have been used with this email or phone). The total is now ${0}. Review it and press Pay again to continue.", booking.priceQuoted.toFixed(2)),
           );
         }
       }
@@ -901,7 +904,7 @@ export default function Book() {
       });
       if (!intentRes.ok) {
         const errData = await intentRes.json().catch(() => ({})) as { error?: string };
-        throw new Error(errData.error || "Could not initiate payment. Please try again.");
+        throw new Error(errData.error || tr("Could not initiate payment. Please try again."));
       }
       const { clientSecret, customerSessionClientSecret: savedCardSession } = await intentRes.json() as {
         clientSecret: string;
@@ -913,8 +916,8 @@ export default function Book() {
       setCustomerSessionClientSecret(savedCardSession ?? null);
       setPaymentPublishableKey(publishableKey);
     } catch (err: any) {
-      setPaymentError(err?.message || "Could not initiate payment. Please try again.");
-      toast({ title: "Payment setup failed", description: err?.message, variant: "destructive" });
+      setPaymentError(err?.message || tr("Could not initiate payment. Please try again."));
+      toast({ title: tr("Payment setup failed"), description: tr(err?.message), variant: "destructive" });
     }
     setIsConfirming(false);
   };
@@ -962,13 +965,13 @@ export default function Book() {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({})) as { error?: string };
-        setPromoResult({ valid: false, discountAmount: null, finalAmount: null, message: err.error || "Invalid promo code." });
+        setPromoResult({ valid: false, discountAmount: null, finalAmount: null, message: tr(err.error) || tr("Invalid promo code.") });
         return;
       }
       const data = await res.json() as { valid: boolean; discountAmount: number | null; finalAmount: number | null; message: string };
       setPromoResult(data);
     } catch {
-      setPromoResult({ valid: false, discountAmount: null, finalAmount: null, message: "Could not validate promo code." });
+      setPromoResult({ valid: false, discountAmount: null, finalAmount: null, message: tr("Could not validate promo code.") });
     } finally {
       setPromoValidating(false);
     }
@@ -1031,7 +1034,7 @@ export default function Book() {
   }, [vehicleClasses.length]);
 
   const handlePaymentError = (message: string) => {
-    setPaymentError(message);
+    setPaymentError(tr(message));
     setPaymentClientSecret(null);
     setCustomerSessionClientSecret(null);
     setPaymentPublishableKey(null);
@@ -1042,8 +1045,8 @@ export default function Book() {
   return (
     <div className="min-h-screen bg-[#050505]">
       <PageSeo
-        title="Book a Black Car Online – Royal Midnight"
-        description="Enter your trip, compare vehicles and see the full price with tax and fees before you pay. Airport and hourly service across Florida."
+        title={tr("Book a Black Car Online – Royal Midnight")}
+        description={tr("Enter your trip, compare vehicles and see the full price with tax and fees before you pay. Airport and hourly service across Florida.")}
         path="/book"
       />
       {/* Hero banner */}
@@ -1051,9 +1054,9 @@ export default function Book() {
         <div className="absolute inset-0 bg-gradient-to-b from-black via-[#050505] to-[#050505]" />
         <div className="absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(ellipse at 50% 0%, rgba(201,168,76,0.12) 0%, transparent 70%)" }} />
         <div className="relative container mx-auto px-4 max-w-4xl text-center">
-          <p className="text-xs uppercase tracking-[0.4em] text-primary mb-3">South Florida Luxury Transportation</p>
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-serif text-white mb-4">Reserve Your Ride</h1>
-          <p className="text-gray-400 text-sm tracking-wide">Professional chauffeur service — FLL, MIA &amp; PBI</p>
+          <p className="text-xs uppercase tracking-[0.4em] text-primary mb-3">{tr("South Florida Luxury Transportation")}</p>
+          <h1 className="text-3xl sm:text-5xl md:text-6xl font-serif text-white mb-4">{tr("Reserve Your Ride")}</h1>
+          <p className="text-gray-400 text-sm tracking-wide">{tr("Professional chauffeur service — FLL, MIA & PBI")}</p>
 
           {/* Step indicators */}
           <div className="flex items-center justify-center mt-8 sm:mt-10 gap-0">
@@ -1065,7 +1068,7 @@ export default function Book() {
                     {step > s.num ? <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : s.num}
                   </div>
                   <span className={`text-xs sm:text-xs uppercase tracking-[0.1em] sm:tracking-[0.15em] transition-colors ${step === s.num ? "text-primary" : step > s.num ? "text-white/50" : "text-white/20"}`}>
-                    {s.label}
+                    {tr(s.label)}
                   </span>
                 </div>
                 {i < STEPS.length - 1 && (
@@ -1088,20 +1091,20 @@ export default function Book() {
                 <div className="bg-[#0a0a0a] border border-white/8 p-5 sm:p-7 md:p-10 space-y-6">
                   <div className="flex items-center gap-3 mb-1">
                     <div className="w-5 h-px bg-primary" />
-                    <p className="text-xs uppercase tracking-[0.3em] text-primary">Your Route</p>
+                    <p className="text-xs uppercase tracking-[0.3em] text-primary">{tr("Your Route")}</p>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-start">
                     <FormField control={form.control} name="pickupAddress" render={({ field }) => (
                       <FormItem>
                         <FormLabel className="text-gray-400 uppercase tracking-widest text-xs flex items-center gap-1.5 mb-2">
-                          <MapPin className="w-3 h-3 text-primary" /> Pickup Location
+                          <MapPin className="w-3 h-3 text-primary" />{tr(" Pickup Location")}
                         </FormLabel>
                         <FormControl>
                           <PlacesAutocomplete
                             value={field.value}
                             onChange={field.onChange}
-                            placeholder="Hotel, restaurant, airport or address"
+                            placeholder={tr("Hotel, restaurant, airport or address")}
                             className={inputClass}
                             id="pickupAddress"
                           />
@@ -1120,18 +1123,18 @@ export default function Book() {
                     <FormField control={form.control} name="dropoffAddress" render={({ field }) => (
                       <FormItem>
                         <FormLabel className="text-gray-400 uppercase tracking-widest text-xs flex items-center gap-1.5 mb-2">
-                          <MapPin className="w-3 h-3 text-gray-400" /> Dropoff Location
+                          <MapPin className="w-3 h-3 text-gray-400" />{tr(" Dropoff Location")}
                         </FormLabel>
                         {isRoundTrip ? (
                           <p className="border border-white/8 px-3 py-2.5 text-sm text-gray-400">
-                            Same as pickup{field.value ? `: ${field.value}` : ""}
+                            {tr("Same as pickup{0}", field.value ? `: ${field.value}` : "")}
                           </p>
                         ) : (
                         <FormControl>
                           <PlacesAutocomplete
                             value={field.value}
                             onChange={field.onChange}
-                            placeholder="Hotel, venue, airport or address in Florida"
+                            placeholder={tr("Hotel, venue, airport or address in Florida")}
                             className={inputClass}
                             id="dropoffAddress"
                             mode="dropoff"
@@ -1149,16 +1152,16 @@ export default function Book() {
                   {waypoints.length > 0 && (
                     <div className="space-y-2">
                       <p className="text-xs uppercase tracking-widest text-primary flex items-center gap-1.5">
-                        <Route className="w-3 h-3" /> Intermediate Stops
+                        <Route className="w-3 h-3" />{tr(" Intermediate Stops")}
                       </p>
                       {waypoints.map((wp, idx) => (
                         <div key={idx} className="flex items-center gap-2">
-                          <span className="text-xs text-gray-400 w-12 shrink-0">Stop {idx + 1}</span>
+                          <span className="text-xs text-gray-400 w-12 shrink-0">{tr("Stop {0}", idx + 1)}</span>
                           <div className="flex-1 min-w-0">
                             <PlacesAutocomplete
                               value={wp}
                               onChange={val => { setWaypoints(prev => prev.map((w, i) => i === idx ? val : w)); setStopMissing(false); }}
-                              placeholder="Stop: place name or address"
+                              placeholder={tr("Stop: place name or address")}
                               className={inputClass}
                               mode="dropoff"
                               near={pickupAddress}
@@ -1169,7 +1172,7 @@ export default function Book() {
                             <button
                               type="button"
                               onClick={() => setWaypoints(prev => prev.filter((_, i) => i !== idx))}
-                              aria-label={`Remove stop ${idx + 1}`}
+                              aria-label={tr("Remove stop {0}", idx + 1)}
                               className="text-gray-400 hover:text-white p-1"
                             >
                               <X className="w-4 h-4" />
@@ -1178,24 +1181,24 @@ export default function Book() {
                         </div>
                       ))}
                       {stopMissing && (
-                        <p role="alert" className="text-red-400 text-xs">Add at least one stop: hourly service takes you there and waits.</p>
+                        <p role="alert" className="text-red-400 text-xs">{tr("Add at least one stop: hourly service takes you there and waits.")}</p>
                       )}
                     </div>
                   )}
 
                   {fit && (
                     <div role="status" className={`border p-3 text-sm ${fit.fits ? "border-white/10 text-gray-400" : "border-amber-500/40 bg-amber-500/5 text-white"}`}>
-                      <p>{fit.message}{!fit.fits && " Time at your stops counts too."}</p>
+                      <p>{tr(fit.message)}{!fit.fits && tr(" Time at your stops counts too.")}</p>
                       {!fit.fits && (fit.hoursNeeded <= 24 ? (
                         <button
                           type="button"
                           onClick={() => { setCharterHours(fit.hoursNeeded); setQuoteProblem(null); }}
                           className="mt-2 border border-primary/40 px-3 py-1.5 text-xs text-primary hover:bg-primary/10 transition-colors"
                         >
-                          Change to {fit.hoursNeeded} hours
+                          {tr("Change to {0} hours", fit.hoursNeeded)}
                         </button>
                       ) : (
-                        <p className="text-gray-400 mt-1">That is more than a day. <CallOrText /></p>
+                        <p className="text-gray-400 mt-1">{tr("That is more than a day. ")}<CallOrText /></p>
                       ))}
                     </div>
                   )}
@@ -1207,7 +1210,7 @@ export default function Book() {
                       onClick={() => setWaypoints(prev => [...prev, ""])}
                       className="flex items-center gap-1.5 text-xs text-primary border border-primary/30 px-3 py-1.5 hover:bg-primary/10 transition-colors"
                     >
-                      <Plus className="w-3.5 h-3.5" /> Add Stop
+                      <Plus className="w-3.5 h-3.5" />{tr(" Add Stop")}
                     </button>
 
                     {/* Charter mode toggle */}
@@ -1217,20 +1220,20 @@ export default function Book() {
                         onClick={() => chooseTripShape("route", roundTrip)}
                         className={`px-3 py-1.5 text-xs transition-colors ${charterMode === "route" ? "bg-primary text-black font-semibold" : "text-gray-400 hover:text-white"}`}
                       >
-                        By Route
+                        {tr("By Route")}
                       </button>
                       <button
                         type="button"
                         onClick={() => { if (charterMode !== "hourly") chooseTripShape("hourly", endsAtPickup(form.getValues("pickupAddress"), form.getValues("dropoffAddress"))); }}
                         className={`px-3 py-1.5 text-xs transition-colors ${charterMode === "hourly" ? "bg-primary text-black font-semibold" : "text-gray-400 hover:text-white"}`}
                       >
-                        Hourly Charter
+                        {tr("Hourly Charter")}
                       </button>
                     </div>
 
                     {charterMode === "hourly" && (
                       <div className="flex items-center gap-2">
-                        <label className="text-xs text-gray-400 uppercase tracking-widest">Hours</label>
+                        <label className="text-xs text-gray-400 uppercase tracking-widest">{tr("Hours")}</label>
                         <div className="flex items-center gap-1 border border-white/15 bg-white/5">
                           <button
                             type="button"
@@ -1243,17 +1246,17 @@ export default function Book() {
                           <span className="px-2 text-sm text-white w-6 text-center">{charterHours}</span>
                           <button type="button" onClick={() => setCharterHours(h => Math.min(24, h + 1))} className="px-2 py-1 text-gray-400 hover:text-white text-sm">+</button>
                         </div>
-                        <span className="text-xs text-gray-400">hr{charterHours !== 1 ? "s" : ""}</span>
+                        <span className="text-xs text-gray-400">{tr("hr{0}", charterHours !== 1 ? "s" : "")}</span>
                         {minCharterHours > 1 && (
-                          <span className="text-xs text-gray-400">· {minCharterHours}-hour minimum</span>
+                          <span className="text-xs text-gray-400">{tr("· {0}-hour minimum", minCharterHours)}</span>
                         )}
                       </div>
                     )}
                   </div>
                   {charterMode === "hourly" && (
                     <div className="space-y-3">
-                      <div role="radiogroup" aria-label="Where the trip ends" className="inline-flex items-center gap-1 bg-white/5 border border-white/10 p-0.5">
-                        {([[true, "Round Trip"], [false, "Different Drop-off"]] as const).map(([value, label]) => (
+                      <div role="radiogroup" aria-label={tr("Where the trip ends")} className="inline-flex items-center gap-1 bg-white/5 border border-white/10 p-0.5">
+                        {([[true, tr("Round Trip")], [false, tr("Different Drop-off")]] as const).map(([value, label]) => (
                           <button
                             key={label}
                             type="button"
@@ -1262,13 +1265,12 @@ export default function Book() {
                             onClick={() => { if (roundTrip !== value) chooseTripShape("hourly", value); }}
                             className={`px-3 py-1.5 text-xs transition-colors ${roundTrip === value ? "bg-primary text-black font-semibold" : "text-gray-400 hover:text-white"}`}
                           >
-                            {label}
+                            {tr(label)}
                           </button>
                         ))}
                       </div>
                       <p className="text-xs text-gray-400">
-                        {roundTrip ? "Your chauffeur brings you back to the pickup address. " : "The trip ends at the drop-off address above. "}
-                        Your {charterHours} hours include {charterHours * 30} miles for the whole trip, counting every stop and the way {roundTrip ? "back" : "to the drop-off"}. At least one stop is required. Your {charterHours} hours start when the trip starts; up to 20 minutes over is free, then each additional hour is charged in full. Example: 21 to 60 minutes over is 1 extra hour; 61 to 120 minutes is 2. We check that the miles and driving time fit your {charterHours} hours.
+                        {tr("{0}Your {1} hours include {2} miles for the whole trip, counting every stop and the way {3}. At least one stop is required. Your {4} hours start when the trip starts; up to 20 minutes over is free, then each additional hour is charged in full. Example: 21 to 60 minutes over is 1 extra hour; 61 to 120 minutes is 2. We check that the miles and driving time fit your {5} hours.", roundTrip ? tr("Your chauffeur brings you back to the pickup address. ") : tr("The trip ends at the drop-off address above. "), charterHours, charterHours * 30, roundTrip ? tr("back") : tr("to the drop-off"), charterHours, charterHours)}
                       </p>
                     </div>
                   )}
@@ -1279,11 +1281,11 @@ export default function Book() {
                       {pickupAirportCode && (
                         <div>
                           <label className="text-gray-400 uppercase tracking-widest text-xs flex items-center gap-1.5 mb-2">
-                            <Plane className="w-3 h-3 text-primary" /> Pickup Airline <span className="normal-case text-gray-400 ml-1">optional</span>
+                            <Plane className="w-3 h-3 text-primary" />{tr(" Pickup Airline ")}<span className="normal-case text-gray-400 ml-1">{tr("optional")}</span>
                           </label>
                           <Select value={pickupAirline} onValueChange={setPickupAirline}>
                             <SelectTrigger className={`${inputClass} [&>span]:text-white`}>
-                              <SelectValue placeholder="Select airline..." />
+                              <SelectValue placeholder={tr("Select airline...")} />
                             </SelectTrigger>
                             <SelectContent className="bg-[#0d0d0d] border-white/15 text-white max-h-64 overflow-y-auto">
                               {AIRLINES_BY_AIRPORT[pickupAirportCode].map(a => (
@@ -1296,11 +1298,11 @@ export default function Book() {
                       {dropoffAirportCode && (
                         <div>
                           <label className="text-gray-400 uppercase tracking-widest text-xs flex items-center gap-1.5 mb-2">
-                            <Plane className="w-3 h-3 text-gray-400" /> Dropoff Airline <span className="normal-case text-gray-400 ml-1">optional</span>
+                            <Plane className="w-3 h-3 text-gray-400" />{tr(" Dropoff Airline ")}<span className="normal-case text-gray-400 ml-1">{tr("optional")}</span>
                           </label>
                           <Select value={dropoffAirline} onValueChange={setDropoffAirline}>
                             <SelectTrigger className={`${inputClass} [&>span]:text-white`}>
-                              <SelectValue placeholder="Select airline..." />
+                              <SelectValue placeholder={tr("Select airline...")} />
                             </SelectTrigger>
                             <SelectContent className="bg-[#0d0d0d] border-white/15 text-white max-h-64 overflow-y-auto">
                               {AIRLINES_BY_AIRPORT[dropoffAirportCode].map(a => (
@@ -1318,13 +1320,13 @@ export default function Book() {
                     <FormField control={form.control} name="pickupDate" render={({ field }) => (
                       <FormItem className="flex flex-col col-span-2 md:col-span-1">
                         <FormLabel className="text-gray-400 uppercase tracking-widest text-xs flex items-center gap-1.5 mb-2">
-                          <CalendarIcon className="w-3 h-3" /> Date
+                          <CalendarIcon className="w-3 h-3" />{tr(" Date")}
                         </FormLabel>
                         <Popover>
                           <PopoverTrigger asChild>
                             <FormControl>
                               <Button variant="outline" className={`w-full ${inputClass} justify-start font-normal border-white/12 bg-white/4 hover:bg-white/8`}>
-                                {field.value ? format(field.value, "MMM d, yyyy") : <span className="text-gray-400">Pick a date</span>}
+                                {field.value ? format(field.value, "MMM d, yyyy") : <span className="text-gray-400">{tr("Pick a date")}</span>}
                                 <CalendarIcon className="ml-auto h-3.5 w-3.5 text-gray-400" />
                               </Button>
                             </FormControl>
@@ -1340,7 +1342,7 @@ export default function Book() {
                     <FormField control={form.control} name="pickupTime" render={({ field }) => (
                       <FormItem>
                         <FormLabel className="text-gray-400 uppercase tracking-widest text-xs flex items-center gap-1.5 mb-2">
-                          <Clock className="w-3 h-3" /> {FLORIDA_TIME_LABEL}
+                          <Clock className="w-3 h-3" /> {tr(FLORIDA_TIME_LABEL)}
                         </FormLabel>
                         <FormControl>
                           <Input type="time" className={inputClass} {...field} />
@@ -1352,7 +1354,7 @@ export default function Book() {
                     <FormField control={form.control} name="passengers" render={({ field }) => (
                       <FormItem>
                         <FormLabel className="text-gray-400 uppercase tracking-widest text-xs flex items-center gap-1.5 mb-2">
-                          <Users className="w-3 h-3" /> Passengers
+                          <Users className="w-3 h-3" />{tr(" Passengers")}
                         </FormLabel>
                         <Select onValueChange={field.onChange} value={String(field.value)}>
                           <FormControl>
@@ -1371,7 +1373,7 @@ export default function Book() {
                     <FormField control={form.control} name="luggage" render={({ field }) => (
                       <FormItem>
                         <FormLabel className="text-gray-400 uppercase tracking-widest text-xs flex items-center gap-1.5 mb-2">
-                          <Briefcase className="w-3 h-3" /> Luggage
+                          <Briefcase className="w-3 h-3" />{tr(" Luggage")}
                         </FormLabel>
                         <Select onValueChange={field.onChange} value={String(field.value)}>
                           <FormControl>
@@ -1380,7 +1382,7 @@ export default function Book() {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent className="bg-[#0d0d0d] border-white/15 text-white">
-                            {[0,1,2,3,4,5,6].map(n => <SelectItem key={n} value={String(n)}>{n} {n === 1 ? "bag" : "bags"}</SelectItem>)}
+                            {[0,1,2,3,4,5,6].map(n => <SelectItem key={n} value={String(n)}>{n} {n === 1 ? tr("bag") : tr("bags")}</SelectItem>)}
                           </SelectContent>
                         </Select>
                         <FormMessage className="text-red-400 text-xs" />
@@ -1391,8 +1393,8 @@ export default function Book() {
 
                 {quoteProblem && (
                   <div role="alert" className="border border-amber-500/40 bg-amber-500/5 p-5 text-sm">
-                    <p className="text-white">{quoteProblem.message}</p>
-                    <p className="text-gray-400 mt-1">Need help with this trip? <CallOrText /></p>
+                    <p className="text-white">{tr(quoteProblem.message)}</p>
+                    <p className="text-gray-400 mt-1">{tr("Need help with this trip? ")}<CallOrText /></p>
                   </div>
                 )}
 
@@ -1404,8 +1406,8 @@ export default function Book() {
                     className="bg-primary text-black hover:bg-primary/90 font-semibold uppercase tracking-[0.2em] text-xs px-14 h-13 rounded-none h-[52px] shadow-[0_0_30px_rgba(201,168,76,0.2)]"
                   >
                     {isGettingQuotes
-                      ? <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Getting Pricing...</>
-                      : <>View Pricing <ArrowRight className="w-4 h-4 ml-2" /></>}
+                      ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr(" Getting Pricing...")}</>
+                      : <>{tr("View Pricing ")}<ArrowRight className="w-4 h-4 ml-2" /></>}
                   </Button>
                 </div>
               </div>
@@ -1424,7 +1426,7 @@ export default function Book() {
                   </div>
                   {quotes.business && (
                     <span className="sm:ml-auto flex items-center gap-1 text-gray-400 text-xs whitespace-nowrap">
-                      <Clock className="w-3 h-3" /> {charterMode === "hourly" ? [`${charterHours} hours`, drivingSummary(quotes.business)].filter(Boolean).join(" · ") : `~${quotes.business.estimatedDuration} min · ${quotes.business.estimatedDistance} mi`}
+                      <Clock className="w-3 h-3" /> {charterMode === "hourly" ? [tr("{0} hours", charterHours), drivingSummary(quotes.business)].filter(Boolean).join(" · ") : tr("~{0} min · {1} mi", quotes.business.estimatedDuration, quotes.business.estimatedDistance)}
                     </span>
                   )}
                 </div>
@@ -1433,7 +1435,7 @@ export default function Book() {
                 {managedTravelers.length > 0 && (
                   <div className="bg-[#0a0a0a] border border-white/8 px-4 sm:px-6 py-4 space-y-2">
                     <p className="text-xs uppercase tracking-widest text-primary flex items-center gap-1.5">
-                      <Users className="w-3 h-3" /> Booking For
+                      <Users className="w-3 h-3" />{tr(" Booking For")}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {/* "Myself" option */}
@@ -1442,7 +1444,7 @@ export default function Book() {
                         onClick={() => setBookingForTravelerId(null)}
                         className={`px-3 py-1.5 text-xs border transition-colors ${bookingForTravelerId === null ? "bg-primary text-black border-primary font-semibold" : "border-white/15 text-gray-400 hover:text-white"}`}
                       >
-                        Myself
+                        {tr("Myself")}
                       </button>
                       {managedTravelers.map(t => (
                         <button
@@ -1451,19 +1453,19 @@ export default function Book() {
                           onClick={() => setBookingForTravelerId(t.travelerId)}
                           className={`px-3 py-1.5 text-xs border transition-colors ${bookingForTravelerId === t.travelerId ? "bg-primary text-black border-primary font-semibold" : "border-white/15 text-gray-400 hover:text-white"}`}
                         >
-                          {t.travelerName ?? t.travelerEmail ?? `Traveler #${t.travelerId}`}
+                          {t.travelerName ?? t.travelerEmail ?? tr("Traveler #{0}", t.travelerId)}
                         </button>
                       ))}
                     </div>
                     {bookingForTravelerId !== null && (
                       <p className="text-xs text-gray-400">
-                        This booking will be linked to {managedTravelers.find(t => t.travelerId === bookingForTravelerId)?.travelerName ?? "the selected traveler"}'s account.
+                        {tr("This booking will be linked to {0}'s account.", managedTravelers.find(t => t.travelerId === bookingForTravelerId)?.travelerName ?? tr("the selected traveler"))}
                       </p>
                     )}
                   </div>
                 )}
 
-                <p className="text-center text-xs uppercase tracking-[0.3em] text-gray-400 py-1">Select your vehicle</p>
+                <p className="text-center text-xs uppercase tracking-[0.3em] text-gray-400 py-1">{tr("Select your vehicle")}</p>
 
                 {vehicleClasses.map((info) => {
                   const vc = info.id;
@@ -1492,10 +1494,10 @@ export default function Book() {
                         <div className={`p-6 sm:p-8 md:p-10 relative ${isSelected ? "bg-gradient-to-br from-[#0d0b06] to-[#080808]" : "bg-[#080808]"}`}>
                           <div className="flex items-start justify-between mb-5">
                             <div>
-                              {info.category && <p className="text-xs uppercase tracking-[0.35em] text-primary mb-2">{info.category}</p>}
-                              <h3 className="text-xl sm:text-2xl md:text-3xl font-serif text-white leading-tight">{info.name}</h3>
+                              {info.category && <p className="text-xs uppercase tracking-[0.35em] text-primary mb-2">{tr(info.category)}</p>}
+                              <h3 className="text-xl sm:text-2xl md:text-3xl font-serif text-white leading-tight">{tr(info.name)}</h3>
                               {isOnRequest && (
-                                <span className="inline-block mt-2 text-xs uppercase tracking-widest border border-amber-500/50 text-amber-300 px-2 py-0.5">On request</span>
+                                <span className="inline-block mt-2 text-xs uppercase tracking-widest border border-amber-500/50 text-amber-300 px-2 py-0.5">{tr("On request")}</span>
                               )}
                             </div>
                             <div className={`w-8 h-8 rounded-full border flex items-center justify-center flex-shrink-0 transition-all ${isSelected ? "border-primary bg-primary/10" : "border-white/15"}`}>
@@ -1503,26 +1505,26 @@ export default function Book() {
                             </div>
                           </div>
 
-                          <p className="text-sm text-gray-400 leading-relaxed mb-5 max-w-md">{info.description}</p>
+                          <p className="text-sm text-gray-400 leading-relaxed mb-5 max-w-md">{tr(info.description)}</p>
 
                           <div className="flex flex-wrap gap-5 sm:gap-8">
                             <div>
-                              <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">Passengers</p>
+                              <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">{tr("Passengers")}</p>
                               <p className="text-sm text-white flex items-center gap-1.5">
-                                <Users className="w-3.5 h-3.5 text-gray-400" /> Up to {info.passengers}
+                                <Users className="w-3.5 h-3.5 text-gray-400" />{tr(" Up to {0}", info.passengers)}
                               </p>
                             </div>
                             <div>
-                              <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">Luggage</p>
+                              <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">{tr("Luggage")}</p>
                               <p className="text-sm text-white flex items-center gap-1.5">
-                                <Briefcase className="w-3.5 h-3.5 text-gray-400" /> Up to {info.bags} bags
+                                <Briefcase className="w-3.5 h-3.5 text-gray-400" />{tr(" Up to {0} bags", info.bags)}
                               </p>
                             </div>
                             {quote && (
                               <div>
-                                <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">{charterMode === "hourly" ? "Booked Time" : "Est. Time"}</p>
+                                <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">{charterMode === "hourly" ? tr("Booked Time") : tr("Est. Time")}</p>
                                 <p className="text-sm text-white flex items-center gap-1.5">
-                                  <Clock className="w-3.5 h-3.5 text-gray-400" /> {charterMode === "hourly" ? `${charterHours} hours` : `${quote.estimatedDuration} min`}
+                                  <Clock className="w-3.5 h-3.5 text-gray-400" /> {charterMode === "hourly" ? tr("{0} hours", charterHours) : tr("{0} min", quote.estimatedDuration)}
                                 </p>
                               </div>
                             )}
@@ -1536,18 +1538,18 @@ export default function Book() {
                               <PriceBreakdown quote={quote} />
                             </div>
                             <div className="mt-5 pt-4 border-t border-white/10">
-                              <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">{isOnRequest ? "Estimated total" : "Total"}</p>
+                              <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">{isOnRequest ? tr("Estimated total") : tr("Total")}</p>
                               <p className={`text-3xl sm:text-4xl font-serif transition-colors ${isSelected ? "text-primary" : "text-white"}`}>
                                 ${quote.totalWithTax.toFixed(2)}
                               </p>
                               <p className={`text-xs mt-1 ${isOnRequest ? "text-gray-400" : "text-gray-400"}`}>
-                                {isOnRequest ? "No payment now. We confirm the vehicle and the final price with you first." : "Tax and all fees included"}
+                                {isOnRequest ? tr("No payment now. We confirm the vehicle and the final price with you first.") : tr("Tax and all fees included")}
                               </p>
                             </div>
                           </div>
                         ) : (
                           <div className="flex items-center justify-center p-8 text-gray-400 text-sm">
-                            <Loader2 className="w-4 h-4 animate-spin mr-2" /> Calculating...
+                            <Loader2 className="w-4 h-4 animate-spin mr-2" />{tr(" Calculating...")}
                           </div>
                         )}
                       </div>
@@ -1557,40 +1559,40 @@ export default function Book() {
 
                 {requestSent ? (
                   <div role="status" className="border border-primary/50 bg-[#0d0b04] p-6 sm:p-8 space-y-2">
-                    <p className="text-lg font-serif text-white flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-primary" /> Request received</p>
+                    <p className="text-lg font-serif text-white flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-primary" />{tr(" Request received")}</p>
                     <p className="text-sm text-gray-300">
-                      {selectedVehicleName}, {formattedDateTime}. We will contact you at {form.getValues("passengerPhone")} or {form.getValues("passengerEmail")} to tell you whether we can provide it.
+                      {tr("{0}, {1}. We will contact you at {2} or {3} to tell you whether we can provide it.", tr(selectedVehicleName), formattedDateTime, form.getValues("passengerPhone"), form.getValues("passengerEmail"))}
                     </p>
-                    <p className="text-sm text-gray-300">This is not a confirmed reservation yet, and nothing has been charged.</p>
-                    <p className="text-sm text-gray-400">In a hurry? <CallOrText /></p>
+                    <p className="text-sm text-gray-300">{tr("This is not a confirmed reservation yet, and nothing has been charged.")}</p>
+                    <p className="text-sm text-gray-400">{tr("In a hurry? ")}<CallOrText /></p>
                   </div>
                 ) : (<>
                 {/* Contact details — asked once prices are visible, saved as a lead on Continue */}
                 <div className="bg-[#0a0a0a] border border-white/8 p-5 sm:p-7 md:p-10 space-y-6">
                   <div className="flex items-center gap-3 mb-1">
                     <div className="w-5 h-px bg-primary" />
-                    <p className="text-xs uppercase tracking-[0.3em] text-primary">Passenger Information</p>
+                    <p className="text-xs uppercase tracking-[0.3em] text-primary">{tr("Passenger Information")}</p>
                   </div>
-                  <p className="text-xs text-gray-400">No account needed. We use these only to confirm your ride and reach you about it.</p>
+                  <p className="text-xs text-gray-400">{tr("No account needed. We use these only to confirm your ride and reach you about it.")}</p>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <FormField control={form.control} name="passengerName" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">Full Name</FormLabel>
-                        <FormControl><Input placeholder="John Smith" className={inputClass} {...field} /></FormControl>
+                        <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">{tr("Full Name")}</FormLabel>
+                        <FormControl><Input placeholder={tr("John Smith")} className={inputClass} {...field} /></FormControl>
                         <FormMessage className="text-red-400 text-xs" />
                       </FormItem>
                     )} />
                     <FormField control={form.control} name="passengerEmail" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">Email Address</FormLabel>
+                        <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">{tr("Email Address")}</FormLabel>
                         <FormControl><Input type="email" placeholder="john@example.com" className={inputClass} {...field} /></FormControl>
                         <FormMessage className="text-red-400 text-xs" />
                       </FormItem>
                     )} />
                     <FormField control={form.control} name="passengerPhone" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">Phone Number</FormLabel>
+                        <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">{tr("Phone Number")}</FormLabel>
                         <FormControl>
                           <PhoneInput
                             value={field.value}
@@ -1608,9 +1610,9 @@ export default function Book() {
                     <FormField control={form.control} name="flightNumber" render={({ field }) => (
                       <FormItem>
                         <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">
-                          Flight Number <span className="normal-case text-gray-400 ml-1">optional</span>
+                          {tr("Flight Number ")}<span className="normal-case text-gray-400 ml-1">{tr("optional")}</span>
                         </FormLabel>
-                        <FormControl><Input placeholder="AA1234" autoComplete="off" autoCapitalize="characters" className={inputClass} {...field} /></FormControl>
+                        <FormControl><Input placeholder={tr("AA1234")} autoComplete="off" autoCapitalize="characters" className={inputClass} {...field} /></FormControl>
                         <FormMessage className="text-red-400 text-xs" />
                       </FormItem>
                     )} />
@@ -1622,14 +1624,14 @@ export default function Book() {
 
                 {requestError && !requestSent && (
                   <div role="alert" className="border border-red-500/40 bg-red-500/5 p-5 text-sm">
-                    <p className="text-white">{requestError}</p>
+                    <p className="text-white">{tr(requestError)}</p>
                     <p className="text-gray-400 mt-1"><CallOrText /></p>
                   </div>
                 )}
 
                 <div className="flex justify-between pt-3">
                   <Button type="button" variant="outline" onClick={() => { sessionStorage.removeItem("rm_pending_booking_id"); sessionStorage.removeItem("rm_pending_booking_token"); setPendingBookingId(null); pendingBookingIdRef.current = null; pendingBookingTokenRef.current = null; setStep(1); }} className="border-white/15 text-white/60 hover:text-white hover:bg-white/5 rounded-none uppercase tracking-widest text-xs px-6 h-11">
-                    <ChevronLeft className="w-4 h-4 mr-1" /> Back
+                    <ChevronLeft className="w-4 h-4 mr-1" />{tr(" Back")}
                   </Button>
                   {selectedRequestQuote ? !requestSent && (
                     <Button
@@ -1638,7 +1640,7 @@ export default function Book() {
                       disabled={isRequesting}
                       className="bg-primary text-black hover:bg-primary/90 font-semibold uppercase tracking-[0.12em] sm:tracking-[0.2em] text-xs px-5 sm:px-12 h-[52px] rounded-none"
                     >
-                      {isRequesting ? <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Sending...</> : "Request This Vehicle"}
+                      {isRequesting ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr(" Sending...")}</> : tr("Request This Vehicle")}
                     </Button>
                   ) : (
                   <Button
@@ -1647,7 +1649,7 @@ export default function Book() {
                     disabled={!selectedQuote}
                     className="bg-primary text-black hover:bg-primary/90 font-semibold uppercase tracking-[0.12em] sm:tracking-[0.2em] text-xs px-5 sm:px-12 h-[52px] rounded-none shadow-[0_0_30px_rgba(201,168,76,0.2)]"
                   >
-                    Continue to Review <ArrowRight className="w-4 h-4 ml-2" />
+                    {tr("Continue to Review ")}<ArrowRight className="w-4 h-4 ml-2" />
                   </Button>
                   )}
                 </div>
@@ -1662,8 +1664,8 @@ export default function Book() {
                   <div className="h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
                   <div className="p-8 space-y-7">
                     <div>
-                      <p className="text-xs uppercase tracking-[0.3em] text-primary mb-1">Booking Summary</p>
-                      <h2 className="text-xl font-serif text-white">{selectedVehicleName}</h2>
+                      <p className="text-xs uppercase tracking-[0.3em] text-primary mb-1">{tr("Booking Summary")}</p>
+                      <h2 className="text-xl font-serif text-white">{tr(selectedVehicleName)}</h2>
                     </div>
 
                     {/* Route */}
@@ -1676,11 +1678,11 @@ export default function Book() {
                         </div>
                         <div className="flex-1 space-y-4">
                           <div>
-                            <p className="text-xs uppercase tracking-widest text-gray-400 mb-0.5">Pickup</p>
+                            <p className="text-xs uppercase tracking-widest text-gray-400 mb-0.5">{tr("Pickup")}</p>
                             <p className="text-sm text-white leading-snug">{form.getValues("pickupAddress")}</p>
                           </div>
                           <div>
-                            <p className="text-xs uppercase tracking-widest text-gray-400 mb-0.5">Dropoff</p>
+                            <p className="text-xs uppercase tracking-widest text-gray-400 mb-0.5">{tr("Dropoff")}</p>
                             <p className="text-sm text-white leading-snug">{form.getValues("dropoffAddress")}</p>
                           </div>
                         </div>
@@ -1690,22 +1692,22 @@ export default function Book() {
                     {/* Trip details grid */}
                     <div className="grid grid-cols-2 gap-4 border-t border-white/8 pt-5">
                       {[
-                        { label: "Date & Time", value: formattedDateTime || "—" },
-                        { label: "Vehicle", value: selectedVehicleName },
-                        { label: "Passengers", value: String(form.getValues("passengers")) },
-                        { label: "Luggage", value: `${form.getValues("luggage")} ${Number(form.getValues("luggage")) === 1 ? "bag" : "bags"}` },
-                        { label: "Name", value: form.getValues("passengerName") },
-                        { label: "Email", value: form.getValues("passengerEmail") },
-                        { label: "Phone", value: form.getValues("passengerPhone") },
-                        ...(charterMode === "hourly" ? [{ label: "Charter", value: `${charterHours} hr${charterHours !== 1 ? "s" : ""} hourly charter${isRoundTrip ? ", round trip" : ""}` }] : []),
-                        ...(charterMode === "hourly" && selectedQuote && drivingSummary(selectedQuote) ? [{ label: "Planned Route", value: drivingSummary(selectedQuote)! }] : []),
-                        ...waypoints.filter(w => w.trim()).map((w, i) => ({ label: `Stop ${i + 1}`, value: w })),
-                        ...(form.getValues("flightNumber") ? [{ label: "Flight", value: form.getValues("flightNumber")! }] : []),
-                        ...(pickupAirline ? [{ label: "Pickup Airline", value: pickupAirline }] : []),
-                        ...(dropoffAirline ? [{ label: "Dropoff Airline", value: dropoffAirline }] : []),
+                        { label: tr("Date & Time"), value: formattedDateTime || "—" },
+                        { label: tr("Vehicle"), value: tr(selectedVehicleName) },
+                        { label: tr("Passengers"), value: String(form.getValues("passengers")) },
+                        { label: tr("Luggage"), value: `${form.getValues("luggage")} ${Number(form.getValues("luggage")) === 1 ? tr("bag") : tr("bags")}` },
+                        { label: tr("Name"), value: form.getValues("passengerName") },
+                        { label: tr("Email"), value: form.getValues("passengerEmail") },
+                        { label: tr("Phone"), value: form.getValues("passengerPhone") },
+                        ...(charterMode === "hourly" ? [{ label: tr("Charter"), value: tr("{0} hr{1} hourly charter{2}", charterHours, charterHours !== 1 ? "s" : "", isRoundTrip ? tr(", round trip") : "") }] : []),
+                        ...(charterMode === "hourly" && selectedQuote && drivingSummary(selectedQuote) ? [{ label: tr("Planned Route"), value: drivingSummary(selectedQuote)! }] : []),
+                        ...waypoints.filter(w => w.trim()).map((w, i) => ({ label: tr("Stop {0}", i + 1), value: w })),
+                        ...(form.getValues("flightNumber") ? [{ label: tr("Flight"), value: form.getValues("flightNumber")! }] : []),
+                        ...(pickupAirline ? [{ label: tr("Pickup Airline"), value: pickupAirline }] : []),
+                        ...(dropoffAirline ? [{ label: tr("Dropoff Airline"), value: dropoffAirline }] : []),
                       ].map(item => (
                         <div key={item.label}>
-                          <p className="text-xs uppercase tracking-widest text-gray-400 mb-0.5">{item.label}</p>
+                          <p className="text-xs uppercase tracking-widest text-gray-400 mb-0.5">{tr(item.label)}</p>
                           <p className="text-sm text-gray-300 leading-snug">{item.value}</p>
                         </div>
                       ))}
@@ -1714,7 +1716,7 @@ export default function Book() {
                     {/* Price breakdown — every fee disclosed before payment.
                         Handles both computed fares and flat-rate routes. */}
                     <div className="border-t border-white/8 pt-5 space-y-3 text-sm">
-                      <p className="text-xs uppercase tracking-widest text-gray-400">Price Breakdown</p>
+                      <p className="text-xs uppercase tracking-widest text-gray-400">{tr("Price Breakdown")}</p>
                       <PriceBreakdown
                         quote={selectedQuote}
                         fees={{ taxAmount, cardProcessingFee, extrasTotal }}
@@ -1724,14 +1726,14 @@ export default function Book() {
                     {/* Total */}
                     <div className="border-t border-white/8 pt-5">
                       <div className="flex justify-between items-baseline">
-                        <span className="text-base text-white font-serif">Total Due</span>
+                        <span className="text-base text-white font-serif">{tr("Total Due")}</span>
                         <div className="text-right">
                           {promoResult?.valid && promoResult.discountAmount != null && (
                             <div className="text-xs text-green-400 line-through text-right">${baseTotal.toFixed(2)}</div>
                           )}
                           <span className="text-3xl font-serif text-primary">${effectiveTotal.toFixed(2)}</span>
                           {promoResult?.valid && promoResult.discountAmount != null && (
-                            <div className="text-xs text-green-400">−${promoResult.discountAmount.toFixed(2)} discount</div>
+                            <div className="text-xs text-green-400">{tr("−${0} discount", promoResult.discountAmount.toFixed(2))}</div>
                           )}
                         </div>
                       </div>
@@ -1744,13 +1746,13 @@ export default function Book() {
                   <div className="h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
                   <div className="p-8 space-y-6">
                     <div>
-                      <p className="text-xs uppercase tracking-[0.3em] text-primary mb-1">Secure Payment</p>
-                      <h2 className="text-xl font-serif text-white">Complete Your Reservation</h2>
+                      <p className="text-xs uppercase tracking-[0.3em] text-primary mb-1">{tr("Secure Payment")}</p>
+                      <h2 className="text-xl font-serif text-white">{tr("Complete Your Reservation")}</h2>
                     </div>
 
                     {paymentClientSecret && paymentPublishableKey ? (
                       <div className="space-y-4">
-                        <p className="text-xs text-gray-400 uppercase tracking-widest">Powered by Stripe</p>
+                        <p className="text-xs text-gray-400 uppercase tracking-widest">{tr("Powered by Stripe")}</p>
                         <StripePaymentForm
                           clientSecret={paymentClientSecret}
                           customerSessionClientSecret={customerSessionClientSecret}
@@ -1760,34 +1762,34 @@ export default function Book() {
                           onSuccess={handlePaymentSuccess}
                           onProcessing={handlePaymentSuccess}
                           onError={(msg) => {
-                            setPaymentError(msg);
-                            if (msg) toast({ title: "Payment failed", description: msg, variant: "destructive" });
+                            setPaymentError(tr(msg));
+                            if (msg) toast({ title: tr("Payment failed"), description: tr(msg), variant: "destructive" });
                           }}
                         />
-                        {paymentError && <p className="text-red-400 text-sm p-3 border border-red-900/40 bg-red-900/8">{paymentError}</p>}
+                        {paymentError && <p className="text-red-400 text-sm p-3 border border-red-900/40 bg-red-900/8">{tr(paymentError)}</p>}
                         <button type="button" onClick={() => { setPaymentClientSecret(null); setCustomerSessionClientSecret(null); setPaymentPublishableKey(null); setStripeReturnUrl(null); setPaymentError(""); }} className="text-xs text-gray-400 hover:text-gray-500 transition-colors">
-                          Cancel
+                          {tr("Cancel")}
                         </button>
                       </div>
                     ) : (
                       <div className="space-y-5">
                         {/* Amount callout */}
                         <div className="bg-primary/5 border border-primary/15 p-5 text-center">
-                          <p className="text-xs uppercase tracking-[0.3em] text-gray-400 mb-1">You will be charged</p>
+                          <p className="text-xs uppercase tracking-[0.3em] text-gray-400 mb-1">{tr("You will be charged")}</p>
                           {promoResult?.valid && promoResult.discountAmount != null && (
                             <p className="text-sm text-gray-400 line-through">${baseTotal.toFixed(2)}</p>
                           )}
                           <p className="text-4xl font-serif text-primary">${effectiveTotal.toFixed(2)}</p>
                           {promoResult?.valid && promoResult.discountAmount != null
-                            ? <p className="text-xs text-green-400 mt-1">Promo applied — saving ${promoResult.discountAmount.toFixed(2)}</p>
-                            : <p className="text-xs text-gray-400 mt-1">Tax and all fees included</p>
+                            ? <p className="text-xs text-green-400 mt-1">{tr("Promo applied — saving ${0}", promoResult.discountAmount.toFixed(2))}</p>
+                            : <p className="text-xs text-gray-400 mt-1">{tr("Tax and all fees included")}</p>
                           }
                         </div>
 
                         {/* Paid Add-ons */}
                         {availableExtras.length > 0 && (
                           <div>
-                            <p className="text-xs uppercase tracking-[0.3em] text-gray-400 mb-3">Add-ons</p>
+                            <p className="text-xs uppercase tracking-[0.3em] text-gray-400 mb-3">{tr("Add-ons")}</p>
                             <div className="space-y-2">
                               {availableExtras.map(extra => (
                                 <button
@@ -1807,8 +1809,8 @@ export default function Book() {
                                 >
                                   <span className="text-sm">
                                     {extra.icon && <span className="mr-2">{extra.icon}</span>}
-                                    {extra.name}
-                                    {extra.description && <span className="block text-xs text-gray-400 mt-0.5">{extra.description}</span>}
+                                    {tr(extra.name)}
+                                    {extra.description && <span className="block text-xs text-gray-400 mt-0.5">{tr(extra.description)}</span>}
                                   </span>
                                   <span className={`text-sm font-medium ml-3 ${selectedExtras.has(extra.id) ? "text-primary" : ""}`}>
                                     +${extra.price.toFixed(2)}
@@ -1821,12 +1823,12 @@ export default function Book() {
 
                         {/* Promo code */}
                         <div>
-                          <p className="text-xs uppercase tracking-[0.3em] text-gray-400 mb-2">Promo Code</p>
+                          <p className="text-xs uppercase tracking-[0.3em] text-gray-400 mb-2">{tr("Promo Code")}</p>
                           <div className="flex gap-2">
                             <Input
                               value={promoCode}
                               onChange={e => { setPromoCode(e.target.value.toUpperCase()); setPromoResult(null); }}
-                              placeholder="Enter code"
+                              placeholder={tr("Enter code")}
                               className="flex-1 bg-transparent border-white/12 text-white placeholder:text-gray-600 rounded-none text-xs h-10 uppercase"
                               onKeyDown={e => e.key === "Enter" && void handlePromoValidate()}
                             />
@@ -1837,12 +1839,12 @@ export default function Book() {
                               disabled={promoValidating || !promoCode.trim()}
                               className="border-white/20 text-white/70 hover:text-white hover:bg-white/5 rounded-none text-xs px-4 h-10"
                             >
-                              {promoValidating ? <Loader2 className="w-3 h-3 animate-spin" /> : "Apply"}
+                              {promoValidating ? <Loader2 className="w-3 h-3 animate-spin" /> : tr("Apply")}
                             </Button>
                           </div>
                           {promoResult && (
                             <p className={`text-xs mt-1.5 ${promoResult.valid ? "text-green-400" : "text-red-400"}`}>
-                              {promoResult.message}
+                              {tr(promoResult.message)}
                             </p>
                           )}
                         </div>
@@ -1851,18 +1853,18 @@ export default function Book() {
                         <div className="border border-amber-900/30 bg-amber-950/10 p-4">
                           <p className="text-xs uppercase tracking-[0.3em] text-amber-500/70 mb-3 flex items-center gap-1.5">
                             <span className="inline-block w-3.5 h-3.5 rounded-full border border-amber-500/50 text-center leading-[13px] text-xs">!</span>
-                            Cancellation Policy
+                            {tr("Cancellation Policy")}
                           </p>
                           <div className="space-y-2">
                             {[
-                              { time: "No-show / 0–2 hours before", fee: "100%", desc: "No refund" },
-                              { time: "2–12 hours before", fee: "25%", desc: "75% refund" },
-                              { time: "12+ hours before", fee: "0%", desc: "Full refund" },
+                              { time: tr("No-show / 0–2 hours before"), fee: "100%", desc: tr("No refund") },
+                              { time: tr("2–12 hours before"), fee: "25%", desc: tr("75% refund") },
+                              { time: tr("12+ hours before"), fee: "0%", desc: tr("Full refund") },
                             ].map(tier => (
                               <div key={tier.time} className="flex items-center justify-between text-xs">
                                 <span className="text-gray-400">{tier.time}</span>
                                 <span className={`font-medium ${tier.fee === "0%" ? "text-green-400" : tier.fee === "100%" ? "text-red-400/80" : "text-amber-400/80"}`}>
-                                  {tier.fee} fee &middot; {tier.desc}
+                                  {tr("{0} fee · {1}", tier.fee, tr(tier.desc))}
                                 </span>
                               </div>
                             ))}
@@ -1874,24 +1876,24 @@ export default function Book() {
                           <div className="border border-primary/20 bg-primary/5 p-4 flex items-center gap-3">
                             <CreditCard className="w-4 h-4 text-primary flex-shrink-0" />
                             <div>
-                              <p className="text-xs uppercase tracking-widest text-primary mb-0.5">Card on File</p>
+                              <p className="text-xs uppercase tracking-widest text-primary mb-0.5">{tr("Card on File")}</p>
                               <p className="text-sm text-white capitalize">{savedCards[0].brand} ••••{savedCards[0].last4} · {savedCards[0].expMonth}/{savedCards[0].expYear}</p>
-                              <p className="text-xs text-gray-400 mt-0.5">Choose a saved card below, or enter a different one. It remains available for tips and authorized trip adjustments.</p>
+                              <p className="text-xs text-gray-400 mt-0.5">{tr("Choose a saved card below, or enter a different one. It remains available for tips and authorized trip adjustments.")}</p>
                             </div>
                           </div>
                         )}
                         {user && !savedCards.length && (
                           <div className="border border-white/8 bg-white/3 p-4 flex items-center gap-3">
                             <CreditCard className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                            <p className="text-xs text-gray-400">Your card will be saved after payment for future tips and charges.</p>
+                            <p className="text-xs text-gray-400">{tr("Your card will be saved after payment for future tips and charges.")}</p>
                           </div>
                         )}
 
                         <div className="bg-white/3 border border-white/8 p-4 flex gap-3 items-start">
                           <Lock className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
                           <div>
-                            <p className="text-xs text-white font-medium">256-bit SSL Encryption</p>
-                            <p className="text-xs text-gray-400 mt-0.5">Payment secured by Stripe. Your card information is never stored on our servers.</p>
+                            <p className="text-xs text-white font-medium">{tr("256-bit SSL Encryption")}</p>
+                            <p className="text-xs text-gray-400 mt-0.5">{tr("Payment secured by Stripe. Your card information is never stored on our servers.")}</p>
                           </div>
                         </div>
 
@@ -1899,8 +1901,8 @@ export default function Book() {
                           <div className="border border-red-500/40 bg-red-950/30 p-4 flex gap-3 items-start">
                             <span className="text-red-400 text-lg leading-none flex-shrink-0 mt-0.5">⚠</span>
                             <div>
-                              <p className="text-sm text-red-400 font-medium mb-1">Payment Error</p>
-                              <p className="text-xs text-red-300/80 leading-relaxed">{paymentError}</p>
+                              <p className="text-sm text-red-400 font-medium mb-1">{tr("Payment Error")}</p>
+                              <p className="text-xs text-red-300/80 leading-relaxed">{tr(paymentError)}</p>
                               <p className="text-xs text-gray-400 mt-1"><CallOrText /></p>
                             </div>
                           </div>
@@ -1914,12 +1916,10 @@ export default function Book() {
                             className="accent-primary mt-0.5 w-4 h-4 flex-shrink-0"
                           />
                           <span className="text-xs text-gray-400 leading-relaxed">
-                            I accept the{" "}
-                            <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">Terms of Service</a>
-                            {" "}and{" "}
-                            <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">Privacy Policy</a>,
-                            including the cancellation policy: free more than 12 hours before pickup, 25% between 2 and 12 hours,
-                            and the full fare within 2 hours or for a no-show.
+                            {tr("I accept the ")}
+                            <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">{tr("Terms of Service")}</a>
+                            {tr(" and ")}
+                            <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">{tr("Privacy Policy")}</a>{tr(", including the cancellation policy: free more than 12 hours before pickup, 25% between 2 and 12 hours, and the full fare within 2 hours or for a no-show.")}
                           </span>
                         </label>
 
@@ -1930,10 +1930,10 @@ export default function Book() {
                           className="w-full bg-primary text-black hover:bg-primary/90 font-semibold uppercase tracking-[0.2em] text-xs h-[52px] rounded-none shadow-[0_0_30px_rgba(201,168,76,0.2)] disabled:opacity-40"
                         >
                           {isConfirming
-                            ? <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Preparing...</>
+                            ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr(" Preparing...")}</>
                             : !termsAccepted
-                              ? "Accept the terms to continue"
-                              : `Pay $${effectiveTotal.toFixed(2)}`}
+                              ? tr("Accept the terms to continue")
+                              : tr("Pay ${0}", effectiveTotal.toFixed(2))}
                         </Button>
 
                         <Button
@@ -1942,7 +1942,7 @@ export default function Book() {
                           onClick={() => { sessionStorage.removeItem("rm_pending_booking_id"); sessionStorage.removeItem("rm_pending_booking_token"); setPendingBookingId(null); pendingBookingIdRef.current = null; pendingBookingTokenRef.current = null; setStep(2); }}
                           className="w-full border-white/12 text-white/50 hover:text-white hover:bg-white/5 rounded-none uppercase tracking-widest text-xs h-10"
                         >
-                          <ChevronLeft className="w-4 h-4 mr-1" /> Change Vehicle
+                          <ChevronLeft className="w-4 h-4 mr-1" />{tr(" Change Vehicle")}
                         </Button>
                       </div>
                     )}

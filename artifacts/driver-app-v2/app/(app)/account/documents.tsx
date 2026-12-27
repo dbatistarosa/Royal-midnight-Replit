@@ -10,6 +10,7 @@ import { Card } from "@/components/Card";
 import { GoldButton } from "@/components/GoldButton";
 import { colors } from "@/theme/colors";
 import Constants from "expo-constants";
+import { dateLocaleCode, useTr } from "@/i18n";
 
 const DOC_TYPES = ["Driver License", "Vehicle Registration", "Insurance"] as const;
 
@@ -46,6 +47,7 @@ function isValidDate(val: string): boolean {
 }
 
 export default function DocumentsScreen() {
+  const tr = useTr();
   const driverId = useAuthStore((s) => s.driverId);
   const authToken = useAuthStore((s) => s.token);
   const { data: docs, refetch } = useDriverDocuments(driverId);
@@ -61,11 +63,11 @@ export default function DocumentsScreen() {
   async function handleUpload(docType: string) {
     const expiry = expiryInputs[docType]?.trim();
     if (!expiry) {
-      Alert.alert("Expiry date required", "Please enter the expiration date before uploading.");
+      Alert.alert(tr("Expiry date required"), tr("Please enter the expiration date before uploading."));
       return;
     }
     if (!isValidDate(expiry)) {
-      Alert.alert("Invalid date", "Use YYYY-MM-DD format (e.g. 2027-05-15).");
+      Alert.alert(tr("Invalid date"), tr("Use YYYY-MM-DD format (e.g. 2027-05-15)."));
       return;
     }
 
@@ -87,9 +89,9 @@ export default function DocumentsScreen() {
       await postDocument.mutateAsync({ docType, fileUrl: objectPath, newExpiry: expiry });
       setExpiry(docType, "");
       refetch();
-      Alert.alert("Submitted", "Your document was submitted for review.");
+      Alert.alert(tr("Submitted"), tr("Your document was submitted for review."));
     } catch {
-      Alert.alert("Upload failed", "Please try again.");
+      Alert.alert(tr("Upload failed"), tr("Please try again."));
     } finally {
       setUploadingType(null);
     }
@@ -102,7 +104,7 @@ export default function DocumentsScreen() {
           {docs?.complianceHold ? (
             <Card className="mb-5 border-warning">
               <Text className="text-warning text-sm">
-                At least one document has expired. You can't accept new rides until a renewal is approved.
+                {tr("At least one document has expired. You can't accept new rides until a renewal is approved.")}
               </Text>
             </Card>
           ) : null}
@@ -117,32 +119,31 @@ export default function DocumentsScreen() {
             return (
               <Card key={docType} className="mb-3">
                 <View className="flex-row justify-between items-center mb-2">
-                  <Text className="text-white font-sans-medium">{docType}</Text>
+                  <Text className="text-white font-sans-medium">{tr(docType)}</Text>
                   <View className="h-2 w-2 rounded-full" style={{ backgroundColor: statusColor(expiry) }} />
                 </View>
                 <Text className="text-muted text-xs mb-3">
-                  {expiry ? `Expires ${new Date(expiry).toLocaleDateString()}` : "No expiry on file"}
+                  {expiry ? tr("Expires {0}", new Date(expiry).toLocaleDateString(dateLocaleCode())) : tr("No expiry on file")}
                 </Text>
 
                 {rejectedSubmission ? (
                   <View className="mb-3 p-2.5 rounded" style={{ backgroundColor: colors.danger + "20", borderWidth: 1, borderColor: colors.danger + "40" }}>
                     <Text className="text-xs" style={{ color: colors.danger }}>
-                      Last upload was rejected
-                      {rejectedSubmission.adminNotes ? `: ${rejectedSubmission.adminNotes}` : ""}
+                      {tr("Last upload was rejected{0}", rejectedSubmission.adminNotes ? `: ${rejectedSubmission.adminNotes}` : "")}
                     </Text>
-                    <Text className="text-xs text-muted mt-1">Please re-upload a valid document.</Text>
+                    <Text className="text-xs text-muted mt-1">{tr("Please re-upload a valid document.")}</Text>
                   </View>
                 ) : null}
 
                 {latestSubmission ? (
                   <View className="flex-row items-center justify-between mb-3">
                     <Text className="text-warning text-xs">
-                      Pending review since {new Date(latestSubmission.submittedAt).toLocaleDateString()}
+                      {tr("Pending review since {0}", new Date(latestSubmission.submittedAt).toLocaleDateString(dateLocaleCode()))}
                     </Text>
                     {viewableSubmission?.fileUrl ? (
                       <Pressable onPress={() => setViewImageUrl(docUrl(viewableSubmission.fileUrl))} className="flex-row items-center gap-1">
                         <Ionicons name="eye-outline" size={14} color={colors.gold} />
-                        <Text className="text-xs" style={{ color: colors.gold }}>View</Text>
+                        <Text className="text-xs" style={{ color: colors.gold }}>{tr("View")}</Text>
                       </Pressable>
                     ) : null}
                   </View>
@@ -151,12 +152,12 @@ export default function DocumentsScreen() {
                 {/* Expiry date input — required before upload */}
                 <View className="mb-3">
                   <Text className="text-muted text-xs mb-1">
-                    Document expiry date <Text style={{ color: colors.danger }}>*</Text>
+                    {tr("Document expiry date ")}<Text style={{ color: colors.danger }}>*</Text>
                   </Text>
                   <TextInput
                     value={expiryInputs[docType] ?? ""}
                     onChangeText={val => setExpiry(docType, val)}
-                    placeholder="YYYY-MM-DD"
+                    placeholder={tr("YYYY-MM-DD")}
                     placeholderTextColor={colors.muted}
                     keyboardType="numeric"
                     style={{
@@ -173,7 +174,7 @@ export default function DocumentsScreen() {
                 </View>
 
                 <GoldButton
-                  label={latestSubmission ? "Upload New Version" : "Upload Document"}
+                  label={latestSubmission ? tr("Upload New Version") : tr("Upload Document")}
                   variant="outline"
                   onPress={() => handleUpload(docType)}
                   loading={uploadingType === docType}

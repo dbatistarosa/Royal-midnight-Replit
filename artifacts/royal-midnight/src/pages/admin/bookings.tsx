@@ -1,7 +1,7 @@
-﻿import { useState, useEffect, useCallback, useRef, Fragment } from "react";
+import { useState, useEffect, useCallback, useRef, Fragment } from "react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import { LayoutDashboard, Calendar, Users, Car, Map, DollarSign, Tag, MessageSquare, BarChart, Settings, Plus, X, Loader2, Plane, ChevronDown, ChevronUp, Phone, Briefcase, Clock, CreditCard, FileText, User, Send, AlertCircle, AlertTriangle, CheckCircle, XCircle, Ban, RefreshCw, Link, Wallet, Star, Gift, Building2, Pencil } from "lucide-react";
-import { format } from "date-fns";
+import { format } from "@/lib/formatDate";
 import { API_BASE } from "@/lib/constants";
 import type { StoredReceipt } from "@/lib/receipt";
 import { jsonAuthHeaders } from "@/lib/authHeaders";
@@ -18,6 +18,7 @@ import { EditBookingModal } from "@/components/admin/EditBookingModal";
 import { CharterBadge, CharterDetails, TripExtras, type TripExtra } from "@/components/TripExtrasAndCharter";
 import { CharterTimer } from "@/components/CharterTimer";
 import { FLORIDA_TIME_LABEL, floridaInputToIso, formatFlorida } from "@/lib/floridaTime";
+import { useTr } from "@/lib/i18n";
 
 type AirportCode = "FLL" | "MIA" | "PBI";
 function detectAirportCode(address: string): AirportCode | null {
@@ -127,20 +128,21 @@ function Modal({ title, onClose, onSubmit, submitting, children }: {
   title: string; onClose: () => void; onSubmit: () => void;
   submitting: boolean; children: React.ReactNode;
 }) {
+  const tr = useTr();
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
       <div className="bg-card border border-border w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-7 py-5 border-b border-border">
-          <h2 className="font-serif text-xl">{title}</h2>
+          <h2 className="font-serif text-xl">{tr(title)}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-white transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
         <div className="p-7 space-y-5">{children}</div>
         <div className="px-7 py-5 border-t border-border flex justify-end gap-3">
-          <Button variant="outline" onClick={onClose} className="rounded-none border-white/20 text-white hover:bg-white/10 text-xs uppercase tracking-widest">Cancel</Button>
+          <Button variant="outline" onClick={onClose} className="rounded-none border-white/20 text-white hover:bg-white/10 text-xs uppercase tracking-widest">{tr("Cancel")}</Button>
           <Button onClick={onSubmit} disabled={submitting} className="bg-primary text-black hover:bg-primary/90 rounded-none text-xs uppercase tracking-widest px-6">
-            {submitting ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Saving...</> : "Save"}
+            {submitting ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr("Saving...")}</> : tr("Save")}
           </Button>
         </div>
       </div>
@@ -149,6 +151,7 @@ function Modal({ title, onClose, onSubmit, submitting, children }: {
 }
 
 export default function AdminBookings() {
+  const tr = useTr();
   const { token, isAuthenticated } = useAuth();
   const { toast } = useToast();
   const [bookings, setBookings] = useState<BookingRow[]>([]);
@@ -218,23 +221,23 @@ export default function AdminBookings() {
         { error?: string; invoiceUrl?: string; charge?: { fare: number; taxAmount: number; cardProcessingFee: number; total: number } } | null;
       if (!res.ok) throw new Error(body?.error || `Charge failed (HTTP ${res.status}).`);
       if (body?.invoiceUrl) {
-        toast({ title: "Invoice sent", description: "No saved card could pay the extra time, so the passenger was emailed an invoice." });
+        toast({ title: tr("Invoice sent"), description: tr("No saved card could pay the extra time, so the passenger was emailed an invoice.") });
         refetch();
         return;
       }
 
       const c = body?.charge;
       toast({
-        title: "Extra time charged",
+        title: tr("Extra time charged"),
         description: c
-          ? `$${c.total.toFixed(2)} taken from the card on file — $${c.fare.toFixed(2)} fare + $${c.taxAmount.toFixed(2)} tax + $${c.cardProcessingFee.toFixed(2)} card fee.`
-          : "The card on file has been charged.",
+          ? tr("${0} taken from the card on file — ${1} fare + ${2} tax + ${3} card fee.", c.total.toFixed(2), c.fare.toFixed(2), c.taxAmount.toFixed(2), c.cardProcessingFee.toFixed(2))
+          : tr("The card on file has been charged."),
       });
       refetch();
     } catch (err) {
       toast({
-        title: "Could not charge the extra time",
-        description: err instanceof Error ? err.message : "Unexpected error.",
+        title: tr("Could not charge the extra time"),
+        description: err instanceof Error ? tr(err.message) : tr("Unexpected error."),
         variant: "destructive",
       });
     } finally {
@@ -282,14 +285,14 @@ export default function AdminBookings() {
       )
       .then(r => {
         if (r.ok) {
-          toast({ title: "Payment captured", description: "Booking has been confirmed and moved to pending." });
+          toast({ title: tr("Payment captured"), description: tr("Booking has been confirmed and moved to pending.") });
           refetch();
         } else {
-          toast({ title: "Sync needed", description: 'Payment may have succeeded — use "Sync Payment" to confirm.', variant: "destructive" });
+          toast({ title: tr("Sync needed"), description: tr("Payment may have succeeded — use \"Sync Payment\" to confirm."), variant: "destructive" });
         }
       })
       .catch(() => {
-        toast({ title: "Sync needed", description: 'Payment may have succeeded — use "Sync Payment" to confirm.', variant: "destructive" });
+        toast({ title: tr("Sync needed"), description: tr("Payment may have succeeded — use \"Sync Payment\" to confirm."), variant: "destructive" });
       });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
@@ -369,7 +372,7 @@ export default function AdminBookings() {
 
   const handleCreate = async () => {
     if (!createForm.passengerName || !createForm.passengerEmail || !createForm.passengerPhone || !createForm.pickupAddress || !createForm.dropoffAddress || !createForm.pickupAt || !createForm.priceQuoted) {
-      toast({ title: "Missing fields", description: "Name, email, phone, addresses, pickup time, and price are required.", variant: "destructive" });
+      toast({ title: tr("Missing fields"), description: tr("Name, email, phone, addresses, pickup time, and price are required."), variant: "destructive" });
       return;
     }
     setCreateSaving(true);
@@ -411,7 +414,7 @@ export default function AdminBookings() {
           body: JSON.stringify({ driverId: parseInt(createForm.driverId), status: "confirmed" }),
         });
         if (!assignRes.ok) {
-          toast({ title: "Booking created but driver assignment failed", description: "You can assign a driver from the bookings table.", variant: "destructive" });
+          toast({ title: tr("Booking created but driver assignment failed"), description: tr("You can assign a driver from the bookings table."), variant: "destructive" });
         }
       }
 
@@ -428,15 +431,15 @@ export default function AdminBookings() {
           });
           if (!invRes.ok) {
             const invErr = await invRes.json().catch(() => ({})) as { error?: string };
-            toast({ title: "Booking created, but the invoice email failed", description: invErr.error ?? "Use \"Send Invoice\" from the table to retry.", variant: "destructive" });
+            toast({ title: tr("Booking created, but the invoice email failed"), description: tr(invErr.error) ?? tr("Use \"Send Invoice\" from the table to retry."), variant: "destructive" });
           } else {
-            toast({ title: "Booking created", description: `Invoice emailed to ${created.passengerEmail}.` });
+            toast({ title: tr("Booking created"), description: tr("Invoice emailed to {0}.", created.passengerEmail) });
           }
         } catch {
-          toast({ title: "Booking created, but the invoice email failed", description: "Use \"Send Invoice\" from the table to retry.", variant: "destructive" });
+          toast({ title: tr("Booking created, but the invoice email failed"), description: tr("Use \"Send Invoice\" from the table to retry."), variant: "destructive" });
         }
       } else {
-        toast({ title: "Booking created", description: "The reservation has been created." });
+        toast({ title: tr("Booking created"), description: tr("The reservation has been created.") });
       }
       setShowCreate(false);
       setCreateForm(EMPTY_FORM);
@@ -446,7 +449,7 @@ export default function AdminBookings() {
       setSendInvoiceOnCreate(true);
       refetch();
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not create booking.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not create booking."), variant: "destructive" });
     }
     setCreateSaving(false);
   };
@@ -464,18 +467,18 @@ export default function AdminBookings() {
         const err = await res.json() as { error?: string };
         throw new Error(err.error ?? "Failed to assign driver");
       }
-      toast({ title: "Driver assigned", description: "The driver has been assigned to this booking." });
+      toast({ title: tr("Driver assigned"), description: tr("The driver has been assigned to this booking.") });
       setAssigningId(null);
       setAssignDriverId("");
       refetch();
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not assign driver.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not assign driver."), variant: "destructive" });
     }
     setAssignSaving(false);
   };
 
   const handleUnassign = async (bookingId: number) => {
-    if (!confirm("Unassign the driver from this booking? It will return to the available pool.")) return;
+    if (!confirm(tr("Unassign the driver from this booking? It will return to the available pool."))) return;
     try {
       const res = await fetch(`${API_BASE}/bookings/${bookingId}/unassign`, {
         method: "POST",
@@ -485,10 +488,10 @@ export default function AdminBookings() {
         const err = await res.json() as { error?: string };
         throw new Error(err.error ?? "Failed to unassign driver");
       }
-      toast({ title: "Driver unassigned", description: "The booking is now back in the available pool." });
+      toast({ title: tr("Driver unassigned"), description: tr("The booking is now back in the available pool.") });
       refetch();
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not unassign driver.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not unassign driver."), variant: "destructive" });
     }
   };
 
@@ -527,8 +530,8 @@ export default function AdminBookings() {
           if (alreadyPaid.includes(existing.status)) {
             // Payment already received or in-flight — do not create a new PI
             toast({
-              title: "Payment already processed",
-              description: `Stripe shows this payment as "${existing.status}". Use the "Check Payment" action to sync the booking status.`,
+              title: tr("Payment already processed"),
+              description: tr("Stripe shows this payment as \"{0}\". Use the \"Check Payment\" action to sync the booking status.", tr(existing.status)),
               variant: "destructive",
             });
             return;
@@ -560,7 +563,7 @@ export default function AdminBookings() {
       setChargeClientSecret(clientSecret);
       setChargeBooking(b);
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not open payment form.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not open payment form."), variant: "destructive" });
     } finally {
       setChargeLoading(false);
     }
@@ -575,12 +578,12 @@ export default function AdminBookings() {
         body: JSON.stringify({ paymentIntentId }),
       });
       if (!res.ok) throw new Error("Confirmation failed");
-      toast({ title: "Payment successful", description: `Booking #RM-${String(chargeBooking.id).padStart(6, "0")} is now pending driver assignment.` });
+      toast({ title: tr("Payment successful"), description: tr("Booking #RM-{0} is now pending driver assignment.", String(chargeBooking.id).padStart(6, "0")) });
       setChargeBooking(null);
       setChargeClientSecret(null);
       refetch();
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Payment confirmed but status update failed.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Payment confirmed but status update failed."), variant: "destructive" });
     }
   };
 
@@ -594,23 +597,23 @@ export default function AdminBookings() {
       const data = await res.json() as { confirmed?: boolean; alreadyPaid?: boolean; message?: string; paymentIntentId?: string };
       if (data.confirmed) {
         if (data.alreadyPaid) {
-          toast({ title: "Already paid", description: data.message ?? "This booking has already been paid." });
+          toast({ title: tr("Already paid"), description: tr(data.message) ?? tr("This booking has already been paid.") });
         } else {
-          toast({ title: "Payment confirmed!", description: data.message ?? "Booking moved to pending." });
+          toast({ title: tr("Payment confirmed!"), description: tr(data.message) ?? tr("Booking moved to pending.") });
         }
         void refetch();
       } else {
-        toast({ title: "No payment found", description: data.message ?? "Could not verify payment in Stripe.", variant: "destructive" });
+        toast({ title: tr("No payment found"), description: tr(data.message) ?? tr("Could not verify payment in Stripe."), variant: "destructive" });
       }
     } catch {
-      toast({ title: "Error", description: "Could not reach the server.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not reach the server."), variant: "destructive" });
     } finally {
       setSyncingPaymentId(null);
     }
   };
 
   const handleSendInvoice = async (b: BookingRow) => {
-    if (!confirm(`Send a Stripe invoice to ${b.passengerEmail} for $${b.priceQuoted.toFixed(2)}?`)) return;
+    if (!confirm(tr("Send a Stripe invoice to {0} for ${1}?", b.passengerEmail, b.priceQuoted.toFixed(2)))) return;
     setSendingInvoiceId(b.id);
     try {
       const res = await fetch(`${API_BASE}/payments/create-invoice/${b.id}`, {
@@ -619,16 +622,16 @@ export default function AdminBookings() {
       });
       const data = await res.json() as { success?: boolean; error?: string };
       if (!res.ok) throw new Error(data.error ?? "Failed to send invoice");
-      toast({ title: "Invoice sent", description: `Invoice emailed to ${b.passengerEmail}. Booking will auto-confirm when paid.` });
+      toast({ title: tr("Invoice sent"), description: tr("Invoice emailed to {0}. Booking will auto-confirm when paid.", b.passengerEmail) });
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not send invoice.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not send invoice."), variant: "destructive" });
     } finally {
       setSendingInvoiceId(null);
     }
   };
 
   const handleCancelAuth = async (b: BookingRow) => {
-    if (!confirm(`Cancel the card authorization for booking #RM-${String(b.id).padStart(6, "0")}? The hold on the passenger's card will be released.`)) return;
+    if (!confirm(tr("Cancel the card authorization for booking #RM-{0}? The hold on the passenger's card will be released.", String(b.id).padStart(6, "0")))) return;
     setCancelAuthId(b.id);
     try {
       const res = await fetch(`${API_BASE}/admin/payments/cancel-auth/${b.id}`, {
@@ -637,10 +640,10 @@ export default function AdminBookings() {
       });
       const data = await res.json() as { success?: boolean; error?: string };
       if (!res.ok) throw new Error(data.error ?? "Failed to cancel authorization");
-      toast({ title: "Authorization cancelled", description: `Card hold released for booking #RM-${String(b.id).padStart(6, "0")}.` });
+      toast({ title: tr("Authorization cancelled"), description: tr("Card hold released for booking #RM-{0}.", String(b.id).padStart(6, "0")) });
       refetch();
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not cancel authorization.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not cancel authorization."), variant: "destructive" });
     } finally {
       setCancelAuthId(null);
     }
@@ -656,7 +659,7 @@ export default function AdminBookings() {
       const policy = await res.json() as { canCancel: boolean; tier: string; feePercent: number; feeAmount: number; netRefund: number; hoursUntilPickup: number; message: string; priceQuoted: number };
       setCancelPreview({ booking: b, policy });
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not load cancellation policy.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not load cancellation policy."), variant: "destructive" });
     } finally {
       setCancelPreviewLoading(null);
     }
@@ -675,15 +678,15 @@ export default function AdminBookings() {
         throw new Error(data.error || "Could not cancel booking.");
       }
       toast({
-        title: "Booking cancelled",
+        title: tr("Booking cancelled"),
         description: cancelPreview.policy.feeAmount > 0
-          ? `Booking #RM-${String(cancelPreview.booking.id).padStart(6, "0")} cancelled. A ${cancelPreview.policy.feePercent}% fee ($${cancelPreview.policy.feeAmount.toFixed(2)}) applies.`
-          : `Booking #RM-${String(cancelPreview.booking.id).padStart(6, "0")} cancelled at no charge.`,
+          ? tr("Booking #RM-{0} cancelled. A {1}% fee (${2}) applies.", String(cancelPreview.booking.id).padStart(6, "0"), cancelPreview.policy.feePercent, cancelPreview.policy.feeAmount.toFixed(2))
+          : tr("Booking #RM-{0} cancelled at no charge.", String(cancelPreview.booking.id).padStart(6, "0")),
       });
       setCancelPreview(null);
       refetch();
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not cancel booking.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not cancel booking."), variant: "destructive" });
     } finally {
       setCancelConfirming(false);
     }
@@ -738,11 +741,11 @@ export default function AdminBookings() {
           setQuoteBreakdown({ subtotal: data.subtotal, taxRate: data.taxRate ?? 0, cardProcessingFeeRate: data.cardProcessingFeeRate ?? 0 });
         } else {
           setQuoteBreakdown(null);
-          setQuoteError(data?.error ?? "Could not price this route.");
+          setQuoteError(tr(data?.error) ?? tr("Could not price this route."));
         }
       } catch {
         setQuoteBreakdown(null);
-        setQuoteError("Could not reach the pricing service.");
+        setQuoteError(tr("Could not reach the pricing service."));
       }
       setIsGettingQuote(false);
     }, 700);
@@ -750,14 +753,14 @@ export default function AdminBookings() {
   }, [createForm.pickupAddress, createForm.dropoffAddress, createForm.pickupAt, createForm.vehicleClass, createForm.passengers, authHdr]);
 
   return (
-    <PortalLayout title="Royal Admin" navItems={adminNavItems}>
+    <PortalLayout title={tr("Royal Admin")} navItems={adminNavItems}>
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 sm:mb-8 gap-3">
-        <h1 className="font-serif text-2xl sm:text-3xl">All Bookings</h1>
+        <h1 className="font-serif text-2xl sm:text-3xl">{tr("All Bookings")}</h1>
         <Button
           onClick={() => setShowCreate(true)}
           className="bg-primary text-black hover:bg-primary/90 rounded-none text-xs uppercase tracking-widest px-5 min-h-[44px] self-start sm:self-auto"
         >
-          <Plus className="w-4 h-4 mr-2" />New Booking
+          <Plus className="w-4 h-4 mr-2" />{tr("New Booking")}
         </Button>
       </div>
 
@@ -766,23 +769,23 @@ export default function AdminBookings() {
           <table className="w-full text-sm text-left min-w-[640px]">
             <thead className="bg-background/50 border-b border-border">
               <tr>
-                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">ID</th>
-                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Date</th>
-                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Passenger</th>
-                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs hidden md:table-cell">Route</th>
-                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Status</th>
-                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs hidden md:table-cell">Amount</th>
-                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Driver</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("ID")}</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Date")}</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Passenger")}</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs hidden md:table-cell">{tr("Route")}</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Status")}</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs hidden md:table-cell">{tr("Amount")}</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Driver")}</th>
                 <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {isLoading ? (
                 <tr><td colSpan={8} className="px-5 py-10 text-center text-muted-foreground">
-                  <Loader2 className="w-4 h-4 animate-spin inline mr-2" />Loading...
+                  <Loader2 className="w-4 h-4 animate-spin inline mr-2" />{tr("Loading...")}
                 </td></tr>
               ) : !bookings.length ? (
-                <tr><td colSpan={8} className="px-5 py-10 text-center text-muted-foreground">No bookings found.</td></tr>
+                <tr><td colSpan={8} className="px-5 py-10 text-center text-muted-foreground">{tr("No bookings found.")}</td></tr>
               ) : bookings.map(b => (
                 <Fragment key={b.id}>
                   <tr className="hover:bg-background/50 transition-colors">
@@ -798,7 +801,7 @@ export default function AdminBookings() {
                         <CharterBadge booking={b} />
                         {(b.extras ?? []).map(e => (
                           <span key={e.id} className="inline-block px-1.5 py-0.5 text-[10px] uppercase tracking-widest border border-white/15 bg-white/5 text-gray-400">
-                            {e.name}{e.quantity > 1 ? ` ×${e.quantity}` : ""}
+                            {tr(e.name)}{e.quantity > 1 ? ` ×${e.quantity}` : ""}
                           </span>
                         ))}
                       </div>
@@ -806,21 +809,21 @@ export default function AdminBookings() {
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className={`px-2 py-1 border text-xs uppercase tracking-widest ${STATUS_COLORS[b.status] ?? "text-muted-foreground"}`}>
-                          {b.status.replace(/_/g, " ")}
+                          {tr(b.status.replace(/_/g, " "))}
                         </span>
                         {b.stripePaymentIntentId && ["pending", "confirmed", "on_way", "on_location", "in_progress", "completed"].includes(b.status) && (
                           <span className="px-2 py-0.5 border border-green-500/30 bg-green-500/10 text-green-400 text-xs uppercase tracking-widest flex items-center gap-1">
-                            <CreditCard className="w-3 h-3" /> Paid
+                            <CreditCard className="w-3 h-3" />{tr(" Paid")}
                           </span>
                         )}
                         {b.stripePaymentIntentId && b.status === "authorized" && (
                           <span className="px-2 py-0.5 border border-amber-500/30 bg-amber-500/10 text-amber-400 text-xs uppercase tracking-widest flex items-center gap-1">
-                            <CreditCard className="w-3 h-3" /> Auth Hold
+                            <CreditCard className="w-3 h-3" />{tr(" Auth Hold")}
                           </span>
                         )}
                         {b.userRole === "corporate" && (
                           <span className="px-2 py-0.5 border border-purple-500/30 bg-purple-500/10 text-purple-400 text-xs uppercase tracking-widest">
-                            Corporate
+                            {tr("Corporate")}
                           </span>
                         )}
                       </div>
@@ -835,7 +838,7 @@ export default function AdminBookings() {
                             className="flex items-center gap-1 text-xs border border-primary/40 text-primary hover:bg-primary/10 px-2.5 py-1.5 transition-colors disabled:opacity-50"
                           >
                             {chargeLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <CreditCard className="w-3 h-3" />}
-                            Charge Card
+                            {tr("Charge Card")}
                           </button>
                           <button
                             onClick={() => void handleSendInvoice(b)}
@@ -843,16 +846,16 @@ export default function AdminBookings() {
                             className="flex items-center gap-1 text-xs border border-white/20 text-muted-foreground hover:text-white hover:border-white/40 px-2.5 py-1.5 transition-colors disabled:opacity-50"
                           >
                             {sendingInvoiceId === b.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
-                            Send Invoice
+                            {tr("Send Invoice")}
                           </button>
                           <button
                             onClick={() => void handleSyncPayment(b)}
                             disabled={syncingPaymentId === b.id}
-                            title="Check Stripe for a completed payment or paid invoice and update status"
+                            title={tr("Check Stripe for a completed payment or paid invoice and update status")}
                             className="flex items-center gap-1 text-xs border border-green-500/30 text-green-500 hover:bg-green-500/10 px-2.5 py-1.5 transition-colors disabled:opacity-50"
                           >
                             {syncingPaymentId === b.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
-                            Sync Payment
+                            {tr("Sync Payment")}
                           </button>
                         </div>
                       ) : b.status === "authorized" ? (
@@ -860,11 +863,11 @@ export default function AdminBookings() {
                           <button
                             onClick={() => void handleCancelAuth(b)}
                             disabled={cancelAuthId === b.id}
-                            title="Cancel the Stripe authorization and release the card hold"
+                            title={tr("Cancel the Stripe authorization and release the card hold")}
                             className="flex items-center gap-1 text-xs border border-amber-500/40 text-amber-400 hover:bg-amber-500/10 px-2.5 py-1.5 transition-colors disabled:opacity-50"
                           >
                             {cancelAuthId === b.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Ban className="w-3 h-3" />}
-                            Cancel Auth
+                            {tr("Cancel Auth")}
                           </button>
                         </div>
                       ) : assigningId === b.id ? (
@@ -874,29 +877,29 @@ export default function AdminBookings() {
                             value={assignDriverId}
                             onChange={e => setAssignDriverId(e.target.value)}
                           >
-                            <option value="">— Select —</option>
+                            <option value="">{tr("— Select —")}</option>
                             {drivers.filter(d => d.status === "available" || d.status === "active").map(d => (
                               <option key={d.id} value={d.id}>{d.name}</option>
                             ))}
                           </select>
                           <Button size="sm" disabled={!assignDriverId || assignSaving} onClick={() => handleAssign(b.id)} className="bg-primary text-black rounded-none text-xs h-8 px-3">
-                            {assignSaving ? <Loader2 className="w-3 h-3 animate-spin" /> : "Assign"}
+                            {assignSaving ? <Loader2 className="w-3 h-3 animate-spin" /> : tr("Assign")}
                           </Button>
-                          <button onClick={() => { setAssigningId(null); setAssignDriverId(""); }} className="text-muted-foreground hover:text-white text-xs">Cancel</button>
+                          <button onClick={() => { setAssigningId(null); setAssignDriverId(""); }} className="text-muted-foreground hover:text-white text-xs">{tr("Cancel")}</button>
                         </div>
                       ) : (
                         <div className="flex flex-wrap items-center gap-2">
                           {b.driverId ? (
-                            <span className="text-xs text-green-400">Driver #{b.driverId}</span>
+                            <span className="text-xs text-green-400">{tr("Driver #{0}", b.driverId)}</span>
                           ) : (
-                            <span className="text-xs text-yellow-400">Unassigned</span>
+                            <span className="text-xs text-yellow-400">{tr("Unassigned")}</span>
                           )}
                           {!["completed", "cancelled"].includes(b.status) && (
                             <button
                               onClick={() => { setAssigningId(b.id); setAssignDriverId(b.driverId ? String(b.driverId) : ""); }}
                               className="text-xs text-muted-foreground hover:text-primary underline underline-offset-2"
                             >
-                              {b.driverId ? "Reassign" : "Assign"}
+                              {b.driverId ? tr("Reassign") : tr("Assign")}
                             </button>
                           )}
                           {b.driverId && !["completed", "cancelled"].includes(b.status) && (
@@ -904,7 +907,7 @@ export default function AdminBookings() {
                               onClick={() => void handleUnassign(b.id)}
                               className="text-xs text-red-400/60 hover:text-red-400 underline underline-offset-2"
                             >
-                              Unassign
+                              {tr("Unassign")}
                             </button>
                           )}
                         </div>
@@ -917,16 +920,16 @@ export default function AdminBookings() {
                           className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors whitespace-nowrap"
                         >
                           {expandedId === b.id ? (
-                            <><ChevronUp className="w-3.5 h-3.5" /> Hide</>
+                            <><ChevronUp className="w-3.5 h-3.5" />{tr(" Hide")}</>
                           ) : (
-                            <><ChevronDown className="w-3.5 h-3.5" /> View</>
+                            <><ChevronDown className="w-3.5 h-3.5" />{tr(" View")}</>
                           )}
                         </button>
                         <button
                           onClick={() => setEditingBooking(b)}
                           className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors whitespace-nowrap"
                         >
-                          <Pencil className="w-3.5 h-3.5" /> Edit
+                          <Pencil className="w-3.5 h-3.5" />{tr(" Edit")}
                         </button>
                       </div>
                     </td>
@@ -938,19 +941,19 @@ export default function AdminBookings() {
                           {/* Customer Info */}
                           <div className="space-y-3">
                             <h4 className="text-[10px] uppercase tracking-widest text-primary flex items-center gap-1.5 border-b border-white/8 pb-2">
-                              <User className="w-3.5 h-3.5" /> Customer
+                              <User className="w-3.5 h-3.5" />{tr(" Customer")}
                             </h4>
                             <div className="space-y-2 text-sm">
                               <div>
-                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Name</p>
+                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{tr("Name")}</p>
                                 <p className="text-white">{b.passengerName}</p>
                               </div>
                               <div>
-                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Email</p>
+                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{tr("Email")}</p>
                                 <p className="text-white break-all">{b.passengerEmail}</p>
                               </div>
                               <div>
-                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Phone</p>
+                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{tr("Phone")}</p>
                                 <p className="text-white flex items-center gap-1.5">
                                   <Phone className="w-3 h-3 text-primary" />
                                   {b.passengerPhone || "—"}
@@ -958,16 +961,16 @@ export default function AdminBookings() {
                               </div>
                               {b.userRole && (
                                 <div>
-                                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Account Type</p>
+                                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{tr("Account Type")}</p>
                                   <p className="capitalize text-white">{b.userRole}</p>
                                 </div>
                               )}
                               <div className="pt-1">
                                 <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">
-                                  {b.userId ? "Linked Account" : "Link to Account"}
+                                  {b.userId ? tr("Linked Account") : tr("Link to Account")}
                                 </p>
                                 {b.userId ? (
-                                  <p className="text-xs text-primary">User #{b.userId} (linked)</p>
+                                  <p className="text-xs text-primary">{tr("User #{0} (linked)", b.userId)}</p>
                                 ) : null}
                                 <div className="flex items-center gap-2 mt-1">
                                   <select
@@ -975,7 +978,7 @@ export default function AdminBookings() {
                                     value={linkingUserId[b.id] ?? ""}
                                     onChange={e => setLinkingUserId(prev => ({ ...prev, [b.id]: e.target.value }))}
                                   >
-                                    <option value="">— Select passenger —</option>
+                                    <option value="">{tr("— Select passenger —")}</option>
                                     {passengerUsers.map(u => (
                                       <option key={u.id} value={u.id}>
                                         {u.name} ({u.email})
@@ -996,20 +999,20 @@ export default function AdminBookings() {
                                         });
                                         const data = await res.json() as { ok?: boolean; userName?: string; error?: string };
                                         if (res.ok && data.ok) {
-                                          toast({ title: "Account linked", description: `Booking #${b.id} linked to ${data.userName ?? "user"}.` });
+                                          toast({ title: tr("Account linked"), description: tr("Booking #{0} linked to {1}.", b.id, data.userName ?? tr("user")) });
                                           refetch();
                                         } else {
-                                          toast({ title: "Link failed", description: data.error ?? "Unknown error", variant: "destructive" });
+                                          toast({ title: tr("Link failed"), description: tr(data.error) ?? tr("Unknown error"), variant: "destructive" });
                                         }
                                       } catch {
-                                        toast({ title: "Link failed", description: "Network error", variant: "destructive" });
+                                        toast({ title: tr("Link failed"), description: tr("Network error"), variant: "destructive" });
                                       }
                                       setLinkingLoading(null);
                                     }}
                                     className="flex items-center gap-1 text-xs border border-primary/40 text-primary hover:bg-primary/10 px-2 py-1 transition-colors disabled:opacity-50 whitespace-nowrap"
                                   >
                                     {linkingLoading === b.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Link className="w-3 h-3" />}
-                                    Link
+                                    {tr("Link")}
                                   </button>
                                 </div>
                               </div>
@@ -1019,33 +1022,33 @@ export default function AdminBookings() {
                           {/* Trip Info */}
                           <div className="space-y-3">
                             <h4 className="text-[10px] uppercase tracking-widest text-primary flex items-center gap-1.5 border-b border-white/8 pb-2">
-                              <Car className="w-3.5 h-3.5" /> Trip Details
+                              <Car className="w-3.5 h-3.5" />{tr(" Trip Details")}
                             </h4>
                             <div className="space-y-2 text-sm">
                               <div>
-                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Pick-up</p>
+                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{tr("Pick-up")}</p>
                                 <p className="text-white">{b.pickupAddress}</p>
                               </div>
                               <div>
-                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Drop-off</p>
+                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{tr("Drop-off")}</p>
                                 <p className="text-white">{b.dropoffAddress}</p>
                               </div>
                               <div>
-                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1"><Clock className="w-3 h-3" /> Pickup Time</p>
+                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1"><Clock className="w-3 h-3" />{tr(" Pickup Time")}</p>
                                 <p className="text-white">{formatFlorida(b.pickupAt, "PPP 'at' p")}</p>
                               </div>
                               <div className="flex gap-6">
                                 <div>
-                                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Vehicle</p>
-                                  <p className="text-white capitalize">{b.vehicleClass === "suv" ? "Premium SUV" : "Business Sedan"}</p>
+                                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{tr("Vehicle")}</p>
+                                  <p className="text-white capitalize">{b.vehicleClass === "suv" ? tr("Premium SUV") : tr("Business Sedan")}</p>
                                 </div>
                                 <div>
-                                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1"><Users className="w-3 h-3" /> Pax</p>
+                                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1"><Users className="w-3 h-3" />{tr(" Pax")}</p>
                                   <p className="text-white">{b.passengers}</p>
                                 </div>
                                 {b.luggageCount != null && (
                                   <div>
-                                    <p className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1"><Briefcase className="w-3 h-3" /> Bags</p>
+                                    <p className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1"><Briefcase className="w-3 h-3" />{tr(" Bags")}</p>
                                     <p className="text-white">{b.luggageCount}</p>
                                   </div>
                                 )}
@@ -1055,7 +1058,7 @@ export default function AdminBookings() {
                               )}
                               {b.specialRequests && (
                                 <div>
-                                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1"><MessageSquare className="w-3 h-3" /> Special Requests</p>
+                                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1"><MessageSquare className="w-3 h-3" />{tr(" Special Requests")}</p>
                                   <p className="text-muted-foreground italic">{b.specialRequests}</p>
                                 </div>
                               )}
@@ -1088,27 +1091,25 @@ export default function AdminBookings() {
                                     ? "border-red-400/40 bg-red-400/10"
                                     : "border-amber-400/30 bg-amber-400/10"}`}>
                                     <p className={`text-[10px] uppercase tracking-widest ${outstanding ? "text-red-400" : "text-amber-400"}`}>
-                                      {outstanding ? "Extra time — NOT collected" : "Extra time charged"}
+                                      {outstanding ? tr("Extra time — NOT collected") : tr("Extra time charged")}
                                     </p>
                                     <p className={`text-sm ${outstanding ? "text-red-200" : "text-amber-200"}`}>
                                       ${Number(b.extraCharge).toFixed(2)}
                                       {b.overageMinutes != null && (
-                                        <span className="opacity-70 text-xs"> · ran {b.overageMinutes} min over</span>
+                                        <span className="opacity-70 text-xs">{tr(" · ran {0} min over", b.overageMinutes)}</span>
                                       )}
                                       {b.receipt?.overageFare != null && (
                                         <span className="opacity-70 text-xs">
-                                          {" "}· ${b.receipt.overageFare.toFixed(2)} fare
-                                          {(b.receipt.overageTax ?? 0) > 0 && ` + $${(b.receipt.overageTax ?? 0).toFixed(2)} tax`}
-                                          {(b.receipt.overageCardFee ?? 0) > 0 && ` + $${(b.receipt.overageCardFee ?? 0).toFixed(2)} card fee`}
+                                          {tr(" · ${0} fare{1}{2}", b.receipt.overageFare.toFixed(2), (b.receipt.overageTax ?? 0) > 0 && tr(" + ${0} tax", (b.receipt.overageTax ?? 0).toFixed(2)), (b.receipt.overageCardFee ?? 0) > 0 && tr(" + ${0} card fee", (b.receipt.overageCardFee ?? 0).toFixed(2)))}
                                         </span>
                                       )}
                                     </p>
                                     {outstanding && (
                                       <>
                                         <p className="text-red-300/80 text-xs mt-1">
-                                          This has not been charged to the card on file.
+                                          {tr("This has not been charged to the card on file.")}
                                           {b.receipt?.overageFare == null && b.overageMinutes != null && (
-                                            <> The amount shown predates whole-hour billing and will be recalculated.</>
+                                            <>{tr(" The amount shown predates whole-hour billing and will be recalculated.")}</>
                                           )}
                                         </p>
                                         <button
@@ -1117,8 +1118,8 @@ export default function AdminBookings() {
                                           className="mt-2 flex items-center gap-1.5 px-3 py-1.5 bg-red-500/20 border border-red-400/40 text-red-100 text-[10px] uppercase tracking-widest hover:bg-red-500/30 transition-colors disabled:opacity-50"
                                         >
                                           {collectingId === b.id
-                                            ? <><Loader2 className="w-3 h-3 animate-spin" /> Charging…</>
-                                            : <><CreditCard className="w-3 h-3" /> Charge extra time to card on file</>}
+                                            ? <><Loader2 className="w-3 h-3 animate-spin" />{tr(" Charging…")}</>
+                                            : <><CreditCard className="w-3 h-3" />{tr(" Charge extra time to card on file")}</>}
                                         </button>
                                       </>
                                     )}
@@ -1131,11 +1132,11 @@ export default function AdminBookings() {
                           {/* Payment & Driver Info */}
                           <div className="space-y-3">
                             <h4 className="text-[10px] uppercase tracking-widest text-primary flex items-center gap-1.5 border-b border-white/8 pb-2">
-                              <CreditCard className="w-3.5 h-3.5" /> Payment & Assignment
+                              <CreditCard className="w-3.5 h-3.5" />{tr(" Payment & Assignment")}
                             </h4>
                             <div className="space-y-2 text-sm">
                               <div>
-                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Amount Charged</p>
+                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{tr("Amount Charged")}</p>
                                 <div className="flex items-baseline gap-2 flex-wrap">
                                   {/* Extra time is money taken from the same
                                       card and belonged in this figure; the row
@@ -1147,11 +1148,11 @@ export default function AdminBookings() {
                                   </p>
                                   {Number(b.extraCharge ?? 0) > 0 && (
                                     <span className="text-muted-foreground text-xs">
-                                      (${(b.priceQuoted ?? 0).toFixed(2)} + ${Number(b.extraCharge).toFixed(2)} extra time)
+                                      {tr("(${0} + ${1} extra time)", (b.priceQuoted ?? 0).toFixed(2), Number(b.extraCharge).toFixed(2))}
                                     </span>
                                   )}
                                   {b.tipAmount != null && b.tipAmount > 0 && (
-                                    <span className="text-amber-400 text-sm">+ ${b.tipAmount.toFixed(2)} gratuity</span>
+                                    <span className="text-amber-400 text-sm">{tr("+ ${0} gratuity", b.tipAmount.toFixed(2))}</span>
                                   )}
                                 </div>
                                 {(() => {
@@ -1161,20 +1162,20 @@ export default function AdminBookings() {
                                       {Array.from({ length: 5 }).map((_, i) => (
                                         <Star key={i} className={`w-3.5 h-3.5 ${i < r ? "text-amber-400 fill-amber-400" : "text-gray-600"}`} />
                                       ))}
-                                      <span className="text-xs text-muted-foreground ml-1">Passenger rating</span>
+                                      <span className="text-xs text-muted-foreground ml-1">{tr("Passenger rating")}</span>
                                     </div>
                                   ) : null;
                                 })()}
                               </div>
                               {b.discountAmount != null && b.discountAmount > 0 && (
                                 <div>
-                                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Discount Applied</p>
+                                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{tr("Discount Applied")}</p>
                                   <p className="text-green-400">−${b.discountAmount.toFixed(2)} {b.promoCode && <span className="font-mono text-[10px] ml-1">({b.promoCode})</span>}</p>
                                 </div>
                               )}
                               <div>
-                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Payment Type</p>
-                                <p className="text-white capitalize">{b.paymentType?.replace("_", " ") || "Standard"}</p>
+                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{tr("Payment Type")}</p>
+                                <p className="text-white capitalize">{tr(b.paymentType?.replace("_", " ")) || tr("Standard")}</p>
                               </div>
                               {b.stripePaymentIntentId && (
                                 <div className="col-span-2">
@@ -1185,10 +1186,10 @@ export default function AdminBookings() {
                                       : b.status === "cancelled" ? "text-gray-400"
                                       : "text-green-400"
                                     }`} />
-                                    {b.status === "awaiting_payment" ? "Payment Intent (Unpaid)"
-                                      : b.status === "authorized" ? "Card Authorization Hold"
-                                      : b.status === "cancelled" ? "Payment Voided / Refunded"
-                                      : "Payment Received"}
+                                    {b.status === "awaiting_payment" ? tr("Payment Intent (Unpaid)")
+                                      : b.status === "authorized" ? tr("Card Authorization Hold")
+                                      : b.status === "cancelled" ? tr("Payment Voided / Refunded")
+                                      : tr("Payment Received")}
                                   </p>
                                   <p className={`text-xs font-mono break-all ${
                                     b.status === "awaiting_payment" ? "text-orange-400"
@@ -1199,18 +1200,18 @@ export default function AdminBookings() {
                                 </div>
                               )}
                               <div>
-                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Driver</p>
-                                <p className="text-white">{b.driverId ? `Driver #${b.driverId}` : "Not assigned"}</p>
+                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{tr("Driver")}</p>
+                                <p className="text-white">{b.driverId ? tr("Driver #{0}", b.driverId) : tr("Not assigned")}</p>
                               </div>
                               <div>
-                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Status</p>
+                                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{tr("Status")}</p>
                                 <span className={`inline-block px-2 py-0.5 border text-xs uppercase tracking-widest ${STATUS_COLORS[b.status] ?? "text-muted-foreground"}`}>
-                                  {b.status.replace(/_/g, " ")}
+                                  {tr(b.status.replace(/_/g, " "))}
                                 </span>
                               </div>
                               {b.createdAt && (
                                 <div>
-                                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1"><FileText className="w-3 h-3" /> Booked On</p>
+                                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1"><FileText className="w-3 h-3" />{tr(" Booked On")}</p>
                                   <p className="text-muted-foreground text-xs">{format(new Date(b.createdAt), "PPP 'at' p")}</p>
                                 </div>
                               )}
@@ -1224,8 +1225,8 @@ export default function AdminBookings() {
                                     className="flex items-center gap-1.5 text-xs text-red-400/70 hover:text-red-400 transition-colors disabled:opacity-50"
                                   >
                                     {cancelPreviewLoading === b.id
-                                      ? <><Loader2 className="w-3 h-3 animate-spin" />Loading policy...</>
-                                      : <><Ban className="w-3 h-3" />Cancel Booking</>}
+                                      ? <><Loader2 className="w-3 h-3 animate-spin" />{tr("Loading policy...")}</>
+                                      : <><Ban className="w-3 h-3" />{tr("Cancel Booking")}</>}
                                   </button>
                                 </div>
                               )}
@@ -1243,44 +1244,44 @@ export default function AdminBookings() {
       </div>
 
       {showCreate && (
-        <Modal title="New Booking" onClose={() => { setShowCreate(false); setCreateForm(EMPTY_FORM); setPickupAirline(""); setDropoffAirline(""); setSelectedExtras({}); setQuoteBreakdown(null); setQuoteError(null); setSendInvoiceOnCreate(true); }} onSubmit={handleCreate} submitting={createSaving}>
+        <Modal title={tr("New Booking")} onClose={() => { setShowCreate(false); setCreateForm(EMPTY_FORM); setPickupAirline(""); setDropoffAirline(""); setSelectedExtras({}); setQuoteBreakdown(null); setQuoteError(null); setSendInvoiceOnCreate(true); }} onSubmit={handleCreate} submitting={createSaving}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* Passenger info */}
             <div>
-              <label className={LABEL}>Passenger Name *</label>
-              <Input value={createForm.passengerName} onChange={e => setField("passengerName", e.target.value)} className={INPUT} placeholder="Full name" />
+              <label className={LABEL}>{tr("Passenger Name *")}</label>
+              <Input value={createForm.passengerName} onChange={e => setField("passengerName", e.target.value)} className={INPUT} placeholder={tr("Full name")} />
             </div>
             <div>
-              <label className={LABEL}>Email *</label>
+              <label className={LABEL}>{tr("Email *")}</label>
               <Input type="email" value={createForm.passengerEmail} onChange={e => setField("passengerEmail", e.target.value)} className={INPUT} placeholder="passenger@email.com" />
             </div>
             <div>
-              <label className={LABEL}>Phone *</label>
+              <label className={LABEL}>{tr("Phone *")}</label>
               <Input value={createForm.passengerPhone} onChange={e => setField("passengerPhone", e.target.value)} className={INPUT} placeholder="+1 (305) 555-0000" />
             </div>
             <div>
-              <label className={LABEL}>Vehicle Class *</label>
+              <label className={LABEL}>{tr("Vehicle Class *")}</label>
               <select value={createForm.vehicleClass} onChange={e => setField("vehicleClass", e.target.value)} className={SELECT}>
-                <option value="business">Business Class Sedan (max 3 pax / 3 bags)</option>
-                <option value="suv">Premium SUV (max 6 pax / 6 bags)</option>
+                <option value="business">{tr("Business Class Sedan (max 3 pax / 3 bags)")}</option>
+                <option value="suv">{tr("Premium SUV (max 6 pax / 6 bags)")}</option>
               </select>
             </div>
 
             {/* Addresses with autocomplete */}
             <div className="md:col-span-2">
-              <label className={LABEL}>Pick-up Address *</label>
+              <label className={LABEL}>{tr("Pick-up Address *")}</label>
               <PlacesAutocomplete
                 value={createForm.pickupAddress}
                 onChange={v => setField("pickupAddress", v)}
-                placeholder="Pick-up location"
+                placeholder={tr("Pick-up location")}
                 className={`${INPUT} w-full px-3`}
               />
             </div>
             {pickupAirportCode && (
               <div className="md:col-span-2">
-                <label className={LABEL}><Plane className="w-3 h-3 inline mr-1" />Airline at {pickupAirportCode} (Pick-up)</label>
+                <label className={LABEL}><Plane className="w-3 h-3 inline mr-1" />{tr("Airline at {0} (Pick-up)", pickupAirportCode)}</label>
                 <select value={pickupAirline} onChange={e => setPickupAirline(e.target.value)} className={SELECT}>
-                  <option value="">— Select airline (optional) —</option>
+                  <option value="">{tr("— Select airline (optional) —")}</option>
                   {AIRLINES_BY_AIRPORT[pickupAirportCode].map(a => (
                     <option key={a.code} value={a.code}>{a.name}</option>
                   ))}
@@ -1289,20 +1290,20 @@ export default function AdminBookings() {
             )}
 
             <div className="md:col-span-2">
-              <label className={LABEL}>Drop-off Address *</label>
+              <label className={LABEL}>{tr("Drop-off Address *")}</label>
               <PlacesAutocomplete
                 value={createForm.dropoffAddress}
                 near={createForm.pickupAddress}
                 onChange={v => setField("dropoffAddress", v)}
-                placeholder="Destination"
+                placeholder={tr("Destination")}
                 className={`${INPUT} w-full px-3`}
               />
             </div>
             {dropoffAirportCode && (
               <div className="md:col-span-2">
-                <label className={LABEL}><Plane className="w-3 h-3 inline mr-1" />Airline at {dropoffAirportCode} (Drop-off)</label>
+                <label className={LABEL}><Plane className="w-3 h-3 inline mr-1" />{tr("Airline at {0} (Drop-off)", dropoffAirportCode)}</label>
                 <select value={dropoffAirline} onChange={e => setDropoffAirline(e.target.value)} className={SELECT}>
-                  <option value="">— Select airline (optional) —</option>
+                  <option value="">{tr("— Select airline (optional) —")}</option>
                   {AIRLINES_BY_AIRPORT[dropoffAirportCode].map(a => (
                     <option key={a.code} value={a.code}>{a.name}</option>
                   ))}
@@ -1312,26 +1313,26 @@ export default function AdminBookings() {
 
             {/* Date/time */}
             <div>
-              <label className={LABEL}>Pickup Date & Time * · {FLORIDA_TIME_LABEL}</label>
+              <label className={LABEL}>{tr("Pickup Date & Time * · {0}", tr(FLORIDA_TIME_LABEL))}</label>
               <Input type="datetime-local" value={createForm.pickupAt} onChange={e => setField("pickupAt", e.target.value)} className={INPUT} />
             </div>
 
             {/* Passengers */}
             <div>
-              <label className={LABEL}>Passengers (max {limits.maxPassengers})</label>
+              <label className={LABEL}>{tr("Passengers (max {0})", limits.maxPassengers)}</label>
               <select value={createForm.passengers} onChange={e => setField("passengers", e.target.value)} className={SELECT}>
                 {Array.from({ length: limits.maxPassengers }, (_, i) => i + 1).map(n => (
-                  <option key={n} value={n}>{n} {n === 1 ? "passenger" : "passengers"}</option>
+                  <option key={n} value={n}>{n} {n === 1 ? tr("passenger") : tr("passengers")}</option>
                 ))}
               </select>
             </div>
 
             {/* Luggage */}
             <div>
-              <label className={LABEL}>Luggage (max {limits.maxLuggage})</label>
+              <label className={LABEL}>{tr("Luggage (max {0})", limits.maxLuggage)}</label>
               <select value={createForm.luggageCount} onChange={e => setField("luggageCount", e.target.value)} className={SELECT}>
                 {Array.from({ length: limits.maxLuggage + 1 }, (_, i) => i).map(n => (
-                  <option key={n} value={n}>{n} {n === 1 ? "bag" : "bags"}</option>
+                  <option key={n} value={n}>{n} {n === 1 ? tr("bag") : tr("bags")}</option>
                 ))}
               </select>
             </div>
@@ -1339,7 +1340,7 @@ export default function AdminBookings() {
             {/* Add-ons — same catalogue and pricing the customer-facing booking form uses */}
             {availableExtras.length > 0 && (
               <div className="md:col-span-2">
-                <label className={LABEL}>Add-ons</label>
+                <label className={LABEL}>{tr("Add-ons")}</label>
                 <div className="border border-white/10 divide-y divide-white/10">
                   {availableExtras.map(extra => {
                     const qty = selectedExtras[extra.id] ?? 0;
@@ -1356,7 +1357,7 @@ export default function AdminBookings() {
                             })}
                             className="accent-primary shrink-0"
                           />
-                          <span className="text-sm text-white truncate">{extra.name}</span>
+                          <span className="text-sm text-white truncate">{tr(extra.name)}</span>
                           <span className="text-xs text-muted-foreground shrink-0">${extra.price.toFixed(2)}</span>
                         </label>
                         {qty > 0 && (
@@ -1379,7 +1380,7 @@ export default function AdminBookings() {
             {/* Price quoted — auto-filled from quote API + selected add-ons */}
             <div>
               <label className={LABEL}>
-                Price Quoted ($) *
+                {tr("Price Quoted ($) *")}
                 {isGettingQuote && <Loader2 className="w-3 h-3 inline-block animate-spin ml-1.5 text-primary" />}
               </label>
               <Input
@@ -1388,44 +1389,44 @@ export default function AdminBookings() {
                 value={createForm.priceQuoted}
                 onChange={e => setField("priceQuoted", e.target.value)}
                 className={INPUT}
-                placeholder={isGettingQuote ? "Calculating..." : "0.00"}
+                placeholder={isGettingQuote ? tr("Calculating...") : "0.00"}
               />
               {quoteError && !isGettingQuote && (
-                <p className="text-[10px] text-red-400 mt-1">{quoteError} — enter the price manually.</p>
+                <p className="text-[10px] text-red-400 mt-1">{tr("{0} — enter the price manually.", tr(quoteError))}</p>
               )}
               {!quoteError && createForm.priceQuoted && !isGettingQuote && (
                 <p className="text-[10px] text-primary mt-1 uppercase tracking-widest">
-                  Auto-calculated from route{extrasTotal > 0 ? ` + $${extrasTotal.toFixed(2)} add-ons` : ""}
+                  {tr("Auto-calculated from route{0}", extrasTotal > 0 ? tr(" + ${0} add-ons", extrasTotal.toFixed(2)) : "")}
                 </p>
               )}
             </div>
 
             {/* Flight number */}
             <div>
-              <label className={LABEL}>Flight Number</label>
-              <Input value={createForm.flightNumber} onChange={e => setField("flightNumber", e.target.value)} className={INPUT} placeholder="AA1234 (optional)" />
+              <label className={LABEL}>{tr("Flight Number")}</label>
+              <Input value={createForm.flightNumber} onChange={e => setField("flightNumber", e.target.value)} className={INPUT} placeholder={tr("AA1234 (optional)")} />
             </div>
 
             <div>
-              <label className={LABEL}>Assign Driver</label>
+              <label className={LABEL}>{tr("Assign Driver")}</label>
               <select value={createForm.driverId} onChange={e => setField("driverId", e.target.value)} className={SELECT}>
-                <option value="">— No driver yet —</option>
+                <option value="">{tr("— No driver yet —")}</option>
                 {drivers.filter(d => d.status === "available" || d.status === "active").map(d => (
                   <option key={d.id} value={d.id}>{d.name}</option>
                 ))}
               </select>
             </div>
             <div className="md:col-span-2">
-              <label className={LABEL}>Special Requests</label>
-              <Input value={createForm.specialRequests} onChange={e => setField("specialRequests", e.target.value)} className={INPUT} placeholder="Any notes..." />
+              <label className={LABEL}>{tr("Special Requests")}</label>
+              <Input value={createForm.specialRequests} onChange={e => setField("specialRequests", e.target.value)} className={INPUT} placeholder={tr("Any notes...")} />
             </div>
 
             <label className="md:col-span-2 flex items-start gap-3 border border-white/12 hover:border-white/25 px-4 py-3 cursor-pointer transition-colors">
               <input type="checkbox" checked={sendInvoiceOnCreate} onChange={e => setSendInvoiceOnCreate(e.target.checked)} className="accent-primary mt-0.5" />
               <span>
-                <span className="text-sm text-white flex items-center gap-1.5"><Send className="w-3.5 h-3.5 text-primary" />Email the customer an invoice to pay</span>
+                <span className="text-sm text-white flex items-center gap-1.5"><Send className="w-3.5 h-3.5 text-primary" />{tr("Email the customer an invoice to pay")}</span>
                 <span className="block text-xs text-gray-500 mt-0.5">
-                  Sends a Stripe payment link so they can enter their card. Off means you'll collect payment another way (Charge Card / Send Invoice are still available from the table).
+                  {tr("Sends a Stripe payment link so they can enter their card. Off means you'll collect payment another way (Charge Card / Send Invoice are still available from the table).")}
                 </span>
               </span>
             </label>
@@ -1439,9 +1440,9 @@ export default function AdminBookings() {
           <div className="bg-[#0f0f0f] border border-white/10 w-full max-w-md max-h-[90vh] flex flex-col">
             <div className="flex items-center justify-between px-6 py-5 border-b border-white/10 shrink-0">
               <div>
-                <h2 className="text-sm uppercase tracking-widest font-semibold">Charge Card</h2>
+                <h2 className="text-sm uppercase tracking-widest font-semibold">{tr("Charge Card")}</h2>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Booking #RM-{String(chargeBooking.id).padStart(6, "0")} — {chargeBooking.passengerName}
+                  {tr("Booking #RM-{0} — {1}", String(chargeBooking.id).padStart(6, "0"), chargeBooking.passengerName)}
                 </p>
               </div>
               <button
@@ -1454,7 +1455,7 @@ export default function AdminBookings() {
             <div className="px-6 py-6 overflow-y-auto flex-1">
               <div className="flex items-center gap-2 text-xs text-amber-400 border border-amber-400/20 bg-amber-400/5 px-3 py-2 mb-6">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>Charging <strong>${chargeBooking.priceQuoted.toFixed(2)}</strong> to the passenger's card. Booking will move to <em>Pending</em> on success.</span>
+                <span>{tr("Charging ")}<strong>${chargeBooking.priceQuoted.toFixed(2)}</strong>{tr(" to the passenger's card. Booking will move to ")}<em>{tr("Pending")}</em>{tr(" on success.")}</span>
               </div>
               {chargeClientSecret && chargePublishableKey ? (
                 <StripePaymentForm
@@ -1462,7 +1463,7 @@ export default function AdminBookings() {
                   publishableKey={chargePublishableKey}
                   amount={chargeBooking.priceQuoted}
                   onSuccess={(id) => void handlePaymentSuccess(id)}
-                  onError={(msg) => toast({ title: "Payment failed", description: msg, variant: "destructive" })}
+                  onError={(msg) => toast({ title: tr("Payment failed"), description: tr(msg), variant: "destructive" })}
                 />
               ) : (
                 <div className="flex items-center justify-center py-8">
@@ -1477,14 +1478,14 @@ export default function AdminBookings() {
       {/* Cancel Booking Modal */}
       {cancelPreview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="bg-[#0f0f0f] border border-white/10 w-full max-w-md">
+          <div className="bg-[#0f0f0f] border border-white/10 w-full max-h-[90vh] overflow-y-auto max-w-md">
             <div className="flex items-center justify-between px-6 py-5 border-b border-white/10">
               <div>
                 <h2 className="text-sm uppercase tracking-widest font-semibold flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-amber-400" /> Cancel Booking
+                  <AlertTriangle className="w-4 h-4 text-amber-400" />{tr(" Cancel Booking")}
                 </h2>
                 <p className="text-xs text-muted-foreground mt-1">
-                  #{`RM-${String(cancelPreview.booking.id).padStart(6, "0")}`} — {cancelPreview.booking.passengerName}
+                  #{tr("RM-{0}", String(cancelPreview.booking.id).padStart(6, "0"))} — {cancelPreview.booking.passengerName}
                 </p>
               </div>
               <button onClick={() => setCancelPreview(null)} className="text-muted-foreground hover:text-white transition-colors">
@@ -1498,31 +1499,31 @@ export default function AdminBookings() {
                 {cancelPreview.policy.tier === "free"
                   ? <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   : <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />}
-                <span>{cancelPreview.policy.message}</span>
+                <span>{tr(cancelPreview.policy.message)}</span>
               </div>
 
               {/* Fee breakdown */}
               <div className="space-y-2 text-sm border border-white/8 p-4">
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Booking Total</span>
+                  <span>{tr("Booking Total")}</span>
                   <span>${cancelPreview.policy.priceQuoted.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className={cancelPreview.policy.feeAmount > 0 ? "text-red-400" : "text-muted-foreground"}>
-                    Cancellation Fee {cancelPreview.policy.feePercent > 0 ? `(${cancelPreview.policy.feePercent}%)` : ""}
+                    {tr("Cancellation Fee {0}", cancelPreview.policy.feePercent > 0 ? `(${cancelPreview.policy.feePercent}%)` : "")}
                   </span>
                   <span className={cancelPreview.policy.feeAmount > 0 ? "text-red-400" : "text-muted-foreground"}>
-                    {cancelPreview.policy.feeAmount > 0 ? `$${cancelPreview.policy.feeAmount.toFixed(2)}` : "None"}
+                    {cancelPreview.policy.feeAmount > 0 ? `$${cancelPreview.policy.feeAmount.toFixed(2)}` : tr("None")}
                   </span>
                 </div>
                 <div className="flex justify-between font-medium pt-2 border-t border-white/8 text-base">
-                  <span>Passenger Refund</span>
+                  <span>{tr("Passenger Refund")}</span>
                   <span className="text-primary">${cancelPreview.policy.netRefund.toFixed(2)}</span>
                 </div>
               </div>
 
               <p className="text-xs text-muted-foreground">
-                This will cancel the booking, notify both the admin and the passenger by email, and automatically refund ${cancelPreview.policy.netRefund.toFixed(2)} to the passenger's card via Stripe, per the cancellation policy above.
+                {tr("This will cancel the booking, notify both the admin and the passenger by email, and automatically refund ${0} to the passenger's card via Stripe, per the cancellation policy above.", cancelPreview.policy.netRefund.toFixed(2))}
               </p>
             </div>
 
@@ -1533,7 +1534,7 @@ export default function AdminBookings() {
                 disabled={cancelConfirming}
                 className="rounded-none border-white/20 text-white hover:bg-white/10 text-xs uppercase tracking-widest"
               >
-                Keep Booking
+                {tr("Keep Booking")}
               </Button>
               <Button
                 onClick={() => void handleConfirmCancel()}
@@ -1541,8 +1542,8 @@ export default function AdminBookings() {
                 className="bg-red-600 hover:bg-red-700 text-white rounded-none text-xs uppercase tracking-widest px-6"
               >
                 {cancelConfirming
-                  ? <><Loader2 className="w-3.5 h-3.5 animate-spin mr-2" />Cancelling...</>
-                  : <><XCircle className="w-3.5 h-3.5 mr-2" />Confirm Cancel</>}
+                  ? <><Loader2 className="w-3.5 h-3.5 animate-spin mr-2" />{tr("Cancelling...")}</>
+                  : <><XCircle className="w-3.5 h-3.5 mr-2" />{tr("Confirm Cancel")}</>}
               </Button>
             </div>
           </div>

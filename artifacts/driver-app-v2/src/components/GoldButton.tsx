@@ -1,5 +1,6 @@
 import { ActivityIndicator, Pressable, Text } from "react-native";
 import { colors } from "@/theme/colors";
+import { useTr } from "@/i18n";
 
 interface GoldButtonProps {
   label: string;
@@ -10,6 +11,7 @@ interface GoldButtonProps {
 }
 
 export function GoldButton({ label, onPress, variant = "filled", loading, disabled }: GoldButtonProps) {
+  const tr = useTr();
   const isDisabled = disabled || loading;
 
   const baseClass = "w-full items-center justify-center rounded-md py-4 px-6";
@@ -34,7 +36,7 @@ export function GoldButton({ label, onPress, variant = "filled", loading, disabl
             variant === "filled" ? "text-background" : variant === "danger" ? "text-danger" : "text-gold"
           }`}
         >
-          {label}
+          {tr(label)}
         </Text>
       )}
     </Pressable>

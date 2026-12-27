@@ -1,4 +1,5 @@
 import { Clock, Gauge, PawPrint, Baby, Wine, Flower2, Package } from "lucide-react";
+import { useTr } from "@/lib/i18n";
 
 /**
  * "What kind of trip is this, and what does it need?"
@@ -69,14 +70,15 @@ function iconFor(category: string, name: string) {
  * booking is never mistaken for a transfer.
  */
 export function CharterBadge({ booking, className = "" }: { booking: CharterInfo; className?: string }) {
+  const tr = useTr();
   if (!isHourly(booking)) return null;
   const hours = n(booking.charterHours)!;
   const miles = includedMiles(booking);
   return (
     <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-xs uppercase tracking-widest border border-primary/30 bg-primary/10 text-primary ${className}`}>
       <Clock className="w-3 h-3" />
-      {hours} hr{hours === 1 ? "" : "s"} hourly
-      {miles != null && <span className="text-primary/60">· {miles} mi incl.</span>}
+      {tr("{0} hr{1} hourly", hours, hours === 1 ? "" : "s")}
+      {miles != null && <span className="text-primary/60">{tr("· {0} mi incl.", miles)}</span>}
     </span>
   );
 }
@@ -92,6 +94,7 @@ export function CharterDetails({
   booking: CharterInfo;
   audience: "driver" | "admin" | "passenger";
 }) {
+  const tr = useTr();
   if (!isHourly(booking)) return null;
   const hours = n(booking.charterHours)!;
   const miles = includedMiles(booking);
@@ -100,32 +103,32 @@ export function CharterDetails({
   return (
     <div className="mt-3 pt-3 border-t border-primary/20">
       <p className="text-xs uppercase tracking-widest text-primary mb-2 flex items-center gap-1.5">
-        <Clock className="w-3 h-3" /> Hourly Charter
+        <Clock className="w-3 h-3" />{tr(" Hourly Charter")}
       </p>
       <div className="grid grid-cols-2 gap-x-4 gap-y-2">
         <div className="flex items-start gap-2">
           <Clock className="w-3.5 h-3.5 text-primary/70 flex-shrink-0 mt-0.5" />
           <div>
-            <p className="text-xs uppercase tracking-widest text-gray-400">Booked Time</p>
-            <p className="text-xs text-gray-300">{hours} hour{hours === 1 ? "" : "s"}</p>
+            <p className="text-xs uppercase tracking-widest text-gray-400">{tr("Booked Time")}</p>
+            <p className="text-xs text-gray-300">{tr("{0} hour{1}", hours, hours === 1 ? "" : "s")}</p>
           </div>
         </div>
         {miles != null && (
           <div className="flex items-start gap-2">
             <Gauge className="w-3.5 h-3.5 text-primary/70 flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs uppercase tracking-widest text-gray-400">Included Miles</p>
-              <p className="text-xs text-gray-300">{miles} mi</p>
+              <p className="text-xs uppercase tracking-widest text-gray-400">{tr("Included Miles")}</p>
+              <p className="text-xs text-gray-300">{tr("{0} mi", miles)}</p>
             </div>
           </div>
         )}
       </div>
       <p className="text-[11px] text-gray-400 mt-2 leading-relaxed">
         {audience === "driver"
-          ? "The clock starts when you pick the passenger up. Finishing early changes nothing. Past 20 minutes over, another full hour is charged."
+          ? tr("The clock starts when you pick the passenger up. Finishing early changes nothing. Past 20 minutes over, another full hour is charged.")
           : audience === "passenger"
-            ? `The clock starts at pickup. Finishing early does not reduce the fare. If the vehicle is kept more than 20 minutes past the booked time, another full hour is charged${rate ? ` at $${rate.toFixed(2)}/hr` : ""}.`
-            : `Timer starts at pickup. 20-minute allowance, then billed by the whole hour${rate ? ` at $${rate.toFixed(2)}/hr` : ""}.`}
+            ? tr("The clock starts at pickup. Finishing early does not reduce the fare. If the vehicle is kept more than 20 minutes past the booked time, another full hour is charged{0}.", rate ? tr(" at ${0}/hr", rate.toFixed(2)) : "")
+            : tr("Timer starts at pickup. 20-minute allowance, then billed by the whole hour{0}.", rate ? tr(" at ${0}/hr", rate.toFixed(2)) : "")}
       </p>
     </div>
   );
@@ -142,12 +145,13 @@ export function TripExtras({
   extras: TripExtra[] | null | undefined;
   audience: "driver" | "admin" | "passenger";
 }) {
+  const tr = useTr();
   if (!extras || extras.length === 0) return null;
 
   return (
     <div className="mt-3 pt-3 border-t border-primary/20">
       <p className="text-xs uppercase tracking-widest text-primary mb-2 flex items-center gap-1.5">
-        <Package className="w-3 h-3" /> Add-ons for this trip
+        <Package className="w-3 h-3" />{tr(" Add-ons for this trip")}
       </p>
       <div className="space-y-1.5">
         {extras.map(e => {
@@ -156,14 +160,14 @@ export function TripExtras({
             <div key={e.id} className="flex items-center gap-2">
               <Icon className="w-3.5 h-3.5 text-primary/70 flex-shrink-0" />
               <span className="text-xs text-gray-300 flex-1">
-                {e.name}
+                {tr(e.name)}
                 {e.quantity > 1 && <span className="text-gray-400"> × {e.quantity}</span>}
               </span>
               {audience === "driver" ? (
                 e.paidToDriver ? (
-                  <span className="text-xs text-emerald-400">+${(n(e.total) ?? 0).toFixed(2)} to you</span>
+                  <span className="text-xs text-emerald-400">{tr("+${0} to you", (n(e.total) ?? 0).toFixed(2))}</span>
                 ) : (
-                  <span className="text-[11px] text-gray-400">included</span>
+                  <span className="text-[11px] text-gray-400">{tr("included")}</span>
                 )
               ) : (
                 <span className="text-xs text-gray-400">${(n(e.total) ?? 0).toFixed(2)}</span>
@@ -174,7 +178,7 @@ export function TripExtras({
       </div>
       {audience === "driver" && extras.some(e => e.paidToDriver) && (
         <p className="text-[11px] text-emerald-400/70 mt-2">
-          Add-ons marked “to you” are paid in full — no commission is taken.
+          {tr("Add-ons marked “to you” are paid in full — no commission is taken.")}
         </p>
       )}
     </div>

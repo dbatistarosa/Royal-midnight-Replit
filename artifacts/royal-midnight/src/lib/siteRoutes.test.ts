@@ -36,8 +36,8 @@ describe("page titles", () => {
   it.each(files)("%s fits in a search result", (file) => {
     const source = readFileSync(path.join(root, `src/pages/${file}.tsx`), "utf8");
     const seo = source.slice(source.indexOf("<PageSeo"));
-    const title = /title="([^"]+)"/.exec(seo)![1]!;
-    const description = /description="([^"]+)"/.exec(seo)![1]!;
+    const title = /title=(?:\{tr\()?"([^"]+)"/.exec(seo)![1]!;
+    const description = /description=(?:\{tr\()?"([^"]+)"/.exec(seo)![1]!;
     const full = title.includes("Royal Midnight") ? title : `${title} | Royal Midnight`;
     expect(full.length, full).toBeLessThanOrEqual(60);
     expect(description.length, description).toBeLessThanOrEqual(155);

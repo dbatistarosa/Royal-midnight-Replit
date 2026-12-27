@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { MapPin, Loader2, Plane, Building2 } from "lucide-react";
 import { API_BASE } from "@/lib/constants";
 import { byReach } from "@/lib/itinerary";
+import { useTr } from "@/lib/i18n";
 
 interface Airport {
   code: string;
@@ -48,6 +49,7 @@ function newSessionToken(): string {
 }
 
 export function PlacesAutocomplete({ value, onChange, placeholder, className, id, mode = "pickup", near, hourly }: PlacesAutocompleteProps) {
+  const tr = useTr();
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [inputValue, setInputValue] = useState(value);
@@ -136,7 +138,7 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
 
   const moreHours = (place: { hoursNeeded?: number }) =>
     hourly && (place.hoursNeeded ?? 0) > hourly.hours ? (
-      <div className="text-xs text-amber-400 mt-0.5">Needs about {place.hoursNeeded} hours or more. You selected {hourly.hours}.</div>
+      <div className="text-xs text-amber-400 mt-0.5">{tr("Needs about {0} hours or more. You selected {1}.", place.hoursNeeded, hourly.hours)}</div>
     ) : null;
 
   const hasAirports = airports.length > 0;
@@ -177,7 +179,7 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
           {hasAirports && (
             <>
               <div className="px-3 py-1.5 text-xs uppercase tracking-widest text-gray-400 border-b border-white/10 bg-white/3">
-                {mode === "dropoff" ? "Florida Airports" : "South Florida Airports"}
+                {mode === "dropoff" ? tr("Florida Airports") : tr("South Florida Airports")}
               </div>
               {byReach(airports, hourly?.hours).map(airport => (
                 <button
@@ -205,7 +207,7 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
           {hasSuggestions && (
             <>
               <div className="px-3 py-1.5 text-xs uppercase tracking-widest text-gray-400 border-b border-white/10 bg-white/3">
-                Places &amp; Addresses
+                {tr("Places & Addresses")}
               </div>
               {byReach(suggestions, hourly?.hours).map((s, i) => (
                 <button
@@ -237,7 +239,7 @@ export function PlacesAutocomplete({ value, onChange, placeholder, className, id
           {loading && !hasAirports && !hasSuggestions && (
             <div className="px-3 py-4 flex items-center gap-2 text-gray-400 text-sm">
               <Loader2 className="w-4 h-4 animate-spin" />
-              Searching places...
+              {tr("Searching places...")}
             </div>
           )}
         </div>

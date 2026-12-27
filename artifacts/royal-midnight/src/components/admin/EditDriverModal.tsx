@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { API_BASE } from "@/lib/constants";
 import { useVehicleClasses } from "@/hooks/useVehicleClasses";
+import { useTr } from "@/lib/i18n";
 
 /**
  * Full driver editing.
@@ -58,20 +59,22 @@ const text = (v: string | null | undefined) => v ?? "";
 const num = (v: number | null | undefined) => (v == null ? "" : String(v));
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  const tr = useTr();
   return (
     <section>
-      <h3 className="text-sm uppercase tracking-widest text-primary mb-3">{title}</h3>
+      <h3 className="text-sm uppercase tracking-widest text-primary mb-3">{tr(title)}</h3>
       {children}
     </section>
   );
 }
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  const tr = useTr();
   return (
     <div>
-      <label className={LABEL}>{label}</label>
+      <label className={LABEL}>{tr(label)}</label>
       {children}
-      {hint && <p className="text-[11px] text-muted-foreground mt-1">{hint}</p>}
+      {hint && <p className="text-[11px] text-muted-foreground mt-1">{tr(hint)}</p>}
     </div>
   );
 }
@@ -87,6 +90,7 @@ export function EditDriverModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const tr = useTr();
   const { vehicleClasses } = useVehicleClasses();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
@@ -147,7 +151,7 @@ export function EditDriverModal({
 
   const save = async () => {
     if (f.rating !== "" && (!Number.isFinite(Number(f.rating)) || Number(f.rating) < 0 || Number(f.rating) > 5)) {
-      toast({ title: "Check the rating", description: "Enter a value between 0 and 5, or leave it blank.", variant: "destructive" });
+      toast({ title: tr("Check the rating"), description: tr("Enter a value between 0 and 5, or leave it blank."), variant: "destructive" });
       return;
     }
 
@@ -190,13 +194,13 @@ export function EditDriverModal({
         const b = await res.json().catch(() => null) as { error?: string } | null;
         throw new Error(b?.error || `Save failed (HTTP ${res.status}).`);
       }
-      toast({ title: "Driver updated", description: `Saved changes for ${f.name.trim()}.` });
+      toast({ title: tr("Driver updated"), description: tr("Saved changes for {0}.", f.name.trim()) });
       onSaved();
       onClose();
     } catch (err) {
       toast({
-        title: "Could not save driver",
-        description: err instanceof Error ? err.message : "Unexpected error.",
+        title: tr("Could not save driver"),
+        description: err instanceof Error ? tr(err.message) : tr("Unexpected error."),
         variant: "destructive",
       });
     } finally {
@@ -210,88 +214,86 @@ export function EditDriverModal({
     <div className="fixed inset-0 bg-black/80 flex items-start justify-center z-50 p-4 overflow-y-auto">
       <div className="bg-card border border-border w-full max-w-3xl my-8">
         <div className="flex items-center justify-between px-6 py-4 border-b border-border sticky top-0 bg-card z-10">
-          <h2 className="font-serif text-xl">Edit Driver — {driver.name}</h2>
+          <h2 className="font-serif text-xl">{tr("Edit Driver — {0}", driver.name)}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-white"><X className="w-5 h-5" /></button>
         </div>
 
         <div className="p-6 space-y-7">
-          <Section title="Identity">
+          <Section title={tr("Identity")}>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field label="Full Name">
+              <Field label={tr("Full Name")}>
                 <Input className={INPUT} value={f.name} onChange={e => set("name", e.target.value)} />
               </Field>
-              <Field label="Phone">
+              <Field label={tr("Phone")}>
                 <Input className={INPUT} value={f.phone} onChange={e => set("phone", e.target.value)} />
               </Field>
               <div className="sm:col-span-2">
                 <Field
-                  label="Email"
-                  hint={emailChanged ? "This is the driver's login. Saving updates their sign-in address too." : undefined}
+                  label={tr("Email")}
+                  hint={emailChanged ? tr("This is the driver's login. Saving updates their sign-in address too.") : undefined}
                 >
                   <Input className={INPUT} type="email" value={f.email} onChange={e => set("email", e.target.value)} />
                 </Field>
               </div>
-              <Field label="License Number">
+              <Field label={tr("License Number")}>
                 <Input className={INPUT} value={f.licenseNumber} onChange={e => set("licenseNumber", e.target.value)} />
               </Field>
-              <Field label="License Expiry" hint="YYYY-MM-DD">
+              <Field label={tr("License Expiry")} hint={tr("YYYY-MM-DD")}>
                 <Input className={INPUT} placeholder="2027-04-30" value={f.licenseExpiry} onChange={e => set("licenseExpiry", e.target.value)} />
               </Field>
             </div>
           </Section>
 
-          <Section title="Vehicle">
+          <Section title={tr("Vehicle")}>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <Field label="Year"><Input className={INPUT} placeholder="2026" value={f.vehicleYear} onChange={e => set("vehicleYear", e.target.value)} /></Field>
-              <Field label="Make"><Input className={INPUT} placeholder="Cadillac" value={f.vehicleMake} onChange={e => set("vehicleMake", e.target.value)} /></Field>
-              <Field label="Model"><Input className={INPUT} placeholder="Escalade" value={f.vehicleModel} onChange={e => set("vehicleModel", e.target.value)} /></Field>
-              <Field label="Color"><Input className={INPUT} placeholder="Black" value={f.vehicleColor} onChange={e => set("vehicleColor", e.target.value)} /></Field>
-              <Field label="Class" hint="Choose the exact category offered to passengers">
+              <Field label={tr("Year")}><Input className={INPUT} placeholder="2026" value={f.vehicleYear} onChange={e => set("vehicleYear", e.target.value)} /></Field>
+              <Field label={tr("Make")}><Input className={INPUT} placeholder={tr("Cadillac")} value={f.vehicleMake} onChange={e => set("vehicleMake", e.target.value)} /></Field>
+              <Field label={tr("Model")}><Input className={INPUT} placeholder={tr("Escalade")} value={f.vehicleModel} onChange={e => set("vehicleModel", e.target.value)} /></Field>
+              <Field label={tr("Color")}><Input className={INPUT} placeholder={tr("Black")} value={f.vehicleColor} onChange={e => set("vehicleColor", e.target.value)} /></Field>
+              <Field label={tr("Class")} hint={tr("Choose the exact category offered to passengers")}>
                 <select className={SELECT} value={f.vehicleClass} onChange={e => set("vehicleClass", e.target.value)}>
-                  <option value="">Select category</option>
+                  <option value="">{tr("Select category")}</option>
                   {vehicleClasses.map(vehicle => (
                     <option key={vehicle.id} value={vehicle.id}>{vehicle.name}</option>
                   ))}
                 </select>
               </Field>
-              <Field label="Passengers"><Input className={INPUT} inputMode="numeric" value={f.passengerCapacity} onChange={e => set("passengerCapacity", e.target.value.replace(/\D/g, "").slice(0, 2))} /></Field>
-              <Field label="Luggage"><Input className={INPUT} inputMode="numeric" value={f.luggageCapacity} onChange={e => set("luggageCapacity", e.target.value.replace(/\D/g, "").slice(0, 2))} /></Field>
+              <Field label={tr("Passengers")}><Input className={INPUT} inputMode="numeric" value={f.passengerCapacity} onChange={e => set("passengerCapacity", e.target.value.replace(/\D/g, "").slice(0, 2))} /></Field>
+              <Field label={tr("Luggage")}><Input className={INPUT} inputMode="numeric" value={f.luggageCapacity} onChange={e => set("luggageCapacity", e.target.value.replace(/\D/g, "").slice(0, 2))} /></Field>
               <div className="flex items-end pb-2">
                 <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
                   <input type="checkbox" checked={f.hasCarSeat} onChange={e => set("hasCarSeat", e.target.checked)} className="accent-primary" />
-                  Car seat
+                  {tr("Car seat")}
                 </label>
               </div>
             </div>
           </Section>
 
-          <Section title="Registration & Insurance">
+          <Section title={tr("Registration & Insurance")}>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field label="VIN"><Input className={INPUT} value={f.regVin} onChange={e => set("regVin", e.target.value)} /></Field>
-              <Field label="Plate"><Input className={INPUT} value={f.regPlate} onChange={e => set("regPlate", e.target.value)} /></Field>
-              <Field label="Registration Expiry" hint="YYYY-MM-DD"><Input className={INPUT} placeholder="2027-01-31" value={f.regExpiry} onChange={e => set("regExpiry", e.target.value)} /></Field>
-              <Field label="Insurance Expiry" hint="YYYY-MM-DD"><Input className={INPUT} placeholder="2027-01-31" value={f.insuranceExpiry} onChange={e => set("insuranceExpiry", e.target.value)} /></Field>
+              <Field label={tr("VIN")}><Input className={INPUT} value={f.regVin} onChange={e => set("regVin", e.target.value)} /></Field>
+              <Field label={tr("Plate")}><Input className={INPUT} value={f.regPlate} onChange={e => set("regPlate", e.target.value)} /></Field>
+              <Field label={tr("Registration Expiry")} hint={tr("YYYY-MM-DD")}><Input className={INPUT} placeholder="2027-01-31" value={f.regExpiry} onChange={e => set("regExpiry", e.target.value)} /></Field>
+              <Field label={tr("Insurance Expiry")} hint={tr("YYYY-MM-DD")}><Input className={INPUT} placeholder="2027-01-31" value={f.insuranceExpiry} onChange={e => set("insuranceExpiry", e.target.value)} /></Field>
             </div>
           </Section>
 
-          <Section title="Service Areas">
+          <Section title={tr("Service Areas")}>
             {!zonesReady ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> Loading areas…</div>
+              <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" />{tr(" Loading areas…")}</div>
             ) : !zonesAvailable ? (
               <div className="flex items-start gap-2 border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
                 <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                Service areas are not enabled on this database yet — migration 0009 has not been applied. Until then every approved driver sees every trip.
+                {tr("Service areas are not enabled on this database yet — migration 0009 has not been applied. Until then every approved driver sees every trip.")}
               </div>
             ) : zones.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                No zones are marked as service areas yet. Create them under <span className="text-primary">Geo Zones</span> and tick
-                “Drivers can be assigned to this area”.
+                {tr("No zones are marked as service areas yet. Create them under ")}<span className="text-primary">{tr("Geo Zones")}</span>{tr(" and tick “Drivers can be assigned to this area”.")}
               </p>
             ) : (
               <>
                 <p className="text-[11px] text-muted-foreground mb-3">
-                  This driver only sees trips picking up inside the areas ticked here. A trip that no assigned driver covers stays
-                  visible to everyone so it is never lost.
+                  {tr("This driver only sees trips picking up inside the areas ticked here. A trip that no assigned driver covers stays visible to everyone so it is never lost.")}
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {zones.map(z => (
@@ -304,58 +306,58 @@ export function EditDriverModal({
                       <input type="checkbox" checked={zoneIds.includes(z.id)} onChange={() => toggleZone(z.id)} className="accent-primary mt-0.5" />
                       <span>
                         <span className="text-sm text-white flex items-center gap-1.5"><MapPin className="w-3 h-3 text-primary" />{z.name}</span>
-                        {z.description && <span className="block text-[11px] text-muted-foreground">{z.description}</span>}
+                        {z.description && <span className="block text-[11px] text-muted-foreground">{tr(z.description)}</span>}
                       </span>
                     </label>
                   ))}
                 </div>
                 {zoneIds.length === 0 && (
                   <p className="text-[11px] text-amber-300/80 mt-2">
-                    With no area ticked, this driver sees only trips that fall outside every staffed area.
+                    {tr("With no area ticked, this driver sees only trips that fall outside every staffed area.")}
                   </p>
                 )}
               </>
             )}
             <div className="mt-4">
-              <Field label="Legacy Area Label" hint="Free text from onboarding. Kept for reference; the tick-boxes above are what the trip pool uses.">
+              <Field label={tr("Legacy Area Label")} hint={tr("Free text from onboarding. Kept for reference; the tick-boxes above are what the trip pool uses.")}>
                 <Input className={INPUT} value={f.serviceArea} onChange={e => set("serviceArea", e.target.value)} />
               </Field>
             </div>
           </Section>
 
-          <Section title="Standing">
+          <Section title={tr("Standing")}>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <Field label="Approval">
+              <Field label={tr("Approval")}>
                 <select className={SELECT} value={f.approvalStatus} onChange={e => set("approvalStatus", e.target.value)}>
-                  <option value="pending">Pending</option>
-                  <option value="approved">Approved</option>
-                  <option value="rejected">Rejected</option>
+                  <option value="pending">{tr("Pending")}</option>
+                  <option value="approved">{tr("Approved")}</option>
+                  <option value="rejected">{tr("Rejected")}</option>
                 </select>
               </Field>
-              <Field label="Status">
+              <Field label={tr("Status")}>
                 <select className={SELECT} value={f.status} onChange={e => set("status", e.target.value)}>
-                  <option value="pending">Pending</option>
-                  <option value="available">Available</option>
-                  <option value="busy">Busy</option>
-                  <option value="offline">Offline</option>
-                  <option value="paused">Paused</option>
+                  <option value="pending">{tr("Pending")}</option>
+                  <option value="available">{tr("Available")}</option>
+                  <option value="busy">{tr("Busy")}</option>
+                  <option value="offline">{tr("Offline")}</option>
+                  <option value="paused">{tr("Paused")}</option>
                 </select>
               </Field>
-              <Field label="Rating" hint="0–5, blank to clear">
+              <Field label={tr("Rating")} hint={tr("0–5, blank to clear")}>
                 <Input className={INPUT} inputMode="decimal" value={f.rating} onChange={e => set("rating", e.target.value.replace(/[^\d.]/g, "").slice(0, 4))} />
               </Field>
             </div>
             <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer mt-3">
               <input type="checkbox" checked={f.complianceHold} onChange={e => set("complianceHold", e.target.checked)} className="accent-primary" />
-              Compliance hold — blocks this driver from accepting trips
+              {tr("Compliance hold — blocks this driver from accepting trips")}
             </label>
           </Section>
         </div>
 
         <div className="flex justify-end gap-3 px-6 py-4 border-t border-border sticky bottom-0 bg-card">
-          <Button variant="outline" onClick={onClose} className="rounded-none border-white/20 text-xs uppercase tracking-widest px-6">Cancel</Button>
+          <Button variant="outline" onClick={onClose} className="rounded-none border-white/20 text-xs uppercase tracking-widest px-6">{tr("Cancel")}</Button>
           <Button onClick={() => void save()} disabled={saving} className="bg-primary text-black hover:bg-primary/90 rounded-none text-xs uppercase tracking-widest px-6">
-            {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Saving…</> : <><Save className="w-4 h-4 mr-2" />Save Changes</>}
+            {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr("Saving…")}</> : <><Save className="w-4 h-4 mr-2" />{tr("Save Changes")}</>}
           </Button>
         </div>
       </div>

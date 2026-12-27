@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useVehicleClasses } from "@/hooks/useVehicleClasses";
 import { GuestBookingActions, type CancellationPolicy } from "@/components/booking/GuestBookingActions";
 import { formatFlorida } from "@/lib/floridaTime";
+import { useTr } from "@/lib/i18n";
 
 type PublicBooking = {
   id: number;
@@ -38,6 +39,7 @@ async function fetchBooking(token: string): Promise<PublicBooking> {
 }
 
 export default function BookingConfirmation() {
+  const tr = useTr();
   // Keyed by the booking's tracking token, not its id — booking ids are
   // sequential, so an id-addressed receipt page was enumerable (CN-005).
   const [, params] = useRoute("/booking-confirmation/:token");
@@ -160,14 +162,14 @@ export default function BookingConfirmation() {
   if (error || !booking) {
     return (
       <div className="min-h-screen bg-black flex flex-col items-center justify-center text-center px-6">
-        <h1 className="text-3xl font-serif text-white mb-4">Booking Not Found</h1>
-        <p className="text-gray-400 mb-8">We couldn't locate this reservation. It may still be processing.</p>
+        <h1 className="text-3xl font-serif text-white mb-4">{tr("Booking Not Found")}</h1>
+        <p className="text-gray-400 mb-8">{tr("We couldn't locate this reservation. It may still be processing.")}</p>
         <div className="flex flex-col sm:flex-row gap-4">
           <Button asChild className="bg-primary text-black rounded-none uppercase tracking-widest text-xs">
-            <Link href={viewBookingsHref}>View My Bookings</Link>
+            <Link href={viewBookingsHref}>{tr("View My Bookings")}</Link>
           </Button>
           <Button asChild variant="outline" className="border-white/20 text-white hover:bg-white hover:text-black rounded-none uppercase tracking-widest text-xs">
-            <Link href="/">Return Home</Link>
+            <Link href="/">{tr("Return Home")}</Link>
           </Button>
         </div>
       </div>
@@ -190,17 +192,17 @@ export default function BookingConfirmation() {
               <div className="w-20 h-20 mx-auto mb-8 flex items-center justify-center border border-red-900/30 bg-red-900/10">
                 <span className="text-4xl text-red-500">✕</span>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-serif text-white mb-2">Booking Cancelled</h1>
-              <p className="text-gray-400 text-base mb-8">This reservation has been cancelled. Please contact us if you have any questions.</p>
+              <h1 className="text-2xl sm:text-4xl font-serif text-white mb-2">{tr("Booking Cancelled")}</h1>
+              <p className="text-gray-400 text-base mb-8">{tr("This reservation has been cancelled. Please contact us if you have any questions.")}</p>
               <div className="flex flex-col sm:flex-row justify-center gap-4 mb-8">
                 <Button asChild className="w-full sm:w-auto bg-primary text-black hover:bg-primary/90 font-medium uppercase tracking-widest text-xs px-8 py-6 rounded-none">
                   <Link href="/book">
-                    Book Again
+                    {tr("Book Again")}
                   </Link>
                 </Button>
                 <Button asChild variant="outline" className="w-full sm:w-auto border-white/20 text-white hover:bg-white hover:text-black font-medium uppercase tracking-widest text-xs px-8 py-6 rounded-none">
                   <Link href="/">
-                    Return Home
+                    {tr("Return Home")}
                   </Link>
                 </Button>
               </div>
@@ -208,17 +210,17 @@ export default function BookingConfirmation() {
           ) : (
             <>
               <CheckCircle2 className="w-20 h-20 text-primary mx-auto mb-8" />
-              <h1 className="text-2xl sm:text-4xl font-serif text-white mb-2">Reservation Confirmed</h1>
-              <p className="text-gray-400 text-base mb-6">Thank you for choosing Royal Midnight. Your vehicle has been reserved.</p>
+              <h1 className="text-2xl sm:text-4xl font-serif text-white mb-2">{tr("Reservation Confirmed")}</h1>
+              <p className="text-gray-400 text-base mb-6">{tr("Thank you for choosing Royal Midnight. Your vehicle has been reserved.")}</p>
 
               {isPaid ? (
                 <div className="bg-green-500/5 border border-green-500/20 p-5 flex gap-4 items-start text-left mb-8 max-w-lg mx-auto">
                   <CreditCard className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-sm text-white font-medium mb-1">Payment Received</p>
+                    <p className="text-sm text-white font-medium mb-1">{tr("Payment Received")}</p>
                     <p className="text-xs text-gray-400 leading-relaxed">
-                      Your payment has been processed. A confirmation has been sent to{" "}
-                      <span className="text-white">{booking.passengerEmail || "your email"}</span>.
+                      {tr("Your payment has been processed. A confirmation has been sent to ")}
+                      <span className="text-white">{booking.passengerEmail || tr("your email")}</span>.
                     </p>
                   </div>
                 </div>
@@ -226,11 +228,10 @@ export default function BookingConfirmation() {
                 <div className="bg-primary/5 border border-primary/20 p-5 flex gap-4 items-start text-left mb-8 max-w-lg mx-auto">
                   <Mail className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-sm text-white font-medium mb-1">Invoice Coming Your Way</p>
+                    <p className="text-sm text-white font-medium mb-1">{tr("Invoice Coming Your Way")}</p>
                     <p className="text-xs text-gray-400 leading-relaxed">
-                      Our team will review your booking and send a payment invoice to{" "}
-                      <span className="text-white">{booking.passengerEmail || "your email"}</span>.
-                      No payment is required at this time.
+                      {tr("Our team will review your booking and send a payment invoice to ")}
+                      <span className="text-white">{booking.passengerEmail || tr("your email")}</span>{tr(". No payment is required at this time.")}
                     </p>
                   </div>
                 </div>
@@ -241,32 +242,32 @@ export default function BookingConfirmation() {
           {!isCancelled && (
             <>
               <div className="inline-block bg-white/5 border border-white/10 px-8 py-4 mb-10">
-                <span className="block text-xs uppercase tracking-widest text-gray-400 mb-1">Reference Number</span>
-                <span className="text-2xl font-mono text-primary tracking-widest">RM-{booking.id.toString().padStart(6, "0")}</span>
+                <span className="block text-xs uppercase tracking-widest text-gray-400 mb-1">{tr("Reference Number")}</span>
+                <span className="text-2xl font-mono text-primary tracking-widest">{tr("RM-{0}", booking.id.toString().padStart(6, "0"))}</span>
               </div>
 
               {/* Itinerary */}
               <div className="text-left bg-white/5 border border-white/8 p-6 sm:p-8 mb-4 space-y-5">
-                <p className="text-xs uppercase tracking-[0.3em] text-primary mb-4">Itinerary</p>
+                <p className="text-xs uppercase tracking-[0.3em] text-primary mb-4">{tr("Itinerary")}</p>
                 <div className="space-y-4 text-sm">
                   <div className="flex gap-3">
                     <Calendar className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                     <div>
-                      <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">Date &amp; Time</p>
+                      <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">{tr("Date & Time")}</p>
                       <p className="text-white">{formatFlorida(booking.pickupAt, "EEEE, MMMM d, yyyy 'at' h:mm a 'ET'")}</p>
                     </div>
                   </div>
                   <div className="flex gap-3">
                     <MapPin className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                     <div>
-                      <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">Pick-up</p>
+                      <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">{tr("Pick-up")}</p>
                       <p className="text-white">{booking.pickupAddress}</p>
                     </div>
                   </div>
                   <div className="flex gap-3">
                     <MapPin className="w-4 h-4 text-primary/40 mt-0.5 flex-shrink-0" />
                     <div>
-                      <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">Drop-off</p>
+                      <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">{tr("Drop-off")}</p>
                       <p className="text-white">{booking.dropoffAddress}</p>
                     </div>
                   </div>
@@ -274,7 +275,7 @@ export default function BookingConfirmation() {
                     <div className="flex gap-3">
                       <Plane className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">Flight</p>
+                        <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">{tr("Flight")}</p>
                         <p className="text-white">{booking.flightNumber}</p>
                       </div>
                     </div>
@@ -284,15 +285,15 @@ export default function BookingConfirmation() {
 
               {/* Vehicle & Passengers */}
               <div className="text-left bg-white/5 border border-white/8 p-6 sm:p-8 mb-4">
-                <p className="text-xs uppercase tracking-[0.3em] text-primary mb-4">Vehicle &amp; Passengers</p>
+                <p className="text-xs uppercase tracking-[0.3em] text-primary mb-4">{tr("Vehicle & Passengers")}</p>
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   {booking.vehicleClass && (
                     <div className="flex gap-3">
                       <Car className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">Vehicle</p>
+                        <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">{tr("Vehicle")}</p>
                         <p className="text-white capitalize">
-                          {vehicleClasses.find(c => c.id === booking.vehicleClass)?.name ?? booking.vehicleClass}
+                          {tr(vehicleClasses.find(c => c.id === booking.vehicleClass)?.name) ?? booking.vehicleClass}
                         </p>
                       </div>
                     </div>
@@ -301,7 +302,7 @@ export default function BookingConfirmation() {
                     <div className="flex gap-3">
                       <Users className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">Passengers</p>
+                        <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">{tr("Passengers")}</p>
                         <p className="text-white">{booking.passengers}</p>
                       </div>
                     </div>
@@ -310,7 +311,7 @@ export default function BookingConfirmation() {
                     <div className="flex gap-3 col-span-2">
                       <User className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">Passenger</p>
+                        <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">{tr("Passenger")}</p>
                         <p className="text-white">{booking.passengerName}</p>
                       </div>
                     </div>
@@ -319,7 +320,7 @@ export default function BookingConfirmation() {
                     <div className="flex gap-3 col-span-2">
                       <MessageSquare className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">Special Requests</p>
+                        <p className="text-gray-400 uppercase tracking-widest text-xs mb-0.5">{tr("Special Requests")}</p>
                         <p className="text-white">{booking.specialRequests}</p>
                       </div>
                     </div>
@@ -330,30 +331,30 @@ export default function BookingConfirmation() {
               {/* Payment Summary */}
               {booking.priceQuoted != null && (
                 <div className="text-left bg-white/5 border border-primary/20 p-6 sm:p-8 mb-8">
-                  <p className="text-xs uppercase tracking-[0.3em] text-primary mb-4">Payment Summary</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-primary mb-4">{tr("Payment Summary")}</p>
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between text-gray-400">
-                      <span>Subtotal</span>
+                      <span>{tr("Subtotal")}</span>
                       <span>${(booking.priceQuoted + (booking.discountAmount ?? 0)).toFixed(2)}</span>
                     </div>
                     {booking.discountAmount != null && booking.discountAmount > 0 && (
                       <div className="flex justify-between text-green-400">
-                        <span>Promo {booking.promoCode ? `(${booking.promoCode})` : "Discount"}</span>
+                        <span>{tr("Promo {0}", booking.promoCode ? `(${booking.promoCode})` : tr("Discount"))}</span>
                         <span>−${booking.discountAmount.toFixed(2)}</span>
                       </div>
                     )}
                     <div className="flex justify-between pt-2 border-t border-white/10">
-                      <span className="text-white font-semibold">Total {isPaid ? "Charged" : "Due"}</span>
+                      <span className="text-white font-semibold">{tr("Total {0}", isPaid ? tr("Charged") : tr("Due"))}</span>
                       <span className="text-primary font-bold text-lg">${booking.priceQuoted.toFixed(2)}</span>
                     </div>
                     {isPaid && (
                       <div className="flex items-center gap-2 mt-2 text-green-400 text-xs">
                         <CreditCard className="w-3 h-3" />
-                        <span>Payment received — receipt sent to {booking.passengerEmail || "your email"}</span>
+                        <span>{tr("Payment received — receipt sent to {0}", booking.passengerEmail || tr("your email"))}</span>
                       </div>
                     )}
                     {!isPaid && (
-                      <p className="text-xs text-gray-400 mt-1">Invoice will be sent to {booking.passengerEmail || "your email"}</p>
+                      <p className="text-xs text-gray-400 mt-1">{tr("Invoice will be sent to {0}", booking.passengerEmail || tr("your email"))}</p>
                     )}
                   </div>
                 </div>
@@ -372,13 +373,13 @@ export default function BookingConfirmation() {
                 {user && (
                   <Button asChild className="w-full sm:w-auto bg-primary text-black hover:bg-primary/90 font-medium uppercase tracking-widest text-xs px-8 py-6 rounded-none">
                     <Link href={viewBookingsHref}>
-                      View My Bookings
+                      {tr("View My Bookings")}
                     </Link>
                   </Button>
                 )}
                 <Button asChild variant="outline" className="w-full sm:w-auto border-white/20 text-white hover:bg-white hover:text-black font-medium uppercase tracking-widest text-xs px-8 py-6 rounded-none">
                   <Link href="/">
-                    Return Home
+                    {tr("Return Home")}
                   </Link>
                 </Button>
               </div>
@@ -387,8 +388,8 @@ export default function BookingConfirmation() {
 
           {isCancelled && (
             <div className="inline-block bg-white/5 border border-white/10 px-8 py-4">
-              <span className="block text-xs uppercase tracking-widest text-gray-400 mb-1">Reference Number</span>
-              <span className="text-2xl font-mono text-white/40 tracking-widest">RM-{booking.id.toString().padStart(6, "0")}</span>
+              <span className="block text-xs uppercase tracking-widest text-gray-400 mb-1">{tr("Reference Number")}</span>
+              <span className="text-2xl font-mono text-white/40 tracking-widest">{tr("RM-{0}", booking.id.toString().padStart(6, "0"))}</span>
             </div>
           )}
         </div>

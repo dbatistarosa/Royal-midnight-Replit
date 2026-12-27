@@ -19,6 +19,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 // Pages
 import Home from "@/pages/home";
+import { useTr } from "@/lib/i18n";
 const AirportFLL = lazyPage("/airports/fll", () => import("@/pages/airports/fll"));
 const AirportMIA = lazyPage("/airports/mia", () => import("@/pages/airports/mia"));
 const AirportPBI = lazyPage("/airports/pbi", () => import("@/pages/airports/pbi"));
@@ -105,7 +106,8 @@ export const queryClient = new QueryClient({
 
 /** Keeps the menu on screen while the next page's code arrives. */
 function PageSlot({ children }: { children: React.ReactNode }) {
-  return <Suspense fallback={<div role="status" className="min-h-screen grid place-items-center">Loading…</div>}>{children}</Suspense>;
+  const tr = useTr();
+  return <Suspense fallback={<div role="status" className="min-h-screen grid place-items-center">{tr("Loading…")}</div>}>{children}</Suspense>;
 }
 
 function PageViews() {
@@ -144,6 +146,7 @@ function AdminRoute({ component: Component }: { component: React.ComponentType }
 }
 
 function DriverApprovalGate({ children }: { children: React.ReactNode }) {
+  const tr = useTr();
   const { driverRecord, isLoading } = useDriverStatus();
 
   if (isLoading) {
@@ -161,17 +164,17 @@ function DriverApprovalGate({ children }: { children: React.ReactNode }) {
           <div className="w-14 h-14 border border-red-900/30 bg-red-900/10 flex items-center justify-center mx-auto mb-6">
             <XCircle className="w-7 h-7 text-red-500" />
           </div>
-          <h2 className="text-2xl font-serif text-white mb-3">Application Not Approved</h2>
+          <h2 className="text-2xl font-serif text-white mb-3">{tr("Application Not Approved")}</h2>
           <p className="text-gray-400 text-sm leading-relaxed mb-4">
-            We reviewed your application but were unable to approve it at this time.
+            {tr("We reviewed your application but were unable to approve it at this time.")}
           </p>
           {driverRecord.rejectionReason && (
             <div className="bg-red-900/10 border border-red-900/30 p-4 text-left mb-6">
-              <p className="text-xs uppercase tracking-widest text-red-500 mb-1">Reason</p>
-              <p className="text-sm text-gray-300">{driverRecord.rejectionReason}</p>
+              <p className="text-xs uppercase tracking-widest text-red-500 mb-1">{tr("Reason")}</p>
+              <p className="text-sm text-gray-300">{tr(driverRecord.rejectionReason)}</p>
             </div>
           )}
-          <p className="text-xs text-gray-400">Contact support@royalmidnight.com for assistance.</p>
+          <p className="text-xs text-gray-400">{tr("Contact support@royalmidnight.com for assistance.")}</p>
         </div>
       </div>
     );
@@ -184,17 +187,17 @@ function DriverApprovalGate({ children }: { children: React.ReactNode }) {
           <div className="w-14 h-14 border border-primary/30 bg-primary/10 flex items-center justify-center mx-auto mb-6">
             <Clock className="w-7 h-7 text-primary" />
           </div>
-          <h2 className="text-2xl font-serif text-white mb-3">Application Under Review</h2>
+          <h2 className="text-2xl font-serif text-white mb-3">{tr("Application Under Review")}</h2>
           <p className="text-gray-400 text-sm leading-relaxed mb-6">
-            Your application is being reviewed by our fleet team. This typically takes 1–2 business days.
+            {tr("Your application is being reviewed by our fleet team. This typically takes 1–2 business days.")}
           </p>
           <div className="bg-primary/5 border border-primary/20 p-4 mb-6 text-left">
-            <p className="text-xs uppercase tracking-widest text-primary mb-1">Billing &amp; Payment</p>
+            <p className="text-xs uppercase tracking-widest text-primary mb-1">{tr("Billing & Payment")}</p>
             <p className="text-sm text-gray-400 leading-relaxed">
-              Once approved, you will receive an email with instructions for setting up your payment and billing information.
+              {tr("Once approved, you will receive an email with instructions for setting up your payment and billing information.")}
             </p>
           </div>
-          <p className="text-xs text-gray-400">Questions? Contact support@royalmidnight.com</p>
+          <p className="text-xs text-gray-400">{tr("Questions? Contact support@royalmidnight.com")}</p>
         </div>
       </div>
     );

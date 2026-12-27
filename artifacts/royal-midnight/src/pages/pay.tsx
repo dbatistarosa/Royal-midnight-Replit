@@ -5,6 +5,7 @@ import { Loader2, Calendar, MapPin, Car } from "lucide-react";
 import { API_BASE, PHONE_DISPLAY, PHONE_TEL } from "@/lib/constants";
 import { StripePaymentForm } from "@/components/payment/StripePaymentForm";
 import { formatFlorida } from "@/lib/floridaTime";
+import { useTr } from "@/lib/i18n";
 
 /**
  * Payment link for an unpaid web checkout, sent by the team from Checkout
@@ -31,6 +32,7 @@ type Booking = {
 const MIN_LEAD_MS = 2 * 60 * 60 * 1000;
 
 export default function PayPage() {
+  const tr = useTr();
   const [, params] = useRoute("/pay/:token");
   const [, setLocation] = useLocation();
   const token = params?.token ?? "";
@@ -48,7 +50,7 @@ export default function PayPage() {
         if (!r.ok) throw new Error("This payment link is not valid.");
         setBooking((await r.json()) as Booking);
       })
-      .catch((e: Error) => setLoadError(e.message));
+      .catch((e: Error) => setLoadError(tr(e.message)));
   }, [token]);
 
   const confirmationUrl = `/booking-confirmation/${token}`;
@@ -73,7 +75,7 @@ export default function PayPage() {
       setPublishableKey(pk);
       setClientSecret(data.clientSecret);
     } catch (e) {
-      setPayError(e instanceof Error ? e.message : "Could not start the payment.");
+      setPayError(e instanceof Error ? tr(e.message) : tr("Could not start the payment."));
     } finally {
       setStarting(false);
     }
@@ -95,36 +97,36 @@ export default function PayPage() {
   return (
     <div className="min-h-screen bg-[#050505] pt-28 pb-20 px-4">
       <Helmet>
-        <title>Complete your reservation | Royal Midnight</title>
+        <title>{tr("Complete your reservation | Royal Midnight")}</title>
         <meta name="robots" content="noindex" />
       </Helmet>
       <div className="max-w-lg mx-auto border border-white/10 bg-white/[0.02] p-6 sm:p-8 space-y-6">
-        <h1 className="font-serif text-2xl text-white">Complete your reservation</h1>
+        <h1 className="font-serif text-2xl text-white">{tr("Complete your reservation")}</h1>
 
-        {loadError && <p className="text-red-400 text-sm">{loadError}</p>}
+        {loadError && <p className="text-red-400 text-sm">{tr(loadError)}</p>}
         {!booking && !loadError && <Loader2 className="w-6 h-6 animate-spin text-primary" />}
 
         {booking && (
           <>
             <div className="space-y-3 text-sm text-gray-300">
               <p className="flex gap-2"><Calendar className="w-4 h-4 text-primary shrink-0 mt-0.5" />{formatFlorida(booking.pickupAt, "EEE, MMM d yyyy · h:mm a 'ET'")}</p>
-              <p className="flex gap-2"><MapPin className="w-4 h-4 text-primary shrink-0 mt-0.5" /><span>{booking.pickupAddress}<br /><span className="text-gray-400">to</span> {booking.dropoffAddress}</span></p>
+              <p className="flex gap-2"><MapPin className="w-4 h-4 text-primary shrink-0 mt-0.5" /><span>{booking.pickupAddress}<br /><span className="text-gray-400">{tr("to")}</span> {booking.dropoffAddress}</span></p>
               {booking.vehicleClass && <p className="flex gap-2"><Car className="w-4 h-4 text-primary shrink-0 mt-0.5" />{booking.vehicleClass}</p>}
             </div>
             <div className="flex justify-between items-baseline border-t border-white/10 pt-4">
-              <span className="text-gray-400 text-sm uppercase tracking-widest">Total</span>
+              <span className="text-gray-400 text-sm uppercase tracking-widest">{tr("Total")}</span>
               <span className="text-white text-2xl font-semibold">${(booking.priceQuoted ?? 0).toFixed(2)}</span>
             </div>
 
             {booking.status !== "awaiting_payment" ? (
               <div className="space-y-3">
-                <p className="text-gray-300 text-sm">This reservation no longer needs payment.</p>
-                <Link href={confirmationUrl} className="text-primary text-sm underline">View your reservation</Link>
+                <p className="text-gray-300 text-sm">{tr("This reservation no longer needs payment.")}</p>
+                <Link href={confirmationUrl} className="text-primary text-sm underline">{tr("View your reservation")}</Link>
               </div>
             ) : !payable ? (
               <p className="text-gray-300 text-sm">
-                This pickup is too close to pay online. Please call us at{" "}
-                <a href={`tel:${PHONE_TEL}`} className="text-primary underline">{PHONE_DISPLAY}</a> and we'll help you.
+                {tr("This pickup is too close to pay online. Please call us at ")}
+                <a href={`tel:${PHONE_TEL}`} className="text-primary underline">{PHONE_DISPLAY}</a>{tr(" and we'll help you.")}
               </p>
             ) : clientSecret && publishableKey ? (
               <StripePaymentForm
@@ -134,7 +136,7 @@ export default function PayPage() {
                 returnUrl={`${baseUrl}${confirmationUrl}`}
                 onSuccess={onPaid}
                 onProcessing={onPaid}
-                onError={(msg) => setPayError(msg)}
+                onError={(msg) => setPayError(tr(msg))}
               />
             ) : (
               <button
@@ -143,10 +145,10 @@ export default function PayPage() {
                 disabled={starting}
                 className="w-full h-12 bg-primary text-black font-semibold uppercase tracking-widest text-sm disabled:opacity-60"
               >
-                {starting ? "Loading…" : `Pay $${(booking.priceQuoted ?? 0).toFixed(2)}`}
+                {starting ? tr("Loading…") : tr("Pay ${0}", (booking.priceQuoted ?? 0).toFixed(2))}
               </button>
             )}
-            {payError && <p className="text-red-400 text-sm">{payError}</p>}
+            {payError && <p className="text-red-400 text-sm">{tr(payError)}</p>}
           </>
         )}
       </div>

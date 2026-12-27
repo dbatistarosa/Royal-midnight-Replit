@@ -3,6 +3,7 @@ export type LoginCredentials = {
   password: string;
 };
 
+/** `message` is an English text; the screen shows it through tr(). */
 export type LoginValidation =
   | { ok: true }
   | { ok: false; message: string };
@@ -18,12 +19,12 @@ export function validateLoginCredentials(credentials: LoginCredentials): LoginVa
   const email = credentials.email.trim();
   const password = credentials.password.trim();
 
-  if (!email && !password) return { ok: false, message: "Ingresa tu correo y contraseña." };
-  if (!email) return { ok: false, message: "Ingresa tu correo electrónico." };
+  if (!email && !password) return { ok: false, message: "Enter your email and password." };
+  if (!email) return { ok: false, message: "Enter your email." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { ok: false, message: "Ingresa un correo electrónico válido." };
+    return { ok: false, message: "Enter a valid email." };
   }
-  if (!password) return { ok: false, message: "Ingresa tu contraseña." };
+  if (!password) return { ok: false, message: "Enter your password." };
 
   return { ok: true };
 }

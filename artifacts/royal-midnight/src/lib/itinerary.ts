@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 export type CharterMode = "route" | "hourly";
 
 /**
@@ -32,7 +33,7 @@ export function drivingSummary({ estimatedDistance, estimatedDuration }: {
   estimatedDuration: number;
 }): string | null {
   if (!estimatedDistance) return null;
-  return `${estimatedDistance} mi · ${drivingTime(estimatedDuration)} driving`;
+  return tr("{0} mi · {1} driving", estimatedDistance, drivingTime(estimatedDuration));
 }
 
 /** Hourly service is sold to go somewhere and wait, so it always shows a stop
@@ -55,12 +56,12 @@ export function hourlyFit(route: HourlyRoute, hours: number): { fits: boolean; h
   const included = hours * route.milesPerHour;
   const { hoursNeeded } = route;
   if (route.miles > included) {
-    return { fits: false, hoursNeeded, message: `This trip is ${route.miles} miles in total. ${hours} hours include ${included} miles for the whole trip, so it needs at least ${hoursNeeded} hours.` };
+    return { fits: false, hoursNeeded, message: tr("This trip is {0} miles in total. {1} hours include {2} miles for the whole trip, so it needs at least {3} hours.", route.miles, hours, included, hoursNeeded) };
   }
   if (route.minutes > hours * 60) {
-    return { fits: false, hoursNeeded, message: `Driving this trip takes about ${drivingTime(route.minutes)}, so it needs at least ${hoursNeeded} hours.` };
+    return { fits: false, hoursNeeded, message: tr("Driving this trip takes about {0}, so it needs at least {1} hours.", drivingTime(route.minutes), hoursNeeded) };
   }
-  return { fits: true, hoursNeeded, message: `This trip is ${route.miles} of the ${included} miles included in ${hours} hours.` };
+  return { fits: true, hoursNeeded, message: tr("This trip is {0} of the {1} miles included in {2} hours.", route.miles, included, hours) };
 }
 
 /** The itinerary to measure, or null while an address is still being typed.

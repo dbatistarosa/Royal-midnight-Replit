@@ -1,7 +1,8 @@
-﻿import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import { LayoutDashboard, History, DollarSign, User, Loader2, ChevronDown, ChevronUp, Star, MapPin, Phone, Car, Users, Briefcase, Plane, MessageSquare, Navigation, Route, MapPinCheck, PlayCircle, FlagTriangleRight, Clock, BarChart2, Thermometer, Music, Volume2, Coffee, DoorOpen, Tag, FileText, AlertTriangle, ShieldOff, XCircle, Upload } from "lucide-react";
-import { format, differenceInDays, parseISO, isValid } from "date-fns";
+import { differenceInDays, parseISO, isValid } from "date-fns";
+import { format } from "@/lib/formatDate";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { useDriverStatus } from "@/contexts/driverStatus";
 import { useAuth } from "@/contexts/auth";
@@ -18,6 +19,7 @@ import { CharterTimer } from "@/components/CharterTimer";
 import { TripRouteMap } from "@/components/maps/TripRouteMap";
 import { FlightStatusPanel } from "@/components/booking/FlightStatusPanel";
 import { formatFlorida } from "@/lib/floridaTime";
+import { tr, useTr } from "@/lib/i18n";
 
 const LOCATION_LS_KEY = "rm_driver_location_sharing";
 
@@ -136,6 +138,7 @@ const inputClass = "bg-white/5 border-white/10 text-white rounded-none h-11";
 const MANUAL_STATUSES: DriverAvailability[] = ["available", "on_break", "unavailable"];
 
 function StatusToggle({ driverId, currentStatus, authHeader, inTrip }: { driverId: number; currentStatus: string; authHeader: string; inTrip: boolean }) {
+  const tr = useTr();
   const [open, setOpen] = useState(false);
   const [localStatus, setLocalStatus] = useState<DriverAvailability>(
     ["available", "on_break", "unavailable"].includes(currentStatus)
@@ -177,7 +180,7 @@ function StatusToggle({ driverId, currentStatus, authHeader, inTrip }: { driverI
         className={`flex items-center gap-2 px-4 py-2 border text-sm font-medium transition-colors ${cfg.bg} ${cfg.border} ${cfg.color}`}
       >
         {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <span className={`w-2 h-2 rounded-full ${cfg.dot}`} />}
-        {cfg.label}
+        {tr(cfg.label)}
         <ChevronDown className={`w-3 h-3 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
@@ -191,7 +194,7 @@ function StatusToggle({ driverId, currentStatus, authHeader, inTrip }: { driverI
               className={`w-full flex items-center gap-2 px-4 py-3 text-sm text-left transition-colors hover:bg-muted/50 ${key === localStatus ? c.color : "text-foreground"}`}
             >
               <span className={`w-2 h-2 rounded-full ${c.dot}`} />
-              {c.label}
+              {tr(c.label)}
             </button>
             );
           })}
@@ -202,6 +205,7 @@ function StatusToggle({ driverId, currentStatus, authHeader, inTrip }: { driverI
 }
 
 function LocationShareToggle({ driverId, authHeader }: { driverId: number; authHeader: string }) {
+  const tr = useTr();
   const { toast } = useToast();
 
   // Whether geolocation is actively running in this session.
@@ -235,7 +239,7 @@ function LocationShareToggle({ driverId, authHeader }: { driverId: number; authH
   // Must only be called from a user gesture (click handler) to satisfy iOS Safari.
   const startSharing = useCallback(() => {
     if (!navigator.geolocation) {
-      setGeoError("Geolocation is not supported by this browser.");
+      setGeoError(tr("Geolocation is not supported by this browser."));
       return;
     }
 
@@ -248,7 +252,7 @@ function LocationShareToggle({ driverId, authHeader }: { driverId: number; authH
         setGeoError(null);
       },
       (err) => {
-        setGeoError(err.message || "Location access denied.");
+        setGeoError(tr(err.message) || tr("Location access denied."));
         setSharing(false);
         localStorage.setItem(LOCATION_LS_KEY, "false");
       },
@@ -294,7 +298,7 @@ function LocationShareToggle({ driverId, authHeader }: { driverId: number; authH
     setSharing(true);
     startSharing();
     localStorage.setItem(LOCATION_LS_KEY, "true");
-    toast({ title: "Location sharing enabled", description: "Your position will update every 5 seconds." });
+    toast({ title: tr("Location sharing enabled"), description: tr("Your position will update every 5 seconds.") });
   };
 
   const disable = () => {
@@ -302,7 +306,7 @@ function LocationShareToggle({ driverId, authHeader }: { driverId: number; authH
     setSharing(false);
     setPendingResume(false);
     localStorage.setItem(LOCATION_LS_KEY, "false");
-    toast({ title: "Location sharing disabled", description: "Dispatch will no longer see your position." });
+    toast({ title: tr("Location sharing disabled"), description: tr("Dispatch will no longer see your position.") });
   };
 
   return (
@@ -311,42 +315,43 @@ function LocationShareToggle({ driverId, authHeader }: { driverId: number; authH
         <button
           onClick={enable}
           className="flex items-center gap-2 px-4 py-2 border border-amber-400/30 bg-amber-400/10 text-amber-400 text-sm font-medium transition-colors hover:border-amber-400/60"
-          title="Tap to resume location sharing"
+          title={tr("Tap to resume location sharing")}
         >
           <MapPin className="w-4 h-4" />
-          Tap to Resume Sharing
+          {tr("Tap to Resume Sharing")}
         </button>
       ) : sharing ? (
         <button
           onClick={disable}
           className="flex items-center gap-2 px-4 py-2 border border-blue-500/20 bg-blue-500/10 text-blue-400 text-sm font-medium transition-colors"
-          title="Disable location sharing"
+          title={tr("Disable location sharing")}
         >
           <MapPin className="w-4 h-4" />
-          Sharing Location · 5s
+          {tr("Sharing Location · 5s")}
         </button>
       ) : (
         <button
           onClick={enable}
           className="flex items-center gap-2 px-4 py-2 border border-white/10 bg-white/5 text-muted-foreground text-sm font-medium transition-colors hover:text-white"
-          title="Enable location sharing"
+          title={tr("Enable location sharing")}
         >
           <MapPin className="w-4 h-4" />
-          Share Location
+          {tr("Share Location")}
         </button>
       )}
-      {geoError && <span className="text-xs text-red-400 max-w-[200px] text-right">{geoError}</span>}
+      {geoError && <span className="text-xs text-red-400 max-w-[200px] text-right">{tr(geoError)}</span>}
     </div>
   );
 }
 
 function vehicleLabel(vc?: string | null) {
-  if (vc === "business") return "Business Class Sedan";
-  if (vc === "suv") return "Premium SUV";
+  if (vc === "business") return tr("Business Class Sedan");
+  if (vc === "suv") return tr("Premium SUV");
   return vc ?? "—";
 }
 
 function BookingDetailPanel({ booking, showEarnings }: { booking: BookingRow; showEarnings?: boolean }) {
+  const tr = useTr();
   const routeStops = [...(booking.itinerary ?? [])]
     .filter(item => item.kind === "stop")
     .sort((a, b) => a.sequence - b.sequence)
@@ -363,8 +368,8 @@ function BookingDetailPanel({ booking, showEarnings }: { booking: BookingRow; sh
           <div className="flex items-start gap-2">
             <Car className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs uppercase tracking-widest text-gray-400">Vehicle</p>
-              <p className="text-xs text-gray-300">{vehicleLabel(booking.vehicleClass)}</p>
+              <p className="text-xs uppercase tracking-widest text-gray-400">{tr("Vehicle")}</p>
+              <p className="text-xs text-gray-300">{tr(vehicleLabel(booking.vehicleClass))}</p>
             </div>
           </div>
         )}
@@ -372,7 +377,7 @@ function BookingDetailPanel({ booking, showEarnings }: { booking: BookingRow; sh
           <div className="flex items-start gap-2">
             <Users className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs uppercase tracking-widest text-gray-400">Passengers</p>
+              <p className="text-xs uppercase tracking-widest text-gray-400">{tr("Passengers")}</p>
               <p className="text-xs text-gray-300">{booking.passengers}</p>
             </div>
           </div>
@@ -381,8 +386,8 @@ function BookingDetailPanel({ booking, showEarnings }: { booking: BookingRow; sh
           <div className="flex items-start gap-2">
             <Briefcase className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs uppercase tracking-widest text-gray-400">Luggage</p>
-              <p className="text-xs text-gray-300">{booking.luggageCount} {booking.luggageCount === 1 ? "bag" : "bags"}</p>
+              <p className="text-xs uppercase tracking-widest text-gray-400">{tr("Luggage")}</p>
+              <p className="text-xs text-gray-300">{booking.luggageCount} {booking.luggageCount === 1 ? tr("bag") : tr("bags")}</p>
             </div>
           </div>
         )}
@@ -390,7 +395,7 @@ function BookingDetailPanel({ booking, showEarnings }: { booking: BookingRow; sh
           <div className="flex items-start gap-2">
             <Phone className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs uppercase tracking-widest text-gray-400">Phone</p>
+              <p className="text-xs uppercase tracking-widest text-gray-400">{tr("Phone")}</p>
               <p className="text-xs text-gray-300">{booking.passengerPhone}</p>
             </div>
           </div>
@@ -404,18 +409,18 @@ function BookingDetailPanel({ booking, showEarnings }: { booking: BookingRow; sh
           <div className="flex items-start gap-2">
             <DollarSign className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs uppercase tracking-widest text-gray-400">Your Earnings</p>
+              <p className="text-xs uppercase tracking-widest text-gray-400">{tr("Your Earnings")}</p>
               <p className="text-xs text-primary font-semibold">${booking.driverEarnings.toFixed(2)}</p>
               {/* Broken down when it is more than just the fare, so the driver
                   can check the number rather than take it on trust. */}
               {(booking.driverExtrasEarnings ?? 0) > 0 && (
                 <p className="text-xs text-emerald-400/80">
-                  incl. ${booking.driverExtrasEarnings!.toFixed(2)} add-ons
+                  {tr("incl. ${0} add-ons", booking.driverExtrasEarnings!.toFixed(2))}
                 </p>
               )}
               {(booking.driverOvertimeEarnings ?? 0) > 0 && (
                 <p className="text-xs text-amber-300/80">
-                  incl. ${booking.driverOvertimeEarnings!.toFixed(2)} extra time
+                  {tr("incl. ${0} extra time", booking.driverOvertimeEarnings!.toFixed(2))}
                 </p>
               )}
             </div>
@@ -426,7 +431,7 @@ function BookingDetailPanel({ booking, showEarnings }: { booking: BookingRow; sh
         <div className="flex items-start gap-2 pt-1">
           <MessageSquare className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
           <div>
-            <p className="text-xs uppercase tracking-widest text-gray-400 mb-0.5">Special Requests</p>
+            <p className="text-xs uppercase tracking-widest text-gray-400 mb-0.5">{tr("Special Requests")}</p>
             <p className="text-xs text-gray-400 italic">{booking.specialRequests}</p>
           </div>
         </div>
@@ -437,13 +442,13 @@ function BookingDetailPanel({ booking, showEarnings }: { booking: BookingRow; sh
       <CharterDetails booking={booking} audience="driver" />
       {booking.charterMode === "hourly" && (booking.itinerary?.length ?? 0) > 0 && (
         <div className="border border-white/10 bg-white/[0.02] p-3 space-y-2">
-          <p className="text-xs uppercase tracking-widest text-primary">Hourly itinerary</p>
+          <p className="text-xs uppercase tracking-widest text-primary">{tr("Hourly itinerary")}</p>
           {[...(booking.itinerary ?? [])].sort((a, b) => a.sequence - b.sequence).map(item => (
             <div key={item.id} className="flex items-start gap-2 text-xs">
               <span className={item.arrivedAt ? "text-green-400" : "text-gray-400"}>{item.arrivedAt ? "✓" : "○"}</span>
               <div>
                 <span className="text-gray-400 uppercase tracking-wider mr-2">
-                  {item.kind === "final" ? "Final" : `Stop ${item.sequence + 1}`}
+                  {item.kind === "final" ? tr("Final") : tr("Stop {0}", item.sequence + 1)}
                 </span>
                 <span className="text-gray-200">{item.address}</span>
               </div>
@@ -497,6 +502,7 @@ function TripActionButton({
   itinerary?: BookingRow["itinerary"];
   onRefresh: () => void;
 }) {
+  const tr = useTr();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [, setTick] = useState(0);
@@ -521,20 +527,20 @@ function TripActionButton({
         headers: { Authorization: authHeader },
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: "Request failed" })) as { error?: string };
-        toast({ title: "Error", description: err.error ?? "Could not update trip status.", variant: "destructive" });
+        const err = await res.json().catch(() => ({ error: tr("Request failed") })) as { error?: string };
+        toast({ title: tr("Error"), description: tr(err.error) ?? tr("Could not update trip status."), variant: "destructive" });
         return;
       }
       const STATUS_SUCCESS: Record<string, string> = {
-        "on-way":      "Status updated — passenger notified you're on the way.",
-        "on-location": "Status updated — passenger notified you've arrived.",
-        "start":       "Trip started. Safe driving!",
-        "complete":    "Trip completed. Great job!",
+        "on-way":      tr("Status updated — passenger notified you're on the way."),
+        "on-location": tr("Status updated — passenger notified you've arrived."),
+        "start":       tr("Trip started. Safe driving!"),
+        "complete":    tr("Trip completed. Great job!"),
       };
-      toast({ title: "Trip updated", description: STATUS_SUCCESS[path] ?? "Trip status updated." });
+      toast({ title: tr("Trip updated"), description: tr(STATUS_SUCCESS[path]) ?? tr("Trip status updated.") });
       onRefresh();
     } catch {
-      toast({ title: "Network error", description: "Could not reach the server. Please try again.", variant: "destructive" });
+      toast({ title: tr("Network error"), description: tr("Could not reach the server. Please try again."), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -549,10 +555,10 @@ function TripActionButton({
       });
       const body = await res.json().catch(() => ({})) as { error?: string };
       if (!res.ok) {
-        toast({ title: "Error", description: body.error ?? "Could not update the itinerary.", variant: "destructive" });
+        toast({ title: tr("Error"), description: tr(body.error) ?? tr("Could not update the itinerary."), variant: "destructive" });
         return;
       }
-      toast({ title: action === "arrive" ? "Arrival recorded" : "Trip resumed", description: "The hourly timer is still running." });
+      toast({ title: action === "arrive" ? tr("Arrival recorded") : tr("Trip resumed"), description: tr("The hourly timer is still running.") });
       onRefresh();
     } finally {
       setLoading(false);
@@ -569,22 +575,22 @@ function TripActionButton({
       if (!res.ok) throw new Error("Failed");
       setChecklistDone(true);
       setShowChecklist(false);
-      toast({ title: "Pre-ride checklist complete", description: "You can now mark yourself On the Way." });
+      toast({ title: tr("Pre-ride checklist complete"), description: tr("You can now mark yourself On the Way.") });
     } catch {
-      toast({ title: "Error", description: "Could not save checklist.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not save checklist."), variant: "destructive" });
     } finally {
       setLoading(false);
     }
   };
 
   if (currentStatus === "confirmed") {
-    const minsLabel = onWayDisabled ? `${Math.ceil(minsUntilPickup - 60)} min until unlock` : null;
+    const minsLabel = onWayDisabled ? tr("{0} min until unlock", Math.ceil(minsUntilPickup - 60)) : null;
     const allChecked = checked.size === CHECKLIST_ITEMS.length;
 
     if (!checklistDone && showChecklist) {
       return (
         <div className="border border-primary/30 bg-primary/5 p-3 space-y-2">
-          <p className="text-xs uppercase tracking-widest text-primary mb-2">Pre-Ride Checklist</p>
+          <p className="text-xs uppercase tracking-widest text-primary mb-2">{tr("Pre-Ride Checklist")}</p>
           {CHECKLIST_ITEMS.map((item, i) => (
             <label key={i} className="flex items-center gap-2 cursor-pointer text-xs text-gray-300">
               <input
@@ -597,7 +603,7 @@ function TripActionButton({
                 })}
                 className="accent-primary w-3.5 h-3.5"
               />
-              {item}
+              {tr(item)}
             </label>
           ))}
           <div className="flex gap-2 pt-1">
@@ -607,10 +613,10 @@ function TripActionButton({
               className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs uppercase tracking-widest bg-primary text-black font-semibold disabled:opacity-40"
             >
               {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
-              Confirm & Continue
+              {tr("Confirm & Continue")}
             </button>
             <button onClick={() => setShowChecklist(false)} className="px-3 py-2 text-xs text-muted-foreground border border-white/10">
-              Cancel
+              {tr("Cancel")}
             </button>
           </div>
         </div>
@@ -624,12 +630,12 @@ function TripActionButton({
             onClick={() => setShowChecklist(true)}
             className="w-full flex items-center justify-center gap-2 py-2 text-xs uppercase tracking-widest border border-primary/30 text-primary/80 hover:border-primary hover:text-primary transition-colors"
           >
-            <Clock className="w-3.5 h-3.5" /> Complete Pre-Ride Checklist
+            <Clock className="w-3.5 h-3.5" />{tr(" Complete Pre-Ride Checklist")}
           </button>
         )}
         {checklistDone && (
           <div className="flex items-center gap-1.5 text-xs text-green-400 justify-center py-1">
-            <FlagTriangleRight className="w-3 h-3" /> Checklist complete
+            <FlagTriangleRight className="w-3 h-3" />{tr(" Checklist complete")}
           </div>
         )}
         <button
@@ -640,9 +646,9 @@ function TripActionButton({
           {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Navigation className="w-3.5 h-3.5" />}
           {onWayDisabled ? (
             <span className="flex items-center gap-1.5">
-              On the Way <span className="font-normal opacity-60">({minsLabel})</span>
+              {tr("On the Way ")}<span className="font-normal opacity-60">({tr(minsLabel)})</span>
             </span>
-          ) : !checklistDone ? "Complete Checklist First" : "On the Way"}
+          ) : !checklistDone ? tr("Complete Checklist First") : tr("On the Way")}
         </button>
       </div>
     );
@@ -656,7 +662,7 @@ function TripActionButton({
         className="w-full flex items-center justify-center gap-2 py-2.5 text-xs uppercase tracking-widest bg-sky-500 text-white font-semibold hover:bg-sky-500/90 transition-colors disabled:opacity-50"
       >
         {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MapPinCheck className="w-3.5 h-3.5" />}
-        Arrived at Location
+        {tr("Arrived at Location")}
       </button>
     );
   }
@@ -669,7 +675,7 @@ function TripActionButton({
         className="w-full flex items-center justify-center gap-2 py-2.5 text-xs uppercase tracking-widest bg-violet-500 text-white font-semibold hover:bg-violet-500/90 transition-colors disabled:opacity-50"
       >
         {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <PlayCircle className="w-3.5 h-3.5" />}
-        Start Trip (Passenger In Car)
+        {tr("Start Trip (Passenger In Car)")}
       </button>
     );
   }
@@ -685,7 +691,7 @@ function TripActionButton({
           className="w-full flex items-center justify-center gap-2 py-2.5 text-xs uppercase tracking-widest bg-violet-600 text-white font-semibold hover:bg-violet-500 transition-colors disabled:opacity-50"
         >
           {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MapPinCheck className="w-3.5 h-3.5" />}
-          {currentStop.kind === "final" ? "Arrived at Final Destination" : `Arrived at Stop ${currentStop.sequence + 1}`}
+          {currentStop.kind === "final" ? tr("Arrived at Final Destination") : tr("Arrived at Stop {0}", currentStop.sequence + 1)}
         </button>
       );
     }
@@ -697,7 +703,7 @@ function TripActionButton({
           className="w-full flex items-center justify-center gap-2 py-2.5 text-xs uppercase tracking-widest bg-blue-600 text-white font-semibold hover:bg-blue-500 transition-colors disabled:opacity-50"
         >
           {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <PlayCircle className="w-3.5 h-3.5" />}
-          Passenger Back in Vehicle — Continue
+          {tr("Passenger Back in Vehicle — Continue")}
         </button>
       );
     }
@@ -708,7 +714,7 @@ function TripActionButton({
         className="w-full flex items-center justify-center gap-2 py-2.5 text-xs uppercase tracking-widest bg-green-600 text-white font-semibold hover:bg-green-600/90 transition-colors disabled:opacity-50"
       >
         {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FlagTriangleRight className="w-3.5 h-3.5" />}
-        Complete Trip (Drop Off)
+        {tr("Complete Trip (Drop Off)")}
       </button>
     );
   }
@@ -717,6 +723,7 @@ function TripActionButton({
 }
 
 function BookingCard({ booking, authHeader, onRefresh }: { booking: BookingRow; authHeader?: string; onRefresh?: () => void }) {
+  const tr = useTr();
   const [expanded, setExpanded] = useState(false);
   const hasTripActions = authHeader && onRefresh && ["confirmed", "on_way", "on_location", "in_progress"].includes(booking.status);
   const badgeClass = TRIP_STATUS_BADGE[booking.status] ?? "bg-muted/30 text-muted-foreground border-border";
@@ -730,7 +737,7 @@ function BookingCard({ booking, authHeader, onRefresh }: { booking: BookingRow; 
         </div>
         <div className="flex flex-col items-end gap-1.5">
           <span className={`text-xs px-2 py-1 border capitalize ${badgeClass}`}>
-            {booking.status.replace(/_/g, " ")}
+            {tr(booking.status.replace(/_/g, " "))}
           </span>
           {booking.driverEarnings != null && (
             <span className="text-sm font-semibold text-primary tabular-nums">
@@ -753,19 +760,19 @@ function BookingCard({ booking, authHeader, onRefresh }: { booking: BookingRow; 
         {booking.estimatedDistanceMiles != null && (
           <span className="inline-flex items-center gap-1.5">
             <Route className="w-3.5 h-3.5 text-primary" />
-            {booking.estimatedDistanceMiles.toFixed(1)} miles
+            {tr("{0} miles", booking.estimatedDistanceMiles.toFixed(1))}
           </span>
         )}
         {booking.estimatedDurationMinutes != null && (
           <span className="inline-flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-primary" />
-            About {Math.max(1, Math.round(booking.estimatedDurationMinutes))} min driving
+            {tr("About {0} min driving", Math.max(1, Math.round(booking.estimatedDurationMinutes)))}
           </span>
         )}
         {booking.charterMode === "hourly" && booking.charterHours != null && (
           <span className="inline-flex items-center gap-1.5 text-primary">
             <Clock className="w-3.5 h-3.5" />
-            {booking.charterHours} hr service
+            {tr("{0} hr service", booking.charterHours)}
           </span>
         )}
       </div>
@@ -777,9 +784,9 @@ function BookingCard({ booking, authHeader, onRefresh }: { booking: BookingRow; 
         className="mt-3 w-full flex items-center justify-center gap-1.5 text-xs uppercase tracking-widest text-gray-400 hover:text-primary transition-colors py-1.5"
       >
         {expanded ? (
-          <><ChevronUp className="w-3 h-3" /> Hide Details</>
+          <><ChevronUp className="w-3 h-3" />{tr(" Hide Details")}</>
         ) : (
-          <><ChevronDown className="w-3 h-3" /> See Details</>
+          <><ChevronDown className="w-3 h-3" />{tr(" See Details")}</>
         )}
       </button>
 
@@ -826,6 +833,7 @@ function AvailableRideCard({
   onAccepted: (b: BookingRow) => void;
   onRejected: (id: number) => void;
 }) {
+  const tr = useTr();
   const [accepting, setAccepting] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [vehicles, setVehicles] = useState<DriverVehicle[] | null>(null);
@@ -848,12 +856,12 @@ function AvailableRideCard({
         body: vehicleId != null ? JSON.stringify({ vehicleId }) : undefined,
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: "Failed to accept" })) as { error?: string };
-        toast({ title: "Could not accept ride", description: err.error ?? "Please try again.", variant: "destructive" });
+        const err = await res.json().catch(() => ({ error: tr("Failed to accept") })) as { error?: string };
+        toast({ title: tr("Could not accept ride"), description: tr(err.error) ?? tr("Please try again."), variant: "destructive" });
         return;
       }
       const updated = await res.json() as BookingRow;
-      toast({ title: "Ride accepted", description: `Trip #${booking.id} is now yours.` });
+      toast({ title: tr("Ride accepted"), description: tr("Trip #{0} is now yours.", booking.id) });
       onAccepted(updated);
     } finally {
       setAccepting(false);
@@ -870,8 +878,8 @@ function AvailableRideCard({
       setVehicles(compatible);
       if (compatible.length === 0) {
         toast({
-          title: "No compatible vehicle",
-          description: "Register a vehicle in this category with enough passenger and luggage capacity before accepting this trip.",
+          title: tr("No compatible vehicle"),
+          description: tr("Register a vehicle in this category with enough passenger and luggage capacity before accepting this trip."),
           variant: "destructive",
         });
         return;
@@ -901,7 +909,7 @@ function AvailableRideCard({
         </div>
         <div className="flex flex-col items-end gap-1.5">
           <span className="text-xs px-2 py-1 bg-primary/10 text-primary border border-primary/20">
-            Available
+            {tr("Available")}
           </span>
           {booking.driverEarnings != null && (
             <span className="text-sm font-semibold text-primary tabular-nums">
@@ -936,7 +944,7 @@ function AvailableRideCard({
                 : "border-white/15 bg-white/5 text-gray-400"
             }`}
           >
-            {e.name}{e.quantity > 1 ? ` ×${e.quantity}` : ""}
+            {tr(e.name)}{e.quantity > 1 ? ` ×${e.quantity}` : ""}
             {e.paidToDriver && <span className="text-emerald-400/70">+${Number(e.total).toFixed(0)}</span>}
           </span>
         ))}
@@ -949,9 +957,9 @@ function AvailableRideCard({
         className="mt-3 w-full flex items-center justify-center gap-1.5 text-xs uppercase tracking-widest text-gray-400 hover:text-primary transition-colors py-1"
       >
         {expanded ? (
-          <><ChevronUp className="w-3 h-3" /> Hide Details</>
+          <><ChevronUp className="w-3 h-3" />{tr(" Hide Details")}</>
         ) : (
-          <><ChevronDown className="w-3 h-3" /> See Details</>
+          <><ChevronDown className="w-3 h-3" />{tr(" See Details")}</>
         )}
       </button>
 
@@ -960,24 +968,24 @@ function AvailableRideCard({
           onClick={() => onRejected(booking.id)}
           className="flex-1 py-2 text-xs uppercase tracking-widest border border-white/20 text-muted-foreground hover:border-red-500/50 hover:text-red-400 transition-colors"
         >
-          Reject
+          {tr("Reject")}
         </button>
         <button
           onClick={handleAccept}
           disabled={accepting}
           className="flex-1 py-2 text-xs uppercase tracking-widest bg-primary text-black font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
         >
-          {accepting ? "Accepting..." : "Accept"}
+          {accepting ? tr("Accepting...") : tr("Accept")}
         </button>
       </div>
 
       {/* Vehicle picker — shown when driver has multiple registered vehicles */}
       {showVehiclePicker && vehicles && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="bg-card border border-border w-full max-w-sm">
+          <div className="bg-card border border-border w-full max-h-[90vh] overflow-y-auto max-w-sm">
             <div className="px-6 py-5 border-b border-border">
-              <h3 className="font-serif text-lg">Which vehicle?</h3>
-              <p className="text-xs text-muted-foreground mt-1">Select the vehicle you'll use for this trip.</p>
+              <h3 className="font-serif text-lg">{tr("Which vehicle?")}</h3>
+              <p className="text-xs text-muted-foreground mt-1">{tr("Select the vehicle you'll use for this trip.")}</p>
             </div>
             <div className="p-4 space-y-2">
               {vehicles.map(v => (
@@ -986,20 +994,20 @@ function AvailableRideCard({
                   onClick={() => setSelectedVehicleId(v.id)}
                   className={`w-full text-left px-4 py-3 border text-sm transition-all ${selectedVehicleId === v.id ? "border-primary/50 bg-primary/5 text-white" : "border-white/10 text-muted-foreground hover:border-white/20"}`}
                 >
-                  {[v.color, v.year, v.make, v.model].filter(Boolean).join(" ") || `Vehicle #${v.id}`}
+                  {[v.color, v.year, v.make, v.model].filter(Boolean).join(" ") || tr("Vehicle #{0}", v.id)}
                   {v.regPlate && <span className="ml-2 font-mono text-xs text-muted-foreground">({v.regPlate})</span>}
-                  {v.isDefault && <span className="ml-2 text-xs text-primary uppercase tracking-widest">default</span>}
+                  {v.isDefault && <span className="ml-2 text-xs text-primary uppercase tracking-widest">{tr("default")}</span>}
                 </button>
               ))}
             </div>
             <div className="px-4 pb-5 flex gap-3">
-              <button onClick={() => setShowVehiclePicker(false)} className="flex-1 py-2 text-xs uppercase tracking-widest border border-white/20 text-muted-foreground hover:bg-white/5">Cancel</button>
+              <button onClick={() => setShowVehiclePicker(false)} className="flex-1 py-2 text-xs uppercase tracking-widest border border-white/20 text-muted-foreground hover:bg-white/5">{tr("Cancel")}</button>
               <button
                 onClick={async () => { setShowVehiclePicker(false); await doAccept(selectedVehicleId ?? undefined); }}
                 disabled={accepting || selectedVehicleId == null}
                 className="flex-1 py-2 text-xs uppercase tracking-widest bg-primary text-black font-semibold hover:bg-primary/90 disabled:opacity-50"
               >
-                {accepting ? "Accepting..." : "Confirm"}
+                {accepting ? tr("Accepting...") : tr("Confirm")}
               </button>
             </div>
           </div>
@@ -1010,6 +1018,7 @@ function AvailableRideCard({
 }
 
 function TabAvailable({ authHeader, driverId, onRideAccepted }: { authHeader: string; driverId?: number; onRideAccepted?: () => void }) {
+  const tr = useTr();
   const [trips, setTrips] = useState<BookingRow[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -1066,13 +1075,14 @@ function TabAvailable({ authHeader, driverId, onRideAccepted }: { authHeader: st
     </div>
   ) : (
     <div className="bg-card border border-border p-8 text-center text-muted-foreground text-sm">
-      No open trips available right now.
+      {tr("No open trips available right now.")}
     </div>
   );
 }
 
 // Active Rides: bookings assigned to this driver that haven't started yet (pending / confirmed)
 function TabActiveRides({ driverId, authHeader, refreshKey }: { driverId: number; authHeader: string; refreshKey?: number }) {
+  const tr = useTr();
   const [rides, setRides] = useState<BookingRow[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -1096,12 +1106,13 @@ function TabActiveRides({ driverId, authHeader, refreshKey }: { driverId: number
       ))}
     </div>
   ) : (
-    <div className="bg-card border border-border p-8 text-center text-muted-foreground text-sm">No upcoming rides at this time.</div>
+    <div className="bg-card border border-border p-8 text-center text-muted-foreground text-sm">{tr("No upcoming rides at this time.")}</div>
   );
 }
 
 // In Progress: bookings where the driver has started the trip sequence
 function TabInProgress({ driverId, authHeader, refreshKey }: { driverId: number; authHeader: string; refreshKey?: number }) {
+  const tr = useTr();
   const [rides, setRides] = useState<BookingRow[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -1125,11 +1136,12 @@ function TabInProgress({ driverId, authHeader, refreshKey }: { driverId: number;
       ))}
     </div>
   ) : (
-    <div className="bg-card border border-border p-8 text-center text-muted-foreground text-sm">No trips currently in progress.</div>
+    <div className="bg-card border border-border p-8 text-center text-muted-foreground text-sm">{tr("No trips currently in progress.")}</div>
   );
 }
 
 function TabEarnings({ driverId, authHeader }: { driverId: number; authHeader: string }) {
+  const tr = useTr();
   const [earnings, setEarnings] = useState<EarningsData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -1147,13 +1159,13 @@ function TabEarnings({ driverId, authHeader }: { driverId: number; authHeader: s
     <div className="space-y-6">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Today", val: earnings?.today ?? 0, accent: true },
-          { label: "This Week", val: earnings?.thisWeek ?? 0 },
-          { label: "This Month", val: earnings?.thisMonth ?? 0 },
-          { label: "Avg / Ride", val: earnings?.avgPerRide ?? 0 },
+          { label: tr("Today"), val: earnings?.today ?? 0, accent: true },
+          { label: tr("This Week"), val: earnings?.thisWeek ?? 0 },
+          { label: tr("This Month"), val: earnings?.thisMonth ?? 0 },
+          { label: tr("Avg / Ride"), val: earnings?.avgPerRide ?? 0 },
         ].map(({ label, val, accent }) => (
           <div key={label} className="bg-card border border-border p-5">
-            <h3 className="text-muted-foreground text-xs uppercase tracking-widest mb-2">{label}</h3>
+            <h3 className="text-muted-foreground text-xs uppercase tracking-widest mb-2">{tr(label)}</h3>
             <div className={`text-3xl font-serif ${accent ? "text-primary" : "text-foreground"}`}>{fmt$(val)}</div>
           </div>
         ))}
@@ -1161,19 +1173,19 @@ function TabEarnings({ driverId, authHeader }: { driverId: number; authHeader: s
       {((earnings?.tipsThisWeek ?? 0) > 0 || (earnings?.tipsTotal ?? 0) > 0) && (
         <div className="grid grid-cols-2 gap-4">
           <div className="bg-card border border-primary/20 p-5">
-            <h3 className="text-primary/70 text-xs uppercase tracking-widest mb-2">Tips This Week</h3>
+            <h3 className="text-primary/70 text-xs uppercase tracking-widest mb-2">{tr("Tips This Week")}</h3>
             <div className="text-2xl font-serif text-primary">{fmt$(earnings?.tipsThisWeek ?? 0)}</div>
           </div>
           <div className="bg-card border border-primary/20 p-5">
-            <h3 className="text-primary/70 text-xs uppercase tracking-widest mb-2">Total Tips</h3>
+            <h3 className="text-primary/70 text-xs uppercase tracking-widest mb-2">{tr("Total Tips")}</h3>
             <div className="text-2xl font-serif text-primary">{fmt$(earnings?.tipsTotal ?? 0)}</div>
           </div>
         </div>
       )}
       <div className="bg-card border border-border p-6">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="font-serif text-lg">Last 30 Days</h2>
-          <span className="text-xs text-muted-foreground uppercase tracking-widest">{earnings?.totalRides ?? 0} trips total</span>
+          <h2 className="font-serif text-lg">{tr("Last 30 Days")}</h2>
+          <span className="text-xs text-muted-foreground uppercase tracking-widest">{tr("{0} trips total", earnings?.totalRides ?? 0)}</span>
         </div>
         {earnings?.recentPayouts && earnings.recentPayouts.length > 0 ? (
           <div className="h-[240px]">
@@ -1184,14 +1196,14 @@ function TabEarnings({ driverId, authHeader }: { driverId: number; authHeader: s
                 <YAxis stroke="hsl(var(--muted-foreground))" fontSize={10} tickLine={false} axisLine={false} tickFormatter={v => `$${v}`} />
                 <Tooltip
                   contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", borderRadius: 0 }}
-                  formatter={(val: number) => [`$${val.toFixed(2)}`, "Your earnings"]}
+                  formatter={(val: number) => [`$${val.toFixed(2)}`, tr("Your earnings")]}
                 />
                 <Bar dataKey="amount" fill="hsl(var(--primary))" radius={[2, 2, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         ) : (
-          <div className="h-[240px] flex items-center justify-center text-muted-foreground text-sm">No completed trips in the last 30 days.</div>
+          <div className="h-[240px] flex items-center justify-center text-muted-foreground text-sm">{tr("No completed trips in the last 30 days.")}</div>
         )}
       </div>
     </div>
@@ -1199,6 +1211,7 @@ function TabEarnings({ driverId, authHeader }: { driverId: number; authHeader: s
 }
 
 function TabStats({ driverId, authHeader, rating, totalRides }: { driverId: number; authHeader: string; rating: number | null; totalRides: number }) {
+  const tr = useTr();
   const [earnings, setEarnings] = useState<EarningsData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -1213,23 +1226,23 @@ function TabStats({ driverId, authHeader, rating, totalRides }: { driverId: numb
   if (loading) return <div className="flex items-center justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
 
   const stats = [
-    { label: "Avg Rating", value: rating != null ? `${rating.toFixed(2)} / 5` : "—", sub: "Overall score" },
-    { label: "Total Rides", value: String(totalRides), sub: "Completed trips" },
-    { label: "Total Earnings", value: fmt$(earnings?.totalEarnings ?? 0), sub: "Driver share (all time)" },
-    { label: "Total Tips", value: fmt$(earnings?.tipsTotal ?? 0), sub: "All-time tip income", accent: true },
-    { label: "Avg / Ride", value: fmt$(earnings?.avgPerRide ?? 0), sub: "Commission-based avg" },
-    { label: "This Month", value: fmt$(earnings?.thisMonth ?? 0), sub: "Current month" },
-    { label: "This Week", value: fmt$(earnings?.thisWeek ?? 0), sub: "Current week" },
-    { label: "Tips This Week", value: fmt$(earnings?.tipsThisWeek ?? 0), sub: "Tip income this week", accent: true },
+    { label: tr("Avg Rating"), value: rating != null ? `${rating.toFixed(2)} / 5` : "—", sub: tr("Overall score") },
+    { label: tr("Total Rides"), value: String(totalRides), sub: tr("Completed trips") },
+    { label: tr("Total Earnings"), value: fmt$(earnings?.totalEarnings ?? 0), sub: tr("Driver share (all time)") },
+    { label: tr("Total Tips"), value: fmt$(earnings?.tipsTotal ?? 0), sub: tr("All-time tip income"), accent: true },
+    { label: tr("Avg / Ride"), value: fmt$(earnings?.avgPerRide ?? 0), sub: tr("Commission-based avg") },
+    { label: tr("This Month"), value: fmt$(earnings?.thisMonth ?? 0), sub: tr("Current month") },
+    { label: tr("This Week"), value: fmt$(earnings?.thisWeek ?? 0), sub: tr("Current week") },
+    { label: tr("Tips This Week"), value: fmt$(earnings?.tipsThisWeek ?? 0), sub: tr("Tip income this week"), accent: true },
   ];
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
       {stats.map(s => (
         <div key={s.label} className={`bg-card border p-6 ${s.accent ? "border-primary/20" : "border-border"}`}>
-          <div className="text-xs text-muted-foreground uppercase tracking-widest mb-1">{s.label}</div>
+          <div className="text-xs text-muted-foreground uppercase tracking-widest mb-1">{tr(s.label)}</div>
           <div className={`text-2xl font-serif mb-1 ${s.accent ? "text-primary" : ""}`}>{s.value}</div>
-          <div className="text-xs text-muted-foreground">{s.sub}</div>
+          <div className="text-xs text-muted-foreground">{tr(s.sub)}</div>
         </div>
       ))}
     </div>
@@ -1250,6 +1263,7 @@ function StarRating({ rating }: { rating: number }) {
 }
 
 function TabFinished({ driverId, authHeader }: { driverId: number; authHeader: string }) {
+  const tr = useTr();
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [reviews, setReviews] = useState<TripReview[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1278,13 +1292,13 @@ function TabFinished({ driverId, authHeader }: { driverId: number; authHeader: s
         <table className="w-full text-sm text-left min-w-[700px]">
           <thead className="bg-background/50 border-b border-border">
             <tr>
-              <th className="px-5 py-3 font-medium text-muted-foreground uppercase tracking-widest text-xs">Date</th>
-              <th className="px-5 py-3 font-medium text-muted-foreground uppercase tracking-widest text-xs">Passenger</th>
-              <th className="px-5 py-3 font-medium text-muted-foreground uppercase tracking-widest text-xs">Route</th>
-              <th className="px-5 py-3 font-medium text-muted-foreground uppercase tracking-widest text-xs text-right">Earnings</th>
-              <th className="px-5 py-3 font-medium text-muted-foreground uppercase tracking-widest text-xs text-right">Tip</th>
-              <th className="px-5 py-3 font-medium text-muted-foreground uppercase tracking-widest text-xs text-right">Total</th>
-              <th className="px-5 py-3 font-medium text-muted-foreground uppercase tracking-widest text-xs">Rating</th>
+              <th className="px-5 py-3 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Date")}</th>
+              <th className="px-5 py-3 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Passenger")}</th>
+              <th className="px-5 py-3 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Route")}</th>
+              <th className="px-5 py-3 font-medium text-muted-foreground uppercase tracking-widest text-xs text-right">{tr("Earnings")}</th>
+              <th className="px-5 py-3 font-medium text-muted-foreground uppercase tracking-widest text-xs text-right">{tr("Tip")}</th>
+              <th className="px-5 py-3 font-medium text-muted-foreground uppercase tracking-widest text-xs text-right">{tr("Total")}</th>
+              <th className="px-5 py-3 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Rating")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -1295,7 +1309,7 @@ function TabFinished({ driverId, authHeader }: { driverId: number; authHeader: s
                 <tr key={b.id} className="hover:bg-background/50 transition-colors">
                   <td className="px-5 py-3 whitespace-nowrap">{formatFlorida(b.pickupAt, "MMM d, HH:mm")}</td>
                   <td className="px-5 py-3">{b.passengerName}</td>
-                  <td className="px-5 py-3 max-w-[160px] truncate text-muted-foreground" title={`${b.pickupAddress} to ${b.dropoffAddress}`}>
+                  <td className="px-5 py-3 max-w-[160px] truncate text-muted-foreground" title={tr("{0} to {1}", b.pickupAddress, b.dropoffAddress)}>
                     {b.pickupAddress.split(",")[0]} → {b.dropoffAddress.split(",")[0]}
                   </td>
                   <td className="px-5 py-3 text-right tabular-nums">{fmt$(b.driverEarnings ?? 0)}</td>
@@ -1316,11 +1330,12 @@ function TabFinished({ driverId, authHeader }: { driverId: number; authHeader: s
       </div>
     </div>
   ) : (
-    <div className="bg-card border border-border p-12 text-center text-muted-foreground">No finished trips yet.</div>
+    <div className="bg-card border border-border p-12 text-center text-muted-foreground">{tr("No finished trips yet.")}</div>
   );
 }
 
 function TabProfile({ driverId, authHeader }: { driverId: number; authHeader: string }) {
+  const tr = useTr();
   const { driverRecord, refetch } = useDriverStatus();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -1351,13 +1366,13 @@ function TabProfile({ driverId, authHeader }: { driverId: number; authHeader: st
       });
       if (!res.ok) {
         const err = await res.json() as { error?: string };
-        toast({ title: "Save failed", description: err.error ?? "Could not save profile.", variant: "destructive" });
+        toast({ title: tr("Save failed"), description: tr(err.error) ?? tr("Could not save profile."), variant: "destructive" });
         return;
       }
-      toast({ title: "Profile updated", description: "Your changes have been saved." });
+      toast({ title: tr("Profile updated"), description: tr("Your changes have been saved.") });
       refetch();
     } catch {
-      toast({ title: "Error", description: "Could not save profile.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not save profile."), variant: "destructive" });
     } finally {
       setIsSaving(false);
     }
@@ -1366,19 +1381,19 @@ function TabProfile({ driverId, authHeader }: { driverId: number; authHeader: st
   return (
     <div className="max-w-2xl space-y-6">
       <div className="bg-card border border-border p-7">
-        <h2 className="text-sm text-muted-foreground uppercase tracking-widest mb-5">Account Information</h2>
+        <h2 className="text-sm text-muted-foreground uppercase tracking-widest mb-5">{tr("Account Information")}</h2>
         <div className="space-y-4">
           <div>
-            <label className={labelClass}>Email Address</label>
+            <label className={labelClass}>{tr("Email Address")}</label>
             <Input value={user?.email ?? ""} disabled className={inputClass + " opacity-50"} />
           </div>
           <div>
-            <label className={labelClass}>Full Name</label>
+            <label className={labelClass}>{tr("Full Name")}</label>
             <Input value={driverRecord?.name ?? user?.name ?? ""} disabled className={inputClass + " opacity-50"} />
-            <p className="text-xs text-muted-foreground mt-1">Contact admin to change legal name.</p>
+            <p className="text-xs text-muted-foreground mt-1">{tr("Contact admin to change legal name.")}</p>
           </div>
           <div>
-            <label className={labelClass}>Phone Number</label>
+            <label className={labelClass}>{tr("Phone Number")}</label>
             <Input value={phone} onChange={e => setPhone(e.target.value)} className={inputClass} placeholder="+1 (305) 555-0000" />
           </div>
           <div className="pt-2">
@@ -1387,35 +1402,35 @@ function TabProfile({ driverId, authHeader }: { driverId: number; authHeader: st
               disabled={isSaving}
               className="bg-primary text-black hover:bg-primary/90 rounded-none uppercase tracking-[0.2em] text-xs px-8 h-11"
             >
-              {isSaving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Saving...</> : "Save Changes"}
+              {isSaving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr("Saving...")}</> : tr("Save Changes")}
             </Button>
           </div>
         </div>
       </div>
 
       <div className="bg-card border border-border p-7">
-        <h2 className="text-sm text-muted-foreground uppercase tracking-widest mb-5">Performance</h2>
+        <h2 className="text-sm text-muted-foreground uppercase tracking-widest mb-5">{tr("Performance")}</h2>
         <div className="grid grid-cols-3 gap-4">
           <div className="text-center">
             <div className="flex items-center justify-center gap-1 mb-1">
               <Star className="w-4 h-4 text-primary fill-primary" />
               <span className="text-2xl font-serif">{driverRecord?.rating?.toFixed(1) ?? "—"}</span>
             </div>
-            <div className="text-xs text-muted-foreground uppercase tracking-widest">Rating</div>
+            <div className="text-xs text-muted-foreground uppercase tracking-widest">{tr("Rating")}</div>
           </div>
           <div className="text-center">
             <div className="text-2xl font-serif mb-1">{driverRecord?.totalRides ?? 0}</div>
-            <div className="text-xs text-muted-foreground uppercase tracking-widest">Total Rides</div>
+            <div className="text-xs text-muted-foreground uppercase tracking-widest">{tr("Total Rides")}</div>
           </div>
           <div className="text-center">
             <div className="text-2xl font-serif mb-1 capitalize">{driverRecord?.approvalStatus ?? "—"}</div>
-            <div className="text-xs text-muted-foreground uppercase tracking-widest">Status</div>
+            <div className="text-xs text-muted-foreground uppercase tracking-widest">{tr("Status")}</div>
           </div>
         </div>
       </div>
 
       <div className="bg-card border border-border p-7">
-        <h2 className="text-sm text-muted-foreground uppercase tracking-widest mb-5">Customer Reviews</h2>
+        <h2 className="text-sm text-muted-foreground uppercase tracking-widest mb-5">{tr("Customer Reviews")}</h2>
         {reviewsLoading ? (
           <div className="space-y-3">{[1,2].map(i => <div key={i} className="h-16 bg-muted/20 animate-pulse" />)}</div>
         ) : reviews.length > 0 ? (
@@ -1436,7 +1451,7 @@ function TabProfile({ driverId, authHeader }: { driverId: number; authHeader: st
             ))}
           </div>
         ) : (
-          <p className="text-muted-foreground text-sm">No reviews yet. Complete your first ride to receive feedback.</p>
+          <p className="text-muted-foreground text-sm">{tr("No reviews yet. Complete your first ride to receive feedback.")}</p>
         )}
       </div>
     </div>
@@ -1444,6 +1459,7 @@ function TabProfile({ driverId, authHeader }: { driverId: number; authHeader: st
 }
 
 export default function DriverDashboard() {
+  const tr = useTr();
   const { driverRecord, isLoading } = useDriverStatus();
   const { user, token } = useAuth();
   const [activeTab, setActiveTab] = useState<DashboardTab>("available");
@@ -1507,7 +1523,7 @@ export default function DriverDashboard() {
 
   if (isLoading) {
     return (
-      <PortalLayout title="Driver Portal" navItems={driverNavItems}>
+      <PortalLayout title={tr("Driver Portal")} navItems={driverNavItems}>
         <div className="flex items-center justify-center py-32">
           <Loader2 className="w-6 h-6 animate-spin text-primary" />
         </div>
@@ -1540,7 +1556,7 @@ export default function DriverDashboard() {
     : [];
 
   return (
-    <PortalLayout title="Driver Portal" navItems={driverNavItems}>
+    <PortalLayout title={tr("Driver Portal")} navItems={driverNavItems}>
       {/* Compliance hold full-page lockout */}
       {compliance?.complianceHold && (
         <div className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center px-6">
@@ -1548,24 +1564,22 @@ export default function DriverDashboard() {
             <div className="w-16 h-16 border border-red-900/40 bg-red-900/20 flex items-center justify-center mx-auto mb-6">
               <ShieldOff className="w-8 h-8 text-red-500" />
             </div>
-            <h2 className="text-2xl font-serif text-white mb-2">Account on Hold</h2>
+            <h2 className="text-2xl font-serif text-white mb-2">{tr("Account on Hold")}</h2>
             <p className="text-red-400 text-base font-medium mb-3 leading-relaxed">
-              No puedes aceptar viajes porque tienes documentos pendientes por subir.
+              {tr("You can't accept trips because you have documents pending upload.")}
             </p>
             <p className="text-gray-400 text-sm mb-6 leading-relaxed">
-              Hello {(user?.name ?? driverRecord?.name ?? "Driver").split(" ")[0]}, your account has been placed
-              on a compliance hold because one or more required documents have expired. You cannot accept new
-              rides until your documents are reviewed and approved.
+              {tr("Hello {0}, your account has been placed on a compliance hold because one or more required documents have expired. You cannot accept new rides until your documents are reviewed and approved.", (user?.name ?? driverRecord?.name ?? tr("Driver")).split(" ")[0])}
             </p>
             {expiredDocs.length > 0 && (
               <div className="bg-red-900/10 border border-red-900/30 p-4 mb-6 text-left space-y-2">
-                <p className="text-xs uppercase tracking-widest text-red-500 mb-3">Expired Documents</p>
+                <p className="text-xs uppercase tracking-widest text-red-500 mb-3">{tr("Expired Documents")}</p>
                 {expiredDocs.map(dt => (
                   <div key={dt} className="flex items-center gap-2 text-sm text-gray-300">
                     <XCircle className="w-4 h-4 text-red-400 flex-shrink-0" />
-                    {dt}
+                    {tr(dt)}
                     {compliance.currentExpiries[dt] && (
-                      <span className="text-gray-400 text-xs ml-auto">Expired {compliance.currentExpiries[dt]}</span>
+                      <span className="text-gray-400 text-xs ml-auto">{tr("Expired {0}", compliance.currentExpiries[dt])}</span>
                     )}
                   </div>
                 ))}
@@ -1576,10 +1590,10 @@ export default function DriverDashboard() {
               className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-black text-sm font-semibold uppercase tracking-widest hover:bg-primary/90 transition-colors"
             >
               <Upload className="w-4 h-4" />
-              Upload Documents Now
+              {tr("Upload Documents Now")}
             </a>
             <p className="text-xs text-gray-400 mt-4">
-              Your hold will be lifted once an admin approves your renewed documents.
+              {tr("Your hold will be lifted once an admin approves your renewed documents.")}
             </p>
           </div>
         </div>
@@ -1591,11 +1605,11 @@ export default function DriverDashboard() {
           <div className="flex items-center gap-2 flex-1">
             <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0" />
             <div>
-              <p className="text-sm font-medium text-amber-300">Document Expiry Warning</p>
+              <p className="text-sm font-medium text-amber-300">{tr("Document Expiry Warning")}</p>
               <p className="text-xs text-amber-400/80 mt-0.5">
                 {expiringDocs.map(dt => {
                   const days = daysUntilExpiry(compliance!.currentExpiries[dt]);
-                  return `${dt} expires in ${days} day${days === 1 ? "" : "s"}`;
+                  return tr("{0} expires in {1} day{2}", tr(dt), days, days === 1 ? "" : "s");
                 }).join(" · ")}
               </p>
             </div>
@@ -1605,7 +1619,7 @@ export default function DriverDashboard() {
             className="self-start sm:self-auto flex items-center gap-1.5 text-xs uppercase tracking-widest text-amber-400 border border-amber-500/40 px-4 py-2 hover:bg-amber-500/10 transition-colors whitespace-nowrap"
           >
             <Upload className="w-3.5 h-3.5" />
-            Upload Now
+            {tr("Upload Now")}
           </a>
         </div>
       )}
@@ -1616,7 +1630,7 @@ export default function DriverDashboard() {
           {profilePicUrl ? (
             <img
               src={profilePicUrl}
-              alt={user?.name ?? "Driver"}
+              alt={user?.name ?? tr("Driver")}
               className="w-10 h-10 sm:w-12 sm:h-12 object-cover border border-primary/30 flex-shrink-0"
             />
           ) : (
@@ -1625,9 +1639,9 @@ export default function DriverDashboard() {
             </div>
           )}
           <div>
-            <h1 className="font-serif text-xl sm:text-2xl leading-tight">{user?.name ?? "Driver"}</h1>
+            <h1 className="font-serif text-xl sm:text-2xl leading-tight">{user?.name ?? tr("Driver")}</h1>
             <div className="text-xs sm:text-sm text-muted-foreground">
-              {driverRecord?.rating != null ? `${driverRecord.rating.toFixed(1)} ★ · ` : ""}{driverRecord?.totalRides ?? 0} rides completed
+              {tr("{0}{1} rides completed", driverRecord?.rating != null ? `${driverRecord.rating.toFixed(1)} ★ · ` : "", driverRecord?.totalRides ?? 0)}
             </div>
           </div>
         </div>
@@ -1635,7 +1649,7 @@ export default function DriverDashboard() {
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <LocationShareToggle driverId={driverRecord.id} authHeader={authHeader} />
             <div className="flex items-center gap-2 sm:gap-3">
-              <span className="text-xs text-muted-foreground uppercase tracking-widest hidden sm:block">Status</span>
+              <span className="text-xs text-muted-foreground uppercase tracking-widest hidden sm:block">{tr("Status")}</span>
               <StatusToggle driverId={driverRecord.id} currentStatus={normalizedStatus} authHeader={authHeader} inTrip={inTrip} />
             </div>
           </div>
@@ -1644,32 +1658,32 @@ export default function DriverDashboard() {
 
       {!driverRecord ? (
         <div className="bg-card border border-border p-8 text-center text-muted-foreground text-sm">
-          Driver profile not found.
+          {tr("Driver profile not found.")}
         </div>
       ) : (
         <>
           {/* Stats Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-6 sm:mb-8">
             <div className="bg-card border border-border p-5">
-              <h3 className="text-muted-foreground text-xs uppercase tracking-widest mb-2">Today's Earnings</h3>
+              <h3 className="text-muted-foreground text-xs uppercase tracking-widest mb-2">{tr("Today's Earnings")}</h3>
               <div className="text-3xl font-serif text-primary">
                 {earnings ? fmt$(earnings.today) : <span className="text-muted-foreground text-xl">—</span>}
               </div>
             </div>
             <div className="bg-card border border-border p-5">
-              <h3 className="text-muted-foreground text-xs uppercase tracking-widest mb-2">Weekly Earnings</h3>
+              <h3 className="text-muted-foreground text-xs uppercase tracking-widest mb-2">{tr("Weekly Earnings")}</h3>
               <div className="text-3xl font-serif text-foreground">
                 {earnings ? fmt$(earnings.thisWeek) : <span className="text-muted-foreground text-xl">—</span>}
               </div>
             </div>
             <div className="bg-card border border-border p-5">
-              <h3 className="text-muted-foreground text-xs uppercase tracking-widest mb-2">Upcoming Trips</h3>
+              <h3 className="text-muted-foreground text-xs uppercase tracking-widest mb-2">{tr("Upcoming Trips")}</h3>
               <div className="text-3xl font-serif text-foreground">
                 {upcomingCount != null ? upcomingCount : <span className="text-muted-foreground text-xl">—</span>}
               </div>
             </div>
             <div className="bg-card border border-border p-5">
-              <h3 className="text-muted-foreground text-xs uppercase tracking-widest mb-2">Rating</h3>
+              <h3 className="text-muted-foreground text-xs uppercase tracking-widest mb-2">{tr("Rating")}</h3>
               <div className="text-3xl font-serif text-foreground">
                 {driverRecord.rating != null ? driverRecord.rating.toFixed(1) : "—"}
               </div>
@@ -1688,7 +1702,7 @@ export default function DriverDashboard() {
                     : "border-transparent text-muted-foreground hover:text-foreground"
                 }`}
               >
-                {label}
+                {tr(label)}
               </button>
             ))}
           </div>

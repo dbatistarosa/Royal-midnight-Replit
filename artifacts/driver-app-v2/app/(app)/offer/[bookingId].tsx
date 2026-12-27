@@ -8,10 +8,12 @@ import { ScreenContainer } from "@/components/ScreenContainer";
 import { Card } from "@/components/Card";
 import { GoldButton } from "@/components/GoldButton";
 import { colors } from "@/theme/colors";
+import { useTr } from "@/i18n";
 
 const OFFER_WINDOW_SECONDS = 25;
 
 export default function OfferScreen() {
+  const tr = useTr();
   const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
   const id = Number(bookingId);
   const { data: booking, isLoading, isError, refetch, isRefetching } = useBooking(id);
@@ -48,8 +50,8 @@ export default function OfferScreen() {
       router.replace(`/trip/${id}`);
     } catch (err) {
       setError(err instanceof ApiError && err.status === 409
-        ? "This ride was already taken by another driver."
-        : "Could not accept this ride. Please try again.");
+        ? tr("This ride was already taken by another driver.")
+        : tr("Could not accept this ride. Please try again."));
     }
   }
 
@@ -67,8 +69,8 @@ export default function OfferScreen() {
     return (
       <ScreenContainer scroll={false}>
         <View className="flex-1 items-center justify-center px-4">
-          <Text className="text-danger text-sm mb-4 text-center">Could not load this offer. Check your connection.</Text>
-          <GoldButton label="Retry" variant="outline" onPress={() => void refetch()} loading={isRefetching} />
+          <Text className="text-danger text-sm mb-4 text-center">{tr("Could not load this offer. Check your connection.")}</Text>
+          <GoldButton label={tr("Retry")} variant="outline" onPress={() => void refetch()} loading={isRefetching} />
         </View>
       </ScreenContainer>
     );
@@ -78,7 +80,7 @@ export default function OfferScreen() {
     return (
       <ScreenContainer scroll={false}>
         <View className="flex-1 items-center justify-center">
-          <Text className="text-muted">Loading offer…</Text>
+          <Text className="text-muted">{tr("Loading offer…")}</Text>
         </View>
       </ScreenContainer>
     );
@@ -91,29 +93,29 @@ export default function OfferScreen() {
           <View className="h-20 w-20 rounded-full border-4 border-gold items-center justify-center mb-4">
             <Text className="text-gold font-serif text-2xl">{secondsLeft}s</Text>
           </View>
-          <Text className="text-muted text-xs uppercase tracking-wider">New Ride Offer</Text>
+          <Text className="text-muted text-xs uppercase tracking-wider">{tr("New Ride Offer")}</Text>
         </View>
 
         <Card className="mb-6">
           <View className="mb-3">
-            <Text className="text-[11px] uppercase text-muted">Pickup</Text>
+            <Text className="text-[11px] uppercase text-muted">{tr("Pickup")}</Text>
             <Text className="text-white">{booking.pickupAddress}</Text>
           </View>
           <View className="mb-3">
-            <Text className="text-[11px] uppercase text-muted">Drop-off</Text>
+            <Text className="text-[11px] uppercase text-muted">{tr("Drop-off")}</Text>
             <Text className="text-white">{booking.dropoffAddress}</Text>
           </View>
           <View className="flex-row justify-between items-center mt-2 pt-3 border-t border-border">
-            <Text className="text-muted text-xs">Estimated earnings</Text>
+            <Text className="text-muted text-xs">{tr("Estimated earnings")}</Text>
             <Text className="font-serif text-xl text-gold">${booking.driverEarnings.toFixed(2)}</Text>
           </View>
         </Card>
 
-        {error ? <Text className="text-danger text-sm mb-3 text-center">{error}</Text> : null}
+        {error ? <Text className="text-danger text-sm mb-3 text-center">{tr(error)}</Text> : null}
 
         <View className="gap-3">
-          <GoldButton label="Accept Ride" onPress={handleAccept} loading={acceptBooking.isPending} />
-          <GoldButton label="Decline" variant="outline" onPress={() => router.back()} />
+          <GoldButton label={tr("Accept Ride")} onPress={handleAccept} loading={acceptBooking.isPending} />
+          <GoldButton label={tr("Decline")} variant="outline" onPress={() => router.back()} />
         </View>
       </View>
 
@@ -121,7 +123,7 @@ export default function OfferScreen() {
       <Modal visible={showVehiclePicker} transparent animationType="fade" onRequestClose={() => setShowVehiclePicker(false)}>
         <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.85)", justifyContent: "center", padding: 24 }}>
           <Card>
-            <Text className="text-white font-sans-medium text-base mb-3">Which vehicle will you use?</Text>
+            <Text className="text-white font-sans-medium text-base mb-3">{tr("Which vehicle will you use?")}</Text>
             {(vehicles ?? []).map((v) => (
               <Pressable
                 key={v.id}
@@ -141,11 +143,11 @@ export default function OfferScreen() {
                     {[v.color, v.regPlate].filter(Boolean).join(" · ")}
                   </Text>
                 </View>
-                {v.isDefault ? <Text style={{ color: colors.gold, fontSize: 11 }}>Default</Text> : null}
+                {v.isDefault ? <Text style={{ color: colors.gold, fontSize: 11 }}>{tr("Default")}</Text> : null}
               </Pressable>
             ))}
             <Pressable onPress={() => setShowVehiclePicker(false)} style={{ alignItems: "center", paddingVertical: 10 }}>
-              <Text style={{ color: colors.muted }}>Cancel</Text>
+              <Text style={{ color: colors.muted }}>{tr("Cancel")}</Text>
             </Pressable>
           </Card>
         </View>

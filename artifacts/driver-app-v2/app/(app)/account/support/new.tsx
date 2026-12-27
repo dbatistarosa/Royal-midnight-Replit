@@ -5,8 +5,10 @@ import { useCreateSupportTicket } from "@/api/hooks";
 import { useAuthStore } from "@/auth/store";
 import { ScreenContainer } from "@/components/ScreenContainer";
 import { GoldButton } from "@/components/GoldButton";
+import { useTr } from "@/i18n";
 
 export default function NewTicketScreen() {
+  const tr = useTr();
   const user = useAuthStore((s) => s.user);
   const createTicket = useCreateSupportTicket();
   const [subject, setSubject] = useState("");
@@ -22,7 +24,7 @@ export default function NewTicketScreen() {
       });
       router.replace(`/(app)/account/support/${ticket.id}`);
     } catch {
-      Alert.alert("Couldn't submit", "Please check your connection and try again.");
+      Alert.alert(tr("Couldn't submit"), tr("Please check your connection and try again."));
     }
   }
 
@@ -30,30 +32,30 @@ export default function NewTicketScreen() {
     <ScreenContainer>
       <View className="pt-4 gap-3">
         <View>
-          <Text className="text-xs uppercase tracking-wide text-muted mb-1">Subject</Text>
+          <Text className="text-xs uppercase tracking-wide text-muted mb-1">{tr("Subject")}</Text>
           <TextInput
             value={subject}
             onChangeText={setSubject}
-            placeholder="Brief summary of the issue"
+            placeholder={tr("Brief summary of the issue")}
             placeholderTextColor="#9ca3af"
             className="rounded-md border border-border bg-surface px-4 py-3 text-white"
           />
         </View>
         <View>
-          <Text className="text-xs uppercase tracking-wide text-muted mb-1">Describe the issue</Text>
+          <Text className="text-xs uppercase tracking-wide text-muted mb-1">{tr("Describe the issue")}</Text>
           <TextInput
             value={message}
             onChangeText={setMessage}
             multiline
             numberOfLines={6}
-            placeholder="What happened? Include the trip or screen involved if relevant."
+            placeholder={tr("What happened? Include the trip or screen involved if relevant.")}
             placeholderTextColor="#9ca3af"
             className="rounded-md border border-border bg-surface px-4 py-3 text-white"
             style={{ minHeight: 120, textAlignVertical: "top" }}
           />
         </View>
         <GoldButton
-          label="Submit"
+          label={tr("Submit")}
           onPress={handleSubmit}
           loading={createTicket.isPending}
           disabled={!subject.trim() || !message.trim()}

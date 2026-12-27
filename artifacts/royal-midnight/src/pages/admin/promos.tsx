@@ -1,13 +1,14 @@
-﻿import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import { LayoutDashboard, Calendar, Users, Car, Map, DollarSign, Tag, MessageSquare, BarChart, Settings, Plus, Pencil, Trash2, X, Loader2, PowerOff, Wallet, Gift } from "lucide-react";
-import { format } from "date-fns";
+import { format } from "@/lib/formatDate";
 import { API_BASE } from "@/lib/constants";
 import { useAuth } from "@/contexts/auth";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminNavItems } from "@/config/portalNav";
+import { useTr } from "@/lib/i18n";
 
 
 type Promo = {
@@ -40,18 +41,19 @@ const INPUT = "bg-white/5 border-white/10 text-white rounded-none h-10 text-sm";
 function Modal({ title, onClose, onSubmit, submitting, children }: {
   title: string; onClose: () => void; onSubmit: () => void; submitting: boolean; children: React.ReactNode;
 }) {
+  const tr = useTr();
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <div className="bg-card border border-border w-full max-w-lg">
+      <div className="bg-card border border-border w-full max-h-[90vh] overflow-y-auto max-w-lg">
         <div className="flex items-center justify-between px-7 py-5 border-b border-border">
-          <h2 className="font-serif text-xl">{title}</h2>
+          <h2 className="font-serif text-xl">{tr(title)}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-white"><X className="w-5 h-5" /></button>
         </div>
         <div className="p-7 space-y-5">{children}</div>
         <div className="px-7 py-5 border-t border-border flex justify-end gap-3">
-          <Button variant="outline" onClick={onClose} className="rounded-none border-white/20 text-white hover:bg-white/10 text-xs uppercase tracking-widest">Cancel</Button>
+          <Button variant="outline" onClick={onClose} className="rounded-none border-white/20 text-white hover:bg-white/10 text-xs uppercase tracking-widest">{tr("Cancel")}</Button>
           <Button onClick={onSubmit} disabled={submitting} className="bg-primary text-black hover:bg-primary/90 rounded-none text-xs uppercase tracking-widest px-6">
-            {submitting ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Saving...</> : "Save"}
+            {submitting ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr("Saving...")}</> : tr("Save")}
           </Button>
         </div>
       </div>
@@ -60,6 +62,7 @@ function Modal({ title, onClose, onSubmit, submitting, children }: {
 }
 
 export default function AdminPromos() {
+  const tr = useTr();
   const { token } = useAuth();
   const { toast } = useToast();
   const [promos, setPromos] = useState<Promo[]>([]);
@@ -100,7 +103,7 @@ export default function AdminPromos() {
 
   const handleSubmit = async () => {
     if (!editPromo && (!form.code || !form.description || !form.discountValue)) {
-      toast({ title: "Missing fields", description: "Code, description, and discount value are required.", variant: "destructive" });
+      toast({ title: tr("Missing fields"), description: tr("Code, description, and discount value are required."), variant: "destructive" });
       return;
     }
     setSaving(true);
@@ -129,11 +132,11 @@ export default function AdminPromos() {
             }),
           });
       if (!res.ok) { const e = await res.json() as { error?: string }; throw new Error(e.error ?? "Failed"); }
-      toast({ title: editPromo ? "Promo updated" : "Promo created" });
+      toast({ title: editPromo ? tr("Promo updated") : tr("Promo created") });
       setModalOpen(false);
       refetch();
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not save promo.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not save promo."), variant: "destructive" });
     }
     setSaving(false);
   };
@@ -147,10 +150,10 @@ export default function AdminPromos() {
         body: JSON.stringify({ isActive: !p.isActive }),
       });
       if (!res.ok) { const e = await res.json() as { error?: string }; throw new Error(e.error ?? "Failed"); }
-      toast({ title: p.isActive ? "Promo deactivated" : "Promo activated" });
+      toast({ title: p.isActive ? tr("Promo deactivated") : tr("Promo activated") });
       refetch();
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not update promo.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not update promo."), variant: "destructive" });
     }
     setActionId(null);
   };
@@ -160,10 +163,10 @@ export default function AdminPromos() {
     try {
       const res = await fetch(`${API_BASE}/promos/${id}`, { method: "DELETE", headers: { Authorization: authHdr } });
       if (!res.ok) { const e = await res.json() as { error?: string }; throw new Error(e.error ?? "Failed"); }
-      toast({ title: "Promo deleted" });
+      toast({ title: tr("Promo deleted") });
       refetch();
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not delete promo.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not delete promo."), variant: "destructive" });
     }
     setActionId(null);
   };
@@ -171,11 +174,11 @@ export default function AdminPromos() {
   const setField = (k: keyof FormData, v: string) => setForm(prev => ({ ...prev, [k]: v }));
 
   return (
-    <PortalLayout title="Royal Admin" navItems={adminNavItems}>
+    <PortalLayout title={tr("Royal Admin")} navItems={adminNavItems}>
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 sm:mb-8 gap-3">
-        <h1 className="font-serif text-2xl sm:text-3xl">Promo Codes</h1>
+        <h1 className="font-serif text-2xl sm:text-3xl">{tr("Promo Codes")}</h1>
         <Button onClick={openCreate} className="bg-primary text-black hover:bg-primary/90 rounded-none text-xs uppercase tracking-widest px-5 min-h-[44px] self-start sm:self-auto">
-          <Plus className="w-4 h-4 mr-2" />New Code
+          <Plus className="w-4 h-4 mr-2" />{tr("New Code")}
         </Button>
       </div>
 
@@ -184,22 +187,22 @@ export default function AdminPromos() {
           <table className="w-full text-sm text-left min-w-[500px]">
             <thead className="bg-background/50 border-b border-border">
               <tr>
-                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Code</th>
-                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs hidden md:table-cell">Description</th>
-                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Discount</th>
-                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Uses</th>
-                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs hidden md:table-cell">Expires</th>
-                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Status</th>
-                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Actions</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Code")}</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs hidden md:table-cell">{tr("Description")}</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Discount")}</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Uses")}</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs hidden md:table-cell">{tr("Expires")}</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Status")}</th>
+                <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {isLoading ? (
                 <tr><td colSpan={7} className="px-5 py-10 text-center text-muted-foreground">
-                  <Loader2 className="w-4 h-4 animate-spin inline mr-2" />Loading...
+                  <Loader2 className="w-4 h-4 animate-spin inline mr-2" />{tr("Loading...")}
                 </td></tr>
               ) : !promos.length ? (
-                <tr><td colSpan={7} className="px-5 py-10 text-center text-muted-foreground">No promo codes found.</td></tr>
+                <tr><td colSpan={7} className="px-5 py-10 text-center text-muted-foreground">{tr("No promo codes found.")}</td></tr>
               ) : promos.map(p => (
                 <tr key={p.id} className="hover:bg-background/50 transition-colors">
                   <td className="px-5 py-4 font-mono font-bold text-primary">{p.code}</td>
@@ -211,35 +214,35 @@ export default function AdminPromos() {
                     {p.usedCount}{p.maxUses ? ` / ${p.maxUses}` : ""}
                     {p.maxUsesPerUser ? (
                       <span className="block text-[11px] text-muted-foreground/70">
-                        max {p.maxUsesPerUser} per customer
+                        {tr("max {0} per customer", p.maxUsesPerUser)}
                       </span>
                     ) : null}
                   </td>
                   <td className="px-5 py-4 hidden md:table-cell text-muted-foreground">
-                    {p.expiresAt ? format(new Date(p.expiresAt), "MMM d, yyyy") : "Never"}
+                    {p.expiresAt ? format(new Date(p.expiresAt), "MMM d, yyyy") : tr("Never")}
                   </td>
                   <td className="px-5 py-4">
                     <span className={p.isActive ? "text-green-400 text-xs" : "text-gray-400 text-xs"}>
-                      {p.isActive ? "Active" : "Inactive"}
+                      {p.isActive ? tr("Active") : tr("Inactive")}
                     </span>
                   </td>
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-2">
-                      <button onClick={() => openEdit(p)} title="Edit expiry" className="text-muted-foreground hover:text-white transition-colors">
+                      <button onClick={() => openEdit(p)} title={tr("Edit expiry")} className="text-muted-foreground hover:text-white transition-colors">
                         <Pencil className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleToggle(p)}
                         disabled={actionId === p.id}
-                        title={p.isActive ? "Deactivate" : "Activate"}
+                        title={p.isActive ? tr("Deactivate") : tr("Activate")}
                         className="text-muted-foreground hover:text-amber-400 transition-colors"
                       >
                         {actionId === p.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <PowerOff className="w-4 h-4" />}
                       </button>
                       <button
-                        onClick={() => { if (confirm(`Delete promo code "${p.code}"?`)) handleDelete(p.id); }}
+                        onClick={() => { if (confirm(tr("Delete promo code \"{0}\"?", p.code))) handleDelete(p.id); }}
                         disabled={actionId === p.id}
-                        title="Delete"
+                        title={tr("Delete")}
                         className="text-muted-foreground hover:text-red-400 transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -254,60 +257,58 @@ export default function AdminPromos() {
       </div>
 
       {modalOpen && (
-        <Modal title={editPromo ? `Edit Promo — ${editPromo.code}` : "New Promo Code"} onClose={() => setModalOpen(false)} onSubmit={handleSubmit} submitting={saving}>
+        <Modal title={editPromo ? tr("Edit Promo — {0}", editPromo.code) : tr("New Promo Code")} onClose={() => setModalOpen(false)} onSubmit={handleSubmit} submitting={saving}>
           {!editPromo && (
             <div>
-              <label className={LABEL}>Code *</label>
+              <label className={LABEL}>{tr("Code *")}</label>
               <Input
                 value={form.code}
                 onChange={e => setField("code", e.target.value.toUpperCase())}
                 className={INPUT}
-                placeholder="WELCOME20"
+                placeholder={tr("WELCOME20")}
               />
             </div>
           )}
           {editPromo && (
             <div className="bg-white/5 border border-white/10 px-4 py-3 text-sm text-muted-foreground">
-              Code: <strong className="text-white font-mono">{editPromo.code}</strong> — discount terms cannot be changed. Delete and recreate to change discount value/type.
+              {tr("Code: ")}<strong className="text-white font-mono">{editPromo.code}</strong>{tr(" — discount terms cannot be changed. Delete and recreate to change discount value/type.")}
             </div>
           )}
           <div>
-            <label className={LABEL}>Description {editPromo ? "" : "*"}</label>
-            <Input value={form.description} onChange={e => setField("description", e.target.value)} className={INPUT} placeholder="Welcome discount for new passengers" />
+            <label className={LABEL}>{tr("Description {0}", editPromo ? "" : "*")}</label>
+            <Input value={form.description} onChange={e => setField("description", e.target.value)} className={INPUT} placeholder={tr("Welcome discount for new passengers")} />
           </div>
           {!editPromo && (
             <>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className={LABEL}>Discount Type *</label>
+                  <label className={LABEL}>{tr("Discount Type *")}</label>
                   <select value={form.discountType} onChange={e => setField("discountType", e.target.value)} className="bg-white/5 border border-white/10 text-white rounded-none h-10 text-sm px-3 w-full">
-                    <option value="percentage">Percentage (%)</option>
-                    <option value="fixed">Fixed ($)</option>
+                    <option value="percentage">{tr("Percentage (%)")}</option>
+                    <option value="fixed">{tr("Fixed ($)")}</option>
                   </select>
                 </div>
                 <div>
-                  <label className={LABEL}>Discount Value *</label>
+                  <label className={LABEL}>{tr("Discount Value *")}</label>
                   <Input type="number" step="0.01" value={form.discountValue} onChange={e => setField("discountValue", e.target.value)} className={INPUT} placeholder={form.discountType === "percentage" ? "20" : "10.00"} />
                 </div>
               </div>
               <div>
-                <label className={LABEL}>Max Uses (total)</label>
-                <Input type="number" min="1" value={form.maxUses} onChange={e => setField("maxUses", e.target.value)} className={INPUT} placeholder="Leave blank for unlimited" />
-                <p className="text-[11px] text-muted-foreground mt-1">Across every customer combined.</p>
+                <label className={LABEL}>{tr("Max Uses (total)")}</label>
+                <Input type="number" min="1" value={form.maxUses} onChange={e => setField("maxUses", e.target.value)} className={INPUT} placeholder={tr("Leave blank for unlimited")} />
+                <p className="text-[11px] text-muted-foreground mt-1">{tr("Across every customer combined.")}</p>
               </div>
               <div>
-                <label className={LABEL}>Max Uses Per Customer</label>
-                <Input type="number" min="1" value={form.maxUsesPerUser} onChange={e => setField("maxUsesPerUser", e.target.value)} className={INPUT} placeholder="Leave blank for unlimited" />
+                <label className={LABEL}>{tr("Max Uses Per Customer")}</label>
+                <Input type="number" min="1" value={form.maxUsesPerUser} onChange={e => setField("maxUsesPerUser", e.target.value)} className={INPUT} placeholder={tr("Leave blank for unlimited")} />
                 <p className="text-[11px] text-muted-foreground mt-1">
-                  How many times one person may use it — set 1 for "once per customer".
-                  A code with this set requires the passenger to be signed in, since there is
-                  otherwise no identity to count against.
+                  {tr("How many times one person may use it — set 1 for \"once per customer\". A code with this set requires the passenger to be signed in, since there is otherwise no identity to count against.")}
                 </p>
               </div>
             </>
           )}
           <div>
-            <label className={LABEL}>Expiry Date</label>
+            <label className={LABEL}>{tr("Expiry Date")}</label>
             <Input type="date" value={form.expiresAt} onChange={e => setField("expiresAt", e.target.value)} className={INPUT} />
           </div>
         </Modal>

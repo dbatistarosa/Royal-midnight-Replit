@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/auth";
 import { API_BASE } from "@/lib/constants";
 import { authHeaders, jsonAuthHeaders } from "@/lib/authHeaders";
 import { driverNavItems } from "@/config/portalNav";
+import { useTr } from "@/lib/i18n";
 
 /**
  * Where a chauffeur enters their own payout details.
@@ -40,18 +41,20 @@ const labelClass = "text-gray-400 uppercase tracking-widest text-xs block mb-1.5
 const inputClass = "bg-white/5 border-white/10 text-white rounded-none h-11";
 
 function StoredHint({ has, last4, noun }: { has: boolean; last4: string | null; noun: string }) {
+  const tr = useTr();
   if (!has) {
-    return <p className="text-xs text-muted-foreground mt-1.5">No {noun} on file yet.</p>;
+    return <p className="text-xs text-muted-foreground mt-1.5">{tr("No {0} on file yet.", tr(noun))}</p>;
   }
   return (
     <p className="text-xs text-emerald-400/80 mt-1.5 flex items-center gap-1.5">
       <CheckCircle2 className="w-3 h-3" />
-      {last4 ? `Ending in ${last4}` : "On file"} · leave blank to keep it unchanged
+      {tr("{0} · leave blank to keep it unchanged", last4 ? tr("Ending in {0}", last4) : tr("On file"))}
     </p>
   );
 }
 
 export default function DriverPayout() {
+  const tr = useTr();
   const { driverRecord, isLoading: driverLoading } = useDriverStatus();
   const { token } = useAuth();
   const { toast } = useToast();
@@ -86,7 +89,7 @@ export default function DriverPayout() {
         setPayoutEmail(data.payoutEmail ?? "");
         setBankName(data.payoutBankName ?? "");
       })
-      .catch((err: Error) => toast({ title: "Error", description: err.message, variant: "destructive" }))
+      .catch((err: Error) => toast({ title: tr("Error"), description: tr(err.message), variant: "destructive" }))
       .finally(() => setLoading(false));
   }, [driverId, token, toast]);
 
@@ -99,15 +102,15 @@ export default function DriverPayout() {
     // caught before it costs a round trip — the server remains the authority.
     const digits = (s: string) => s.replace(/\D/g, "");
     if (routingNumber && digits(routingNumber).length !== 9) {
-      toast({ title: "Check the routing number", description: "A routing number is exactly 9 digits.", variant: "destructive" });
+      toast({ title: tr("Check the routing number"), description: tr("A routing number is exactly 9 digits."), variant: "destructive" });
       return;
     }
     if (ssn && digits(ssn).length !== 9) {
-      toast({ title: "Check the SSN", description: "An SSN is exactly 9 digits.", variant: "destructive" });
+      toast({ title: tr("Check the SSN"), description: tr("An SSN is exactly 9 digits."), variant: "destructive" });
       return;
     }
     if (accountNumber && digits(accountNumber).length < 4) {
-      toast({ title: "Check the account number", description: "That account number looks too short.", variant: "destructive" });
+      toast({ title: tr("Check the account number"), description: tr("That account number looks too short."), variant: "destructive" });
       return;
     }
 
@@ -139,11 +142,11 @@ export default function DriverPayout() {
       setSsn("");
       setRoutingNumber("");
       setAccountNumber("");
-      toast({ title: "Payout details saved", description: "Your banking information has been updated." });
+      toast({ title: tr("Payout details saved"), description: tr("Your banking information has been updated.") });
     } catch (err) {
       toast({
-        title: "Could not save payout details",
-        description: err instanceof Error ? err.message : "Unexpected error.",
+        title: tr("Could not save payout details"),
+        description: err instanceof Error ? tr(err.message) : tr("Unexpected error."),
         variant: "destructive",
       });
     } finally {
@@ -153,7 +156,7 @@ export default function DriverPayout() {
 
   if (driverLoading || loading) {
     return (
-      <PortalLayout title="Driver Portal" navItems={driverNavItems}>
+      <PortalLayout title={tr("Driver Portal")} navItems={driverNavItems}>
         <div className="flex items-center justify-center py-32">
           <Loader2 className="w-6 h-6 animate-spin text-primary" />
         </div>
@@ -163,9 +166,9 @@ export default function DriverPayout() {
 
   if (!driverRecord) {
     return (
-      <PortalLayout title="Driver Portal" navItems={driverNavItems}>
+      <PortalLayout title={tr("Driver Portal")} navItems={driverNavItems}>
         <div className="py-20 text-center text-muted-foreground">
-          No driver profile found for this account.
+          {tr("No driver profile found for this account.")}
         </div>
       </PortalLayout>
     );
@@ -174,13 +177,13 @@ export default function DriverPayout() {
   const complete = !!(info?.payoutBankName && info?.hasRoutingNumber && info?.hasAccountNumber);
 
   return (
-    <PortalLayout title="Driver Portal" navItems={driverNavItems}>
+    <PortalLayout title={tr("Driver Portal")} navItems={driverNavItems}>
       <div className="mb-6">
         <h1 className="font-serif text-2xl sm:text-3xl flex items-center gap-2">
-          <Wallet className="w-6 h-6 text-primary" /> Payout Details
+          <Wallet className="w-6 h-6 text-primary" />{tr(" Payout Details")}
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Where your weekly earnings are sent. Payouts run every Monday.
+          {tr("Where your weekly earnings are sent. Payouts run every Monday.")}
         </p>
       </div>
 
@@ -188,28 +191,27 @@ export default function DriverPayout() {
         <div className="mb-6 border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-200 flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <span>
-            Your banking details are incomplete. We cannot send your earnings until the bank name,
-            routing number and account number are all on file.
+            {tr("Your banking details are incomplete. We cannot send your earnings until the bank name, routing number and account number are all on file.")}
           </span>
         </div>
       )}
 
       <div className="max-w-2xl space-y-6">
         <div className="bg-card border border-border p-6">
-          <h2 className="text-sm uppercase tracking-widest text-primary mb-4">Payee</h2>
+          <h2 className="text-sm uppercase tracking-widest text-primary mb-4">{tr("Payee")}</h2>
           <div className="space-y-4">
             <div>
-              <label className={labelClass}>Legal Name (as it appears on your bank account)</label>
-              <Input value={legalName} onChange={e => setLegalName(e.target.value)} className={inputClass} placeholder="Full legal name" />
+              <label className={labelClass}>{tr("Legal Name (as it appears on your bank account)")}</label>
+              <Input value={legalName} onChange={e => setLegalName(e.target.value)} className={inputClass} placeholder={tr("Full legal name")} />
             </div>
             <div>
-              <label className={labelClass}>Payout Email</label>
+              <label className={labelClass}>{tr("Payout Email")}</label>
               <Input
                 type="email"
                 value={payoutEmail}
                 onChange={e => setPayoutEmail(e.target.value)}
                 className={inputClass}
-                placeholder="Where your earnings statement is sent"
+                placeholder={tr("Where your earnings statement is sent")}
               />
             </div>
           </div>
@@ -217,51 +219,51 @@ export default function DriverPayout() {
 
         <div className="bg-card border border-border p-6">
           <h2 className="text-sm uppercase tracking-widest text-primary mb-1 flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4" /> Bank Account
+            <ShieldCheck className="w-4 h-4" />{tr(" Bank Account")}
           </h2>
           <p className="text-xs text-muted-foreground mb-4">
-            These values are encrypted before they are stored, and are never shown back to you in full.
+            {tr("These values are encrypted before they are stored, and are never shown back to you in full.")}
           </p>
           <div className="space-y-4">
             <div>
-              <label className={labelClass}>Bank Name</label>
-              <Input value={bankName} onChange={e => setBankName(e.target.value)} className={inputClass} placeholder="e.g. Chase, Bank of America" />
+              <label className={labelClass}>{tr("Bank Name")}</label>
+              <Input value={bankName} onChange={e => setBankName(e.target.value)} className={inputClass} placeholder={tr("e.g. Chase, Bank of America")} />
             </div>
             <div>
-              <label className={labelClass}>Routing Number</label>
+              <label className={labelClass}>{tr("Routing Number")}</label>
               <Input
                 inputMode="numeric"
                 autoComplete="off"
                 value={routingNumber}
                 onChange={e => setRoutingNumber(e.target.value.replace(/\D/g, "").slice(0, 9))}
                 className={inputClass}
-                placeholder="9 digits"
+                placeholder={tr("9 digits")}
               />
-              <StoredHint has={!!info?.hasRoutingNumber} last4={info?.routingLast4 ?? null} noun="routing number" />
+              <StoredHint has={!!info?.hasRoutingNumber} last4={info?.routingLast4 ?? null} noun={tr("routing number")} />
             </div>
             <div>
-              <label className={labelClass}>Account Number</label>
+              <label className={labelClass}>{tr("Account Number")}</label>
               <Input
                 inputMode="numeric"
                 autoComplete="off"
                 value={accountNumber}
                 onChange={e => setAccountNumber(e.target.value.replace(/\D/g, "").slice(0, 20))}
                 className={inputClass}
-                placeholder="Your account number"
+                placeholder={tr("Your account number")}
               />
-              <StoredHint has={!!info?.hasAccountNumber} last4={info?.accountLast4 ?? null} noun="account number" />
+              <StoredHint has={!!info?.hasAccountNumber} last4={info?.accountLast4 ?? null} noun={tr("account number")} />
             </div>
             <div>
-              <label className={labelClass}>SSN / Tax ID</label>
+              <label className={labelClass}>{tr("SSN / Tax ID")}</label>
               <Input
                 inputMode="numeric"
                 autoComplete="off"
                 value={ssn}
                 onChange={e => setSsn(e.target.value.replace(/\D/g, "").slice(0, 9))}
                 className={inputClass}
-                placeholder="9 digits — required for your 1099"
+                placeholder={tr("9 digits — required for your 1099")}
               />
-              <StoredHint has={!!info?.hasSsn} last4={info?.ssnLast4 ?? null} noun="SSN" />
+              <StoredHint has={!!info?.hasSsn} last4={info?.ssnLast4 ?? null} noun={tr("SSN")} />
             </div>
           </div>
         </div>
@@ -271,7 +273,7 @@ export default function DriverPayout() {
           disabled={saving}
           className="bg-primary text-black hover:bg-primary/90 rounded-none text-xs uppercase tracking-widest px-8 py-6"
         >
-          {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Saving…</> : "Save Payout Details"}
+          {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr("Saving…")}</> : tr("Save Payout Details")}
         </Button>
       </div>
     </PortalLayout>

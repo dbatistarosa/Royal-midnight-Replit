@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import {
   LayoutDashboard, Calendar, Users, Car, Map, DollarSign, Tag,
@@ -9,6 +9,7 @@ import { API_BASE } from "@/lib/constants";
 import { useAuth } from "@/contexts/auth";
 import { useToast } from "@/hooks/use-toast";
 import { adminNavItems } from "@/config/portalNav";
+import { useTr } from "@/lib/i18n";
 
 
 type CircleGeometry = { center: [number, number]; radiusKm: number };
@@ -53,11 +54,12 @@ const PRESET_ZONES: Array<{ name: string; description: string; geometry: CircleG
 ];
 
 function MultiplierBadge({ value }: { value: number }) {
+  const tr = useTr();
   const pct = Math.round((value - 1) * 100);
   const color = value > 1 ? "text-amber-400 bg-amber-400/10 border-amber-400/30" : value < 1 ? "text-emerald-400 bg-emerald-400/10 border-emerald-400/30" : "text-gray-400 bg-white/5 border-white/10";
-  const label = value > 1 ? `+${pct}%` : value < 1 ? `${pct}%` : "Standard";
+  const label = value > 1 ? `+${pct}%` : value < 1 ? `${pct}%` : tr("Standard");
   return (
-    <span className={`inline-block px-2 py-0.5 text-xs border font-medium ${color}`}>{label}</span>
+    <span className={`inline-block px-2 py-0.5 text-xs border font-medium ${color}`}>{tr(label)}</span>
   );
 }
 
@@ -70,6 +72,7 @@ function ZoneModal({
   onSaved: (zone: GeoZone) => void;
   token: string;
 }) {
+  const tr = useTr();
   const { toast } = useToast();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -96,12 +99,12 @@ function ZoneModal({
   };
 
   const handleSave = async () => {
-    if (!name.trim()) { toast({ title: "Name required", variant: "destructive" }); return; }
+    if (!name.trim()) { toast({ title: tr("Name required"), variant: "destructive" }); return; }
     let geometry: CircleGeometry | PolygonGeometry;
     if (type === "circle") {
       const latN = parseFloat(lat), lngN = parseFloat(lng), radN = parseFloat(radiusKm);
       if (isNaN(latN) || isNaN(lngN) || isNaN(radN) || radN <= 0) {
-        toast({ title: "Invalid circle parameters", variant: "destructive" }); return;
+        toast({ title: tr("Invalid circle parameters"), variant: "destructive" }); return;
       }
       geometry = { center: [latN, lngN], radiusKm: radN };
     } else {
@@ -113,11 +116,11 @@ function ZoneModal({
         if (coords.some(([a, b]) => isNaN(a) || isNaN(b))) throw new Error("bad coords");
         geometry = { coordinates: coords };
       } catch {
-        toast({ title: "Invalid polygon coordinates. Enter one 'lng,lat' per line.", variant: "destructive" }); return;
+        toast({ title: tr("Invalid polygon coordinates. Enter one 'lng,lat' per line."), variant: "destructive" }); return;
       }
     }
     const multN = parseFloat(multiplier);
-    if (isNaN(multN) || multN <= 0) { toast({ title: "Invalid rate multiplier", variant: "destructive" }); return; }
+    if (isNaN(multN) || multN <= 0) { toast({ title: tr("Invalid rate multiplier"), variant: "destructive" }); return; }
 
     setSaving(true);
     try {
@@ -132,12 +135,12 @@ function ZoneModal({
       }
       const zone = await res.json() as GeoZone;
       onSaved(zone);
-      toast({ title: "Zone created" });
+      toast({ title: tr("Zone created") });
       onClose();
     } catch (err) {
       toast({
-        title: "Error saving zone",
-        description: err instanceof Error ? err.message : undefined,
+        title: tr("Error saving zone"),
+        description: err instanceof Error ? tr(err.message) : undefined,
         variant: "destructive",
       });
     } finally {
@@ -149,7 +152,7 @@ function ZoneModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
       <div className="bg-[#0a0a0a] border border-white/12 w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/8">
-          <h2 className="font-serif text-lg">New Zone</h2>
+          <h2 className="font-serif text-lg">{tr("New Zone")}</h2>
           <button onClick={onClose}><X className="w-4 h-4 text-gray-500 hover:text-white" /></button>
         </div>
 
@@ -161,7 +164,7 @@ function ZoneModal({
               onClick={() => setUsePreset(p => !p)}
               className="text-xs text-primary border border-primary/30 px-3 py-1.5 hover:bg-primary/10"
             >
-              Use Region Preset
+              {tr("Use Region Preset")}
             </button>
             {usePreset && (
               <div className="mt-2 border border-white/10 divide-y divide-white/5">
@@ -173,7 +176,7 @@ function ZoneModal({
                     className="w-full text-left px-3 py-2 hover:bg-white/5 text-sm"
                   >
                     <span className="text-white">{p.name}</span>
-                    <span className="text-gray-500 ml-2 text-xs">{p.description}</span>
+                    <span className="text-gray-500 ml-2 text-xs">{tr(p.description)}</span>
                   </button>
                 ))}
               </div>
@@ -181,17 +184,17 @@ function ZoneModal({
           </div>
 
           <div>
-            <label className={LABEL}>Zone Name</label>
-            <input className={INPUT} value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Florida Keys" />
+            <label className={LABEL}>{tr("Zone Name")}</label>
+            <input className={INPUT} value={name} onChange={e => setName(e.target.value)} placeholder={tr("e.g. Florida Keys")} />
           </div>
 
           <div>
-            <label className={LABEL}>Description <span className="normal-case text-gray-600 tracking-normal font-normal ml-1">optional</span></label>
-            <input className={INPUT} value={description} onChange={e => setDescription(e.target.value)} placeholder="Internal note for this zone" />
+            <label className={LABEL}>{tr("Description ")}<span className="normal-case text-gray-600 tracking-normal font-normal ml-1">{tr("optional")}</span></label>
+            <input className={INPUT} value={description} onChange={e => setDescription(e.target.value)} placeholder={tr("Internal note for this zone")} />
           </div>
 
           <div>
-            <label className={LABEL}>Zone Type</label>
+            <label className={LABEL}>{tr("Zone Type")}</label>
             <div className="flex gap-2">
               {(["circle", "polygon"] as const).map(t => (
                 <button
@@ -200,7 +203,7 @@ function ZoneModal({
                   onClick={() => setType(t)}
                   className={`px-4 py-2 text-xs uppercase tracking-widest border transition-colors ${type === t ? "bg-primary text-black border-primary font-semibold" : "border-white/15 text-gray-400 hover:text-white"}`}
                 >
-                  {t}
+                  {tr(t)}
                 </button>
               ))}
             </div>
@@ -209,21 +212,21 @@ function ZoneModal({
           {type === "circle" ? (
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className={LABEL}>Latitude</label>
+                <label className={LABEL}>{tr("Latitude")}</label>
                 <input className={INPUT} value={lat} onChange={e => setLat(e.target.value)} placeholder="25.79" />
               </div>
               <div>
-                <label className={LABEL}>Longitude</label>
+                <label className={LABEL}>{tr("Longitude")}</label>
                 <input className={INPUT} value={lng} onChange={e => setLng(e.target.value)} placeholder="-80.13" />
               </div>
               <div>
-                <label className={LABEL}>Radius (km)</label>
+                <label className={LABEL}>{tr("Radius (km)")}</label>
                 <input className={INPUT} value={radiusKm} onChange={e => setRadiusKm(e.target.value)} placeholder="25" />
               </div>
             </div>
           ) : (
             <div>
-              <label className={LABEL}>Polygon Coordinates <span className="normal-case text-gray-600 tracking-normal font-normal">— one lng,lat per line (close by repeating first point)</span></label>
+              <label className={LABEL}>{tr("Polygon Coordinates ")}<span className="normal-case text-gray-600 tracking-normal font-normal">{tr("— one lng,lat per line (close by repeating first point)")}</span></label>
               <textarea
                 className={`${INPUT} font-mono h-32 resize-none`}
                 value={polygonInput}
@@ -234,25 +237,24 @@ function ZoneModal({
           )}
 
           <div>
-            <label className={LABEL}>Rate Multiplier <span className="normal-case text-gray-600 tracking-normal font-normal ml-1">— 1.25 = 25% surcharge · 0.90 = 10% discount</span></label>
+            <label className={LABEL}>{tr("Rate Multiplier ")}<span className="normal-case text-gray-600 tracking-normal font-normal ml-1">{tr("— 1.25 = 25% surcharge · 0.90 = 10% discount")}</span></label>
             <input className={INPUT} value={multiplier} onChange={e => setMultiplier(e.target.value)} placeholder="1.25" />
             <p className="text-xs text-gray-600 mt-1">
-              Preview: {(() => {
+              {tr("Preview: {0}", (() => {
                 const n = parseFloat(multiplier);
                 if (isNaN(n)) return "—";
                 const pct = Math.round((n - 1) * 100);
-                return pct === 0 ? "No change" : pct > 0 ? `+${pct}% fare surcharge` : `${pct}% fare discount`;
-              })()}
+                return pct === 0 ? tr("No change") : pct > 0 ? tr("+{0}% fare surcharge", pct) : tr("{0}% fare discount", pct);
+              })())}
             </p>
           </div>
 
           <label className={`flex items-start gap-3 border px-4 py-3 cursor-pointer transition-colors ${isServiceArea ? "border-primary/50 bg-primary/5" : "border-white/12 hover:border-white/25"}`}>
             <input type="checkbox" checked={isServiceArea} onChange={e => setIsServiceArea(e.target.checked)} className="accent-primary mt-0.5" />
             <span>
-              <span className="block text-sm text-white">Drivers can be assigned to this area</span>
+              <span className="block text-sm text-white">{tr("Drivers can be assigned to this area")}</span>
               <span className="block text-xs text-gray-500 mt-0.5">
-                Chauffeurs assigned here are the only ones offered trips picking up inside it. Leave off for a
-                pure surcharge zone like the Keys.
+                {tr("Chauffeurs assigned here are the only ones offered trips picking up inside it. Leave off for a pure surcharge zone like the Keys.")}
               </span>
             </span>
           </label>
@@ -265,10 +267,10 @@ function ZoneModal({
             className="flex items-center gap-2 px-5 py-2.5 bg-primary text-black text-xs uppercase tracking-widest font-semibold hover:bg-primary/90 disabled:opacity-50"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-            {saving ? "Saving..." : "Create Zone"}
+            {saving ? tr("Saving...") : tr("Create Zone")}
           </button>
           <button onClick={onClose} className="px-5 py-2.5 border border-white/15 text-xs uppercase tracking-widest text-gray-400 hover:text-white">
-            Cancel
+            {tr("Cancel")}
           </button>
         </div>
       </div>
@@ -277,6 +279,7 @@ function ZoneModal({
 }
 
 export default function AdminGeoZones() {
+  const tr = useTr();
   const { token } = useAuth();
   const { toast } = useToast();
   const [zones, setZones] = useState<GeoZone[]>([]);
@@ -313,10 +316,10 @@ export default function AdminGeoZones() {
       if (res.ok) {
         const updated = await res.json() as GeoZone;
         setZones(prev => prev.map(z => z.id === zone.id ? updated : z));
-        toast({ title: updated.isActive ? "Zone activated" : "Zone deactivated" });
+        toast({ title: updated.isActive ? tr("Zone activated") : tr("Zone deactivated") });
       }
     } catch {
-      toast({ title: "Error", variant: "destructive" });
+      toast({ title: tr("Error"), variant: "destructive" });
     } finally {
       setToggling(null);
     }
@@ -339,20 +342,20 @@ export default function AdminGeoZones() {
       const updated = await res.json() as GeoZone;
       setZones(prev => prev.map(z => z.id === zone.id ? updated : z));
       toast({
-        title: updated.isServiceArea ? "Now a service area" : "No longer a service area",
+        title: updated.isServiceArea ? tr("Now a service area") : tr("No longer a service area"),
         description: updated.isServiceArea
-          ? "Assign chauffeurs to it from the Drivers screen."
-          : "Any chauffeur assignments to this area have been removed.",
+          ? tr("Assign chauffeurs to it from the Drivers screen.")
+          : tr("Any chauffeur assignments to this area have been removed."),
       });
     } catch (err) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : undefined, variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : undefined, variant: "destructive" });
     } finally {
       setTogglingArea(null);
     }
   };
 
   const deleteZone = async (id: number) => {
-    if (!confirm("Delete this zone? Any chauffeurs assigned to it as a service area lose that assignment.")) return;
+    if (!confirm(tr("Delete this zone? Any chauffeurs assigned to it as a service area lose that assignment."))) return;
     setDeleting(id);
     try {
       await fetch(`${API_BASE}/admin/geo-zones/${id}`, {
@@ -360,9 +363,9 @@ export default function AdminGeoZones() {
         headers: { Authorization: `Bearer ${token ?? ""}` },
       });
       setZones(prev => prev.filter(z => z.id !== id));
-      toast({ title: "Zone deleted" });
+      toast({ title: tr("Zone deleted") });
     } catch {
-      toast({ title: "Error", variant: "destructive" });
+      toast({ title: tr("Error"), variant: "destructive" });
     } finally {
       setDeleting(null);
     }
@@ -371,67 +374,62 @@ export default function AdminGeoZones() {
   const formatGeometry = (zone: GeoZone): string => {
     if (zone.type === "circle") {
       const g = zone.geometry as CircleGeometry;
-      return `Circle · ${g.center[0].toFixed(3)}°, ${g.center[1].toFixed(3)}° · r=${g.radiusKm} km`;
+      return tr("Circle · {0}°, {1}° · r={2} km", g.center[0].toFixed(3), g.center[1].toFixed(3), g.radiusKm);
     }
     const g = zone.geometry as PolygonGeometry;
-    return `Polygon · ${g.coordinates.length} vertices`;
+    return tr("Polygon · {0} vertices", g.coordinates.length);
   };
 
   return (
-    <PortalLayout title="Royal Admin" navItems={adminNavItems}>
+    <PortalLayout title={tr("Royal Admin")} navItems={adminNavItems}>
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl mb-1">Geo Zones</h1>
+          <h1 className="font-serif text-2xl sm:text-3xl mb-1">{tr("Geo Zones")}</h1>
           <p className="text-sm text-muted-foreground">
-            Zones do two jobs: they can adjust the fare, and they can define which chauffeurs are offered which trips.
+            {tr("Zones do two jobs: they can adjust the fare, and they can define which chauffeurs are offered which trips.")}
           </p>
         </div>
         <button
           onClick={() => setShowModal(true)}
           className="flex items-center gap-2 px-4 py-2 bg-primary text-black text-xs uppercase tracking-widest font-semibold hover:bg-primary/90 shrink-0 ml-4"
         >
-          <Plus className="w-4 h-4" /> New Zone
+          <Plus className="w-4 h-4" />{tr(" New Zone")}
         </button>
       </div>
 
       {/* How it works */}
       <div className="bg-primary/5 border border-primary/20 p-4 mb-6 text-xs text-gray-400 leading-relaxed">
-        <strong className="text-primary uppercase tracking-widest text-[10px]">How it works</strong>
+        <strong className="text-primary uppercase tracking-widest text-[10px]">{tr("How it works")}</strong>
         <p className="mt-1.5">
-          <span className="text-gray-300">Pricing.</span> When a passenger gets a quote the system geocodes the pickup,
-          drop-off and every waypoint. If any point falls inside an active zone, the highest matching multiplier is applied.
-          Leave the multiplier at 1.00 for a zone that should not change the fare.
+          <span className="text-gray-300">{tr("Pricing.")}</span>{tr(" When a passenger gets a quote the system geocodes the pickup, drop-off and every waypoint. If any point falls inside an active zone, the highest matching multiplier is applied. Leave the multiplier at 1.00 for a zone that should not change the fare.")}
         </p>
         <p className="mt-2">
-          <span className="text-gray-300">Service areas.</span> A zone marked as a service area can have chauffeurs
-          assigned to it under <span className="text-primary">Drivers</span>. Those chauffeurs are then the only ones
-          offered trips picking up inside it. A trip that no assigned chauffeur covers stays visible to everyone, so
-          nothing is ever lost to a gap between zones.
+          <span className="text-gray-300">{tr("Service areas.")}</span>{tr(" A zone marked as a service area can have chauffeurs assigned to it under ")}<span className="text-primary">{tr("Drivers")}</span>{tr(". Those chauffeurs are then the only ones offered trips picking up inside it. A trip that no assigned chauffeur covers stays visible to everyone, so nothing is ever lost to a gap between zones.")}
         </p>
       </div>
 
       <div className="bg-card border border-border overflow-hidden">
         {loading ? (
           <div className="flex items-center gap-2 px-6 py-8 text-muted-foreground">
-            <Loader2 className="w-4 h-4 animate-spin" /> Loading zones...
+            <Loader2 className="w-4 h-4 animate-spin" />{tr(" Loading zones...")}
           </div>
         ) : zones.length === 0 ? (
           <div className="px-6 py-10 text-center text-muted-foreground">
             <MapPin className="w-8 h-8 mx-auto mb-3 opacity-30" />
-            <p>No pricing zones yet.</p>
-            <p className="text-xs mt-1">Create your first zone to start applying geographic rate modifiers.</p>
+            <p>{tr("No pricing zones yet.")}</p>
+            <p className="text-xs mt-1">{tr("Create your first zone to start applying geographic rate modifiers.")}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left min-w-[700px]">
               <thead className="bg-background/50 border-b border-border">
                 <tr>
-                  <th className="px-6 py-4 font-medium text-muted-foreground">Zone</th>
-                  <th className="px-6 py-4 font-medium text-muted-foreground">Type</th>
-                  <th className="px-6 py-4 font-medium text-muted-foreground">Geometry</th>
-                  <th className="px-6 py-4 font-medium text-muted-foreground">Modifier</th>
-                  <th className="px-6 py-4 font-medium text-muted-foreground">Service Area</th>
-                  <th className="px-6 py-4 font-medium text-muted-foreground">Status</th>
+                  <th className="px-6 py-4 font-medium text-muted-foreground">{tr("Zone")}</th>
+                  <th className="px-6 py-4 font-medium text-muted-foreground">{tr("Type")}</th>
+                  <th className="px-6 py-4 font-medium text-muted-foreground">{tr("Geometry")}</th>
+                  <th className="px-6 py-4 font-medium text-muted-foreground">{tr("Modifier")}</th>
+                  <th className="px-6 py-4 font-medium text-muted-foreground">{tr("Service Area")}</th>
+                  <th className="px-6 py-4 font-medium text-muted-foreground">{tr("Status")}</th>
                   <th className="px-6 py-4" />
                 </tr>
               </thead>
@@ -440,10 +438,10 @@ export default function AdminGeoZones() {
                   <tr key={zone.id} className="hover:bg-background/50">
                     <td className="px-6 py-4">
                       <div className="font-medium">{zone.name}</div>
-                      {zone.description && <div className="text-xs text-muted-foreground mt-0.5">{zone.description}</div>}
+                      {zone.description && <div className="text-xs text-muted-foreground mt-0.5">{tr(zone.description)}</div>}
                     </td>
                     <td className="px-6 py-4">
-                      <span className="text-xs uppercase tracking-widest text-gray-500 border border-white/10 px-2 py-0.5">{zone.type}</span>
+                      <span className="text-xs uppercase tracking-widest text-gray-500 border border-white/10 px-2 py-0.5">{tr(zone.type)}</span>
                     </td>
                     <td className="px-6 py-4 text-xs text-muted-foreground font-mono">{formatGeometry(zone)}</td>
                     <td className="px-6 py-4"><MultiplierBadge value={zone.rateMultiplier} /></td>
@@ -452,7 +450,7 @@ export default function AdminGeoZones() {
                         onClick={() => toggleServiceArea(zone)}
                         disabled={togglingArea === zone.id}
                         className="flex items-center gap-1.5 text-xs"
-                        title="Chauffeurs can be assigned to a service area, and only they are offered trips inside it."
+                        title={tr("Chauffeurs can be assigned to a service area, and only they are offered trips inside it.")}
                       >
                         {togglingArea === zone.id
                           ? <Loader2 className="w-4 h-4 animate-spin text-gray-500" />
@@ -460,7 +458,7 @@ export default function AdminGeoZones() {
                             ? <ToggleRight className="w-5 h-5 text-primary" />
                             : <ToggleLeft className="w-5 h-5 text-gray-600" />}
                         <span className={zone.isServiceArea ? "text-primary" : "text-gray-600"}>
-                          {zone.isServiceArea ? "Staffed" : "Pricing only"}
+                          {zone.isServiceArea ? tr("Staffed") : tr("Pricing only")}
                         </span>
                       </button>
                     </td>
@@ -476,7 +474,7 @@ export default function AdminGeoZones() {
                             ? <ToggleRight className="w-5 h-5 text-primary" />
                             : <ToggleLeft className="w-5 h-5 text-gray-600" />}
                         <span className={zone.isActive ? "text-primary" : "text-gray-600"}>
-                          {zone.isActive ? "Active" : "Inactive"}
+                          {zone.isActive ? tr("Active") : tr("Inactive")}
                         </span>
                       </button>
                     </td>

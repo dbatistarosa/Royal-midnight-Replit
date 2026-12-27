@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, ArrowLeft } from "lucide-react";
+import { useTr } from "@/lib/i18n";
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -33,6 +34,7 @@ type ForgotResponse = {
 };
 
 export default function Login() {
+  const tr = useTr();
   const [, setLocation] = useLocation();
   const { login, user } = useAuth();
   const { toast } = useToast();
@@ -67,7 +69,7 @@ export default function Login() {
       });
       const result = await res.json() as LoginResponse;
       if (!res.ok) {
-        toast({ title: "Sign in failed", description: result.error ?? "Invalid email or password.", variant: "destructive" });
+        toast({ title: tr("Sign in failed"), description: tr(result.error) ?? tr("Invalid email or password."), variant: "destructive" });
         return;
       }
       login({
@@ -77,14 +79,14 @@ export default function Login() {
         phone: result.user.phone ?? null,
         role: result.user.role as "passenger" | "driver" | "admin" | "corporate",
       }, result.driverId ?? null);
-      toast({ title: "Welcome back", description: `Signed in as ${result.user.name}` });
+      toast({ title: tr("Welcome back"), description: tr("Signed in as {0}", result.user.name) });
 
       if (result.user.role === "admin") setLocation("/admin");
       else if (result.user.role === "driver") setLocation("/driver/dashboard");
       else if (result.user.role === "corporate") setLocation("/corporate/dashboard");
       else setLocation("/passenger/dashboard");
     } catch {
-      toast({ title: "Sign in failed", description: "Could not connect to server. Please try again.", variant: "destructive" });
+      toast({ title: tr("Sign in failed"), description: tr("Could not connect to server. Please try again."), variant: "destructive" });
     } finally {
       setIsSubmitting(false);
     }
@@ -102,7 +104,7 @@ export default function Login() {
       const result = await res.json() as ForgotResponse;
       setForgotResult(result);
     } catch {
-      toast({ title: "Error", description: "Could not process your request. Please try again.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not process your request. Please try again."), variant: "destructive" });
     } finally {
       setForgotSubmitting(false);
     }
@@ -111,8 +113,8 @@ export default function Login() {
   return (
     <div className="min-h-screen bg-[#050505] flex items-center justify-center px-6 pt-24">
       <PageSeo
-        title="Sign In"
-        description="Sign in to your Royal Midnight account to view bookings, manage your profile, and access your reservation history."
+        title={tr("Sign In")}
+        description={tr("Sign in to your Royal Midnight account to view bookings, manage your profile, and access your reservation history.")}
         path="/auth/login"
         noIndex={true}
       />
@@ -123,13 +125,13 @@ export default function Login() {
           </Link>
           {mode === "login" ? (
             <>
-              <h1 className="text-3xl font-serif text-white mb-2">Welcome Back</h1>
-              <p className="text-gray-400 text-sm">Sign in to access your account</p>
+              <h1 className="text-3xl font-serif text-white mb-2">{tr("Welcome Back")}</h1>
+              <p className="text-gray-400 text-sm">{tr("Sign in to access your account")}</p>
             </>
           ) : (
             <>
-              <h1 className="text-3xl font-serif text-white mb-2">Reset Password</h1>
-              <p className="text-gray-400 text-sm">Enter your email to receive a reset link</p>
+              <h1 className="text-3xl font-serif text-white mb-2">{tr("Reset Password")}</h1>
+              <p className="text-gray-400 text-sm">{tr("Enter your email to receive a reset link")}</p>
             </>
           )}
         </div>
@@ -143,7 +145,7 @@ export default function Login() {
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                   <FormField control={form.control} name="email" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">Email Address</FormLabel>
+                      <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">{tr("Email Address")}</FormLabel>
                       <FormControl>
                         <Input
                           type="email"
@@ -159,13 +161,13 @@ export default function Login() {
                   <FormField control={form.control} name="password" render={({ field }) => (
                     <FormItem>
                       <div className="flex justify-between items-center mb-1.5">
-                        <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">Password</FormLabel>
+                        <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">{tr("Password")}</FormLabel>
                         <button
                           type="button"
                           onClick={() => setMode("forgot")}
                           className="text-xs text-gray-400 hover:text-primary transition-colors"
                         >
-                          Forgot password?
+                          {tr("Forgot password?")}
                         </button>
                       </div>
                       <FormControl>
@@ -185,16 +187,16 @@ export default function Login() {
                     disabled={isSubmitting}
                     className="w-full bg-primary text-black hover:bg-primary/90 rounded-none uppercase tracking-widest text-xs py-6 font-medium"
                   >
-                    {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Sign In"}
+                    {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : tr("Sign In")}
                   </Button>
                 </form>
               </Form>
 
               <div className="mt-8 pt-6 border-t border-white/10 text-center">
                 <p className="text-gray-400 text-sm">
-                  New to Royal Midnight?{" "}
+                  {tr("New to Royal Midnight? ")}
                   <Link href="/auth/signup" className="text-primary hover:text-primary/80 transition-colors">
-                    Create an account
+                    {tr("Create an account")}
                   </Link>
                 </p>
               </div>
@@ -204,7 +206,7 @@ export default function Login() {
               {!forgotResult ? (
                 <>
                   <div>
-                    <label className="text-gray-400 uppercase tracking-widest text-xs block mb-2">Email Address</label>
+                    <label className="text-gray-400 uppercase tracking-widest text-xs block mb-2">{tr("Email Address")}</label>
                     <Input
                       type="email"
                       placeholder="your@email.com"
@@ -219,23 +221,23 @@ export default function Login() {
                     disabled={!forgotEmail.trim() || forgotSubmitting}
                     className="w-full bg-primary text-black hover:bg-primary/90 rounded-none uppercase tracking-widest text-xs py-6 font-medium"
                   >
-                    {forgotSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Send Reset Link"}
+                    {forgotSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : tr("Send Reset Link")}
                   </Button>
                 </>
               ) : (
                 <div className="space-y-4">
                   <div className="bg-green-900/10 border border-green-900/30 p-4">
-                    <p className="text-sm text-green-400">{forgotResult.message}</p>
+                    <p className="text-sm text-green-400">{tr(forgotResult.message)}</p>
                   </div>
                   {forgotResult.resetLink && (
                     <div className="bg-white/5 border border-white/10 p-4 space-y-2">
-                      <p className="text-xs text-gray-400 uppercase tracking-widest mb-2">Your reset link</p>
+                      <p className="text-xs text-gray-400 uppercase tracking-widest mb-2">{tr("Your reset link")}</p>
                       <code className="text-xs text-primary break-all block leading-relaxed">{forgotResult.resetLink}</code>
                       <Link
                         href={forgotResult.resetLink}
                         className="mt-3 inline-block text-xs text-primary hover:text-primary/80 underline"
                       >
-                        Go to reset page
+                        {tr("Go to reset page")}
                       </Link>
                     </div>
                   )}
@@ -247,16 +249,16 @@ export default function Login() {
                 className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-gray-300 transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                Back to sign in
+                {tr("Back to sign in")}
               </button>
             </div>
           )}
         </div>
 
         <p className="text-center text-gray-400 text-xs mt-6">
-          Driver or corporate partner?{" "}
+          {tr("Driver or corporate partner? ")}
           <Link href="/contact" className="text-gray-400 hover:text-white transition-colors">
-            Contact us
+            {tr("Contact us")}
           </Link>
         </p>
       </div>

@@ -5,6 +5,7 @@ import { setAuthTokenGetter } from "@workspace/api-client-react";
 import { initSentry } from "./lib/sentry";
 import { startAnalytics } from "./lib/analytics";
 import { preloadPages } from "./lib/lazyPage";
+import { initLanguage } from "./lib/i18n";
 import { seedSiteData, SITE_DATA_ID, type SiteData } from "./lib/siteData";
 
 initSentry();
@@ -31,8 +32,13 @@ if (siteData) {
 // Prerendered pages ship real markup inside #root; load that page's code first
 // and hydrate it. Portals get the empty shell.
 if (rootEl.hasChildNodes()) {
-  const hydrate = () => hydrateRoot(rootEl, <App />);
+  // The page was built in English, so attach in English and switch after.
+  const hydrate = () => {
+    hydrateRoot(rootEl, <App />);
+    void initLanguage();
+  };
   preloadPages(window.location.pathname).then(hydrate, hydrate);
 } else {
-  createRoot(rootEl).render(<App />);
+  // Nothing on screen yet: load the saved language first, so it never flashes.
+  void initLanguage().finally(() => createRoot(rootEl).render(<App />));
 }

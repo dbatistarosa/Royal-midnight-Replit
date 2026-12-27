@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import { DateRangeFilter, type DateRange } from "@/components/DateRangeFilter";
 import { generateDriverReportPdf } from "@/lib/generateDriverReportPdf";
@@ -11,8 +11,10 @@ import { useDriverStatus } from "@/contexts/driverStatus";
 import { useAuth } from "@/contexts/auth";
 import { API_BASE } from "@/lib/constants";
 import { authHeaders } from "@/lib/authHeaders";
-import { format, startOfMonth, endOfMonth } from "date-fns";
+import { startOfMonth, endOfMonth } from "date-fns";
+import { format } from "@/lib/formatDate";
 import { driverNavItems } from "@/config/portalNav";
+import { useTr } from "@/lib/i18n";
 
 
 type EarningsData = {
@@ -36,16 +38,18 @@ interface StatCardProps {
 }
 
 function StatCard({ label, value, sub, color = "text-foreground", borderColor = "border-border" }: StatCardProps) {
+  const tr = useTr();
   return (
     <div className={`bg-card border ${borderColor} rounded-none p-5`}>
-      <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">{label}</p>
-      <p className={`text-2xl font-serif font-semibold ${color}`}>{value}</p>
-      {sub && <p className="text-xs text-muted-foreground mt-1">{sub}</p>}
+      <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">{tr(label)}</p>
+      <p className={`text-2xl font-serif font-semibold ${color}`}>{tr(value)}</p>
+      {sub && <p className="text-xs text-muted-foreground mt-1">{tr(sub)}</p>}
     </div>
   );
 }
 
 export default function DriverEarnings() {
+  const tr = useTr();
   const { driverRecord, isLoading: driverLoading } = useDriverStatus();
   const { token } = useAuth();
 
@@ -77,7 +81,7 @@ export default function DriverEarnings() {
 
   const dateRangeLabel = dateRange
     ? `${format(dateRange.startDate, "MMM d, yyyy")} – ${format(dateRange.endDate, "MMM d, yyyy")}`
-    : "All Time";
+    : tr("All Time");
 
   const commissionPct = earnings?.commissionPct ?? 0.7;
   const periodFareCommission = Math.max(0, (earnings?.periodEarnings ?? 0) - (earnings?.periodTips ?? 0));
@@ -89,7 +93,7 @@ export default function DriverEarnings() {
     setPdfLoading(true);
     try {
       await generateDriverReportPdf({
-        driverName: driverRecord?.name ?? "Driver",
+        driverName: driverRecord?.name ?? tr("Driver"),
         dateRangeLabel,
         periodEarnings: earnings.periodEarnings,
         periodTips: earnings.periodTips,
@@ -104,17 +108,17 @@ export default function DriverEarnings() {
   };
 
   return (
-    <PortalLayout title="Driver Portal" navItems={driverNavItems}>
+    <PortalLayout title={tr("Driver Portal")} navItems={driverNavItems}>
       {/* Header row */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 sm:mb-8">
-        <h1 className="font-serif text-2xl sm:text-3xl">Earnings</h1>
+        <h1 className="font-serif text-2xl sm:text-3xl">{tr("Earnings")}</h1>
         <button
           onClick={handleDownloadPdf}
           disabled={pdfLoading || isLoading || !earnings}
           className="flex items-center gap-2 px-4 py-2 text-xs uppercase tracking-widest font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           {pdfLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />}
-          Download PDF
+          {tr("Download PDF")}
         </button>
       </div>
 
@@ -132,42 +136,42 @@ export default function DriverEarnings() {
 
           {/* ── All stats scoped to the selected date range ──────────── */}
           <div>
-            <h2 className="font-serif text-lg mb-4">{dateRangeLabel}</h2>
+            <h2 className="font-serif text-lg mb-4">{tr(dateRangeLabel)}</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               <StatCard
-                label="Total Earnings"
+                label={tr("Total Earnings")}
                 value={fmt$(earnings?.periodEarnings ?? 0)}
-                sub="Fare share + tips"
+                sub={tr("Fare share + tips")}
                 color="text-primary"
                 borderColor="border-primary/20"
               />
               <StatCard
-                label="Fare Commission"
+                label={tr("Fare Commission")}
                 value={fmt$(periodFareCommission)}
-                sub={`${(commissionPct * 100).toFixed(0)}% of fares`}
+                sub={tr("{0}% of fares", (commissionPct * 100).toFixed(0))}
                 color="text-green-400"
               />
               <StatCard
-                label="Tips Received"
+                label={tr("Tips Received")}
                 value={fmt$(earnings?.periodTips ?? 0)}
-                sub="100% yours"
+                sub={tr("100% yours")}
                 color="text-amber-400"
               />
               <StatCard
-                label="Completed Rides"
+                label={tr("Completed Rides")}
                 value={String(periodRides)}
-                sub="In selected period"
+                sub={tr("In selected period")}
                 color="text-blue-400"
               />
               <StatCard
-                label="Avg Earnings / Ride"
+                label={tr("Avg Earnings / Ride")}
                 value={fmt$(periodAvg)}
-                sub="Period average"
+                sub={tr("Period average")}
               />
               <StatCard
-                label="All-Time Rides"
+                label={tr("All-Time Rides")}
                 value={String(earnings?.totalRides ?? 0)}
-                sub="Career total"
+                sub={tr("Career total")}
                 color="text-muted-foreground"
               />
             </div>
@@ -176,10 +180,10 @@ export default function DriverEarnings() {
           {/* ── Daily Chart (scoped to selected period) ─────────────── */}
           <div className="bg-card border border-border rounded-none p-4 sm:p-6">
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4 sm:mb-6 gap-1">
-              <h2 className="font-serif text-xl">Daily Earnings — {dateRangeLabel}</h2>
+              <h2 className="font-serif text-xl">{tr("Daily Earnings — {0}", tr(dateRangeLabel))}</h2>
               <div className="flex items-center gap-1.5 text-xs text-muted-foreground uppercase tracking-widest">
                 <Star className="w-3.5 h-3.5 text-primary fill-primary" />
-                {periodRides} trips in period
+                {tr("{0} trips in period", periodRides)}
               </div>
             </div>
             {earnings?.recentPayouts && earnings.recentPayouts.length > 0 ? (
@@ -192,7 +196,7 @@ export default function DriverEarnings() {
                     <Tooltip
                       contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", borderRadius: 0 }}
                       itemStyle={{ color: "hsl(var(--foreground))" }}
-                      formatter={(val: number) => [`$${val.toFixed(2)}`, "Earnings"]}
+                      formatter={(val: number) => [`$${val.toFixed(2)}`, tr("Earnings")]}
                     />
                     <Bar dataKey="amount" fill="hsl(var(--primary))" radius={[2, 2, 0, 0]} />
                   </BarChart>
@@ -200,7 +204,7 @@ export default function DriverEarnings() {
               </div>
             ) : (
               <div className="h-[300px] flex items-center justify-center text-muted-foreground text-sm">
-                No completed trips in the selected period.
+                {tr("No completed trips in the selected period.")}
               </div>
             )}
           </div>

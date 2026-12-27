@@ -13,6 +13,7 @@ import { Loader2, LayoutDashboard, Plus, BookOpen, User, Car, CheckCircle2 } fro
 import { corporateNavItems } from "@/config/portalNav";
 import { useVehicleClasses } from "@/hooks/useVehicleClasses";
 import { FLORIDA_TIME_LABEL, floridaInputToIso } from "@/lib/floridaTime";
+import { useTr } from "@/lib/i18n";
 
 type BookingResult = { id: number };
 type QuoteResult = {
@@ -46,6 +47,7 @@ function driverFareBase(q: QuoteResult): number {
 }
 
 function CorporateBookInner() {
+  const tr = useTr();
   const { user, token } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -103,7 +105,7 @@ function CorporateBookInner() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.passengerName || !form.pickupAddress || !form.dropoffAddress || !form.pickupAt) {
-      toast({ title: "Missing fields", description: "Please fill in all required fields.", variant: "destructive" });
+      toast({ title: tr("Missing fields"), description: tr("Please fill in all required fields."), variant: "destructive" });
       return;
     }
 
@@ -162,8 +164,8 @@ function CorporateBookInner() {
       setConfirmed({ id: data.id, price: price ?? 0 });
     } catch (err: unknown) {
       toast({
-        title: "Booking failed",
-        description: err instanceof Error ? err.message : "Could not create booking.",
+        title: tr("Booking failed"),
+        description: err instanceof Error ? tr(err.message) : tr("Could not create booking."),
         variant: "destructive",
       });
     } finally {
@@ -179,34 +181,34 @@ function CorporateBookInner() {
 
   if (confirmed) {
     return (
-      <PortalLayout title="Corporate Portal" navItems={corporateNavItems}>
+      <PortalLayout title={tr("Corporate Portal")} navItems={corporateNavItems}>
         <div className="max-w-lg mx-auto text-center py-16">
           <div className="w-16 h-16 bg-primary/10 border border-primary/20 flex items-center justify-center mx-auto mb-6">
             <CheckCircle2 className="w-8 h-8 text-primary" />
           </div>
-          <h1 className="font-serif text-2xl sm:text-3xl mb-3">Booking Confirmed</h1>
+          <h1 className="font-serif text-2xl sm:text-3xl mb-3">{tr("Booking Confirmed")}</h1>
           <p className="text-muted-foreground text-sm mb-2">
-            Reference: <span className="font-mono text-primary">RM-{String(confirmed.id).padStart(6, "0")}</span>
+            {tr("Reference: ")}<span className="font-mono text-primary">{tr("RM-{0}", String(confirmed.id).padStart(6, "0"))}</span>
           </p>
           {confirmed.price > 0 && (
             <p className="text-primary font-medium text-lg mb-2">${confirmed.price.toFixed(2)}</p>
           )}
           <p className="text-muted-foreground text-sm mb-8">
-            Your booking has been confirmed and will be billed to your corporate account. Our team will be in touch to confirm chauffeur details.
+            {tr("Your booking has been confirmed and will be billed to your corporate account. Our team will be in touch to confirm chauffeur details.")}
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Button
               onClick={() => setLocation("/corporate/bookings")}
               className="bg-primary text-black hover:bg-primary/90 rounded-none uppercase tracking-widest text-xs px-8 min-h-[44px]"
             >
-              View All Bookings
+              {tr("View All Bookings")}
             </Button>
             <Button
               variant="outline"
               onClick={resetForm}
               className="border-border text-foreground hover:bg-white/5 rounded-none uppercase tracking-widest text-xs px-8 min-h-[44px]"
             >
-              Book Another
+              {tr("Book Another")}
             </Button>
           </div>
         </div>
@@ -215,29 +217,29 @@ function CorporateBookInner() {
   }
 
   return (
-    <PortalLayout title="Corporate Portal" navItems={corporateNavItems}>
+    <PortalLayout title={tr("Corporate Portal")} navItems={corporateNavItems}>
       <div className="mb-8">
-        <h1 className="font-serif text-2xl sm:text-3xl mb-1">Book a Trip</h1>
-        <p className="text-muted-foreground text-sm">Schedule ground transportation for your client or guest. Billed to your corporate account.</p>
+        <h1 className="font-serif text-2xl sm:text-3xl mb-1">{tr("Book a Trip")}</h1>
+        <p className="text-muted-foreground text-sm">{tr("Schedule ground transportation for your client or guest. Billed to your corporate account.")}</p>
       </div>
 
       <form onSubmit={e => void handleSubmit(e)} className="max-w-2xl space-y-8">
         <div className="bg-card border border-border p-6 sm:p-8 space-y-5">
-          <h2 className="font-serif text-lg border-b border-border pb-4 mb-2">Passenger Details</h2>
+          <h2 className="font-serif text-lg border-b border-border pb-4 mb-2">{tr("Passenger Details")}</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">Passenger Name *</Label>
+              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">{tr("Passenger Name *")}</Label>
               <Input
                 value={form.passengerName}
                 onChange={e => setForm(p => ({ ...p, passengerName: e.target.value }))}
-                placeholder="Guest or client name"
+                placeholder={tr("Guest or client name")}
                 className="bg-white/5 border-white/10 text-white rounded-none min-h-[44px] text-sm"
                 required
               />
             </div>
             <div>
-              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">Passenger Phone</Label>
+              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">{tr("Passenger Phone")}</Label>
               <Input
                 value={form.passengerPhone}
                 onChange={e => setForm(p => ({ ...p, passengerPhone: e.target.value }))}
@@ -246,7 +248,7 @@ function CorporateBookInner() {
               />
             </div>
             <div className="md:col-span-2">
-              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">Passenger Email</Label>
+              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">{tr("Passenger Email")}</Label>
               <Input
                 type="email"
                 value={form.passengerEmail}
@@ -259,32 +261,32 @@ function CorporateBookInner() {
         </div>
 
         <div className="bg-card border border-border p-6 sm:p-8 space-y-5">
-          <h2 className="font-serif text-lg border-b border-border pb-4 mb-2">Trip Details</h2>
+          <h2 className="font-serif text-lg border-b border-border pb-4 mb-2">{tr("Trip Details")}</h2>
 
           <div>
-            <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">Pickup Location *</Label>
+            <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">{tr("Pickup Location *")}</Label>
             <PlacesAutocomplete
               value={form.pickupAddress}
               onChange={v => setForm(p => ({ ...p, pickupAddress: v }))}
-              placeholder="Hotel, address, or airport"
-              className="bg-white/5 border-white/10 text-white rounded-none min-h-[44px] text-sm"
+              placeholder={tr("Hotel, address, or airport")}
+              className="w-full px-3 border bg-white/5 border-white/10 text-white rounded-none min-h-[44px] text-sm"
             />
           </div>
 
           <div>
-            <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">Drop-off Location *</Label>
+            <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">{tr("Drop-off Location *")}</Label>
             <PlacesAutocomplete
               value={form.dropoffAddress}
               near={form.pickupAddress}
               onChange={v => setForm(p => ({ ...p, dropoffAddress: v }))}
-              placeholder="Hotel, restaurant or address"
-              className="bg-white/5 border-white/10 text-white rounded-none min-h-[44px] text-sm"
+              placeholder={tr("Hotel, restaurant or address")}
+              className="w-full px-3 border bg-white/5 border-white/10 text-white rounded-none min-h-[44px] text-sm"
             />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">Date & Time * <span className="normal-case">· {FLORIDA_TIME_LABEL}</span></Label>
+              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">{tr("Date & Time * ")}<span className="normal-case">· {tr(FLORIDA_TIME_LABEL)}</span></Label>
               <Input
                 type="datetime-local"
                 value={form.pickupAt}
@@ -294,7 +296,7 @@ function CorporateBookInner() {
               />
             </div>
             <div>
-              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">Passengers</Label>
+              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">{tr("Passengers")}</Label>
               <Input
                 type="number"
                 min={1}
@@ -308,7 +310,7 @@ function CorporateBookInner() {
         </div>
 
         <div className="bg-card border border-border p-6 sm:p-8">
-          <h2 className="font-serif text-lg border-b border-border pb-4 mb-5">Vehicle Class</h2>
+          <h2 className="font-serif text-lg border-b border-border pb-4 mb-5">{tr("Vehicle Class")}</h2>
 
           <div className="space-y-3">
             {vehicleClasses.map(vc => (
@@ -331,9 +333,9 @@ function CorporateBookInner() {
                 <div>
                   <div className="flex items-center gap-2">
                     <Car className="w-4 h-4 text-primary" />
-                    <span className="font-medium text-sm">{vc.name}</span>
+                    <span className="font-medium text-sm">{tr(vc.name)}</span>
                   </div>
-                  <p className="text-muted-foreground text-xs mt-0.5">{vc.description || `Up to ${vc.passengers} passengers`}</p>
+                  <p className="text-muted-foreground text-xs mt-0.5">{tr(vc.description) || tr("Up to {0} passengers", vc.passengers)}</p>
                 </div>
               </label>
             ))}
@@ -341,11 +343,11 @@ function CorporateBookInner() {
         </div>
 
         <div className="bg-card border border-border p-6 sm:p-8">
-          <h2 className="font-serif text-lg border-b border-border pb-4 mb-5">Notes</h2>
+          <h2 className="font-serif text-lg border-b border-border pb-4 mb-5">{tr("Notes")}</h2>
           <textarea
             value={form.notes}
             onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
-            placeholder="Internal notes for this ride (cost center, gate code, contact on site)..."
+            placeholder={tr("Internal notes for this ride (cost center, gate code, contact on site)...")}
             rows={3}
             className="w-full bg-white/5 border border-white/10 text-white text-sm p-3 resize-none focus:outline-none focus:border-primary/50 placeholder:text-muted-foreground"
           />
@@ -354,16 +356,16 @@ function CorporateBookInner() {
         <div className="bg-card border border-border p-6 sm:p-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1">Estimated Fare</p>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1">{tr("Estimated Fare")}</p>
               {isQuoting ? (
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span className="text-sm">Calculating...</span>
+                  <span className="text-sm">{tr("Calculating...")}</span>
                 </div>
               ) : quotedPrice !== null ? (
                 <p className="font-serif text-2xl text-primary">${quotedPrice.toFixed(2)}</p>
               ) : (
-                <p className="text-sm text-muted-foreground">Enter route and vehicle class to see estimate</p>
+                <p className="text-sm text-muted-foreground">{tr("Enter route and vehicle class to see estimate")}</p>
               )}
             </div>
             <Button
@@ -373,11 +375,11 @@ function CorporateBookInner() {
               onClick={() => void fetchQuote()}
               className="border-border text-foreground hover:bg-white/5 rounded-none uppercase tracking-widest text-xs px-6 min-h-[44px]"
             >
-              {isQuoting ? <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Quoting...</> : "Get Quote"}
+              {isQuoting ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr(" Quoting...")}</> : tr("Get Quote")}
             </Button>
           </div>
           <p className="text-xs text-muted-foreground mt-3">
-            <strong className="text-foreground/70">Corporate Billing:</strong> Trip confirmed immediately. Fare billed to your corporate account — no payment required at booking.
+            <strong className="text-foreground/70">{tr("Corporate Billing:")}</strong>{tr(" Trip confirmed immediately. Fare billed to your corporate account — no payment required at booking.")}
           </p>
         </div>
 
@@ -387,7 +389,7 @@ function CorporateBookInner() {
             disabled={isSubmitting}
             className="bg-primary text-black hover:bg-primary/90 rounded-none uppercase tracking-widest text-xs px-10 min-h-[44px]"
           >
-            {isSubmitting ? <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Confirming...</> : "Confirm Booking"}
+            {isSubmitting ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr(" Confirming...")}</> : tr("Confirm Booking")}
           </Button>
         </div>
       </form>

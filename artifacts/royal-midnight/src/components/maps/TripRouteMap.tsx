@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { Loader2, Map } from "lucide-react";
+import { useTr } from "@/lib/i18n";
 
 type Props = {
   pickupAddress: string;
@@ -20,6 +21,7 @@ type DirectionsResponse = {
 };
 
 export function TripRouteMap({ pickupAddress, dropoffAddress, stops = [] }: Props) {
+  const tr = useTr();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +34,7 @@ export function TripRouteMap({ pickupAddress, dropoffAddress, stops = [] }: Prop
   useEffect(() => {
     const accessToken = import.meta.env["VITE_MAPBOX_TOKEN"] as string | undefined;
     if (!accessToken || !containerRef.current) {
-      setError("Route map is not configured.");
+      setError(tr("Route map is not configured."));
       setLoading(false);
       return;
     }
@@ -97,11 +99,11 @@ export function TripRouteMap({ pickupAddress, dropoffAddress, stops = [] }: Prop
           setLoading(false);
         });
         map.on("error", () => {
-          if (!cancelled) { setError("The route map could not load."); setLoading(false); }
+          if (!cancelled) { setError(tr("The route map could not load.")); setLoading(false); }
         });
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "The route map could not load.");
+          setError(err instanceof Error ? tr(err.message) : tr("The route map could not load."));
           setLoading(false);
         }
       }
@@ -118,7 +120,7 @@ export function TripRouteMap({ pickupAddress, dropoffAddress, stops = [] }: Prop
   if (error) {
     return (
       <div className="border border-white/10 bg-white/[0.02] p-4 text-xs text-gray-400 flex items-center gap-2">
-        <Map className="w-4 h-4 text-primary" /> {error}
+        <Map className="w-4 h-4 text-primary" /> {tr(error)}
       </div>
     );
   }
@@ -126,10 +128,10 @@ export function TripRouteMap({ pickupAddress, dropoffAddress, stops = [] }: Prop
     <div className="relative border border-white/10 overflow-hidden">
       {loading && (
         <div className="absolute inset-0 z-10 bg-[#080808]/90 flex items-center justify-center gap-2 text-xs text-gray-400">
-          <Loader2 className="w-4 h-4 animate-spin text-primary" /> Drawing route…
+          <Loader2 className="w-4 h-4 animate-spin text-primary" />{tr(" Drawing route…")}
         </div>
       )}
-      <div ref={containerRef} className="w-full h-60" aria-label="Trip route map" />
+      <div ref={containerRef} className="w-full h-60" aria-label={tr("Trip route map")} />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
+import { useTr } from "@/lib/i18n";
 
 const signupSchema = z.object({
   name: z.string().min(2, "Full name is required"),
@@ -27,6 +28,7 @@ const signupSchema = z.object({
 type SignupFormValues = z.infer<typeof signupSchema>;
 
 export default function Signup() {
+  const tr = useTr();
   const [, setLocation] = useLocation();
   const { login } = useAuth();
   const { toast } = useToast();
@@ -54,19 +56,19 @@ export default function Signup() {
       const result = await registerMutation.mutateAsync({ data });
       localStorage.removeItem("rm_referral_code");
       login(result.user as any);
-      toast({ title: "Account created", description: "Welcome to Royal Midnight." });
+      toast({ title: tr("Account created"), description: tr("Welcome to Royal Midnight.") });
       setLocation("/passenger/dashboard");
     } catch (err: any) {
-      const msg = err?.response?.data?.error || "Could not create account.";
-      toast({ title: "Registration failed", description: msg, variant: "destructive" });
+      const msg = tr(err?.data?.error) || tr("Could not create account.");
+      toast({ title: tr("Registration failed"), description: msg, variant: "destructive" });
     }
   }
 
   return (
     <div className="min-h-screen bg-[#050505] flex items-center justify-center px-6 pt-24 pb-16">
       <PageSeo
-        title="Create Account"
-        description="Create a Royal Midnight account to manage your luxury transportation bookings, track rides in real time, and access your reservation history."
+        title={tr("Create Account")}
+        description={tr("Create a Royal Midnight account to manage your luxury transportation bookings, track rides in real time, and access your reservation history.")}
         path="/auth/signup"
         noIndex={true}
       />
@@ -75,8 +77,8 @@ export default function Signup() {
           <Link href="/" className="block mb-8">
             <img src={logo} width={400} height={298} alt="Royal Midnight" className="h-28 w-auto mx-auto max-w-xs object-contain" />
           </Link>
-          <h1 className="text-3xl font-serif text-white mb-2">Create Account</h1>
-          <p className="text-gray-400 text-sm">Join the Royal Midnight experience</p>
+          <h1 className="text-3xl font-serif text-white mb-2">{tr("Create Account")}</h1>
+          <p className="text-gray-400 text-sm">{tr("Join the Royal Midnight experience")}</p>
         </div>
 
         <div className="bg-black border border-white/10 p-10 relative">
@@ -86,10 +88,10 @@ export default function Signup() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
               <FormField control={form.control} name="name" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">Full Name</FormLabel>
+                  <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">{tr("Full Name")}</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="Alexandra Monroe"
+                      placeholder={tr("Alexandra Monroe")}
                       className="bg-white/5 border-white/10 text-white rounded-none h-12 focus:border-primary"
                       {...field}
                     />
@@ -100,7 +102,7 @@ export default function Signup() {
 
               <FormField control={form.control} name="email" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">Email Address</FormLabel>
+                  <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">{tr("Email Address")}</FormLabel>
                   <FormControl>
                     <Input
                       type="email"
@@ -115,7 +117,7 @@ export default function Signup() {
 
               <FormField control={form.control} name="phone" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">Phone Number <span className="text-gray-400">(optional)</span></FormLabel>
+                  <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">{tr("Phone Number ")}<span className="text-gray-400">{tr("(optional)")}</span></FormLabel>
                   <FormControl>
                     <Input
                       type="tel"
@@ -130,11 +132,11 @@ export default function Signup() {
 
               <FormField control={form.control} name="password" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">Password</FormLabel>
+                  <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">{tr("Password")}</FormLabel>
                   <FormControl>
                     <Input
                       type="password"
-                      placeholder="Min. 12 characters"
+                      placeholder={tr("Min. 12 characters")}
                       className="bg-white/5 border-white/10 text-white rounded-none h-12 focus:border-primary"
                       {...field}
                     />
@@ -145,11 +147,11 @@ export default function Signup() {
 
               <FormField control={form.control} name="confirmPassword" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">Confirm Password</FormLabel>
+                  <FormLabel className="text-gray-400 uppercase tracking-widest text-xs">{tr("Confirm Password")}</FormLabel>
                   <FormControl>
                     <Input
                       type="password"
-                      placeholder="Repeat password"
+                      placeholder={tr("Repeat password")}
                       className="bg-white/5 border-white/10 text-white rounded-none h-12 focus:border-primary"
                       {...field}
                     />
@@ -163,16 +165,16 @@ export default function Signup() {
                 disabled={registerMutation.isPending}
                 className="w-full bg-primary text-black hover:bg-primary/90 rounded-none uppercase tracking-widest text-xs py-6 font-medium mt-2"
               >
-                {registerMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Create Account"}
+                {registerMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : tr("Create Account")}
               </Button>
             </form>
           </Form>
 
           <div className="mt-8 pt-6 border-t border-white/10 text-center">
             <p className="text-gray-400 text-sm">
-              Already have an account?{" "}
+              {tr("Already have an account? ")}
               <Link href="/auth/login" className="text-primary hover:text-primary/80 transition-colors">
-                Sign in
+                {tr("Sign in")}
               </Link>
             </p>
           </div>

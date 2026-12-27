@@ -14,6 +14,7 @@ import { useAuth } from "@/contexts/auth";
 import { API_BASE } from "@/lib/constants";
 import { PageSeo } from "@/components/PageSeo";
 import { useUpload } from "@workspace/object-storage-web";
+import { useTr } from "@/lib/i18n";
 
 type CatalogEntry = {
   id: number;
@@ -35,6 +36,7 @@ type DocUploadFieldProps = {
 };
 
 function DocUploadField({ label, hint, accept = "image/*,.pdf", objectPath, onChange }: DocUploadFieldProps) {
+  const tr = useTr();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const { toast } = useToast();
@@ -55,8 +57,8 @@ function DocUploadField({ label, hint, accept = "image/*,.pdf", objectPath, onCh
       console.error("Upload error:", err);
       setFileName(null);
       toast({
-        title: "Upload failed",
-        description: err.message || "Could not upload this file. Please try again.",
+        title: tr("Upload failed"),
+        description: tr(err.message) || tr("Could not upload this file. Please try again."),
         variant: "destructive",
       });
     },
@@ -77,13 +79,13 @@ function DocUploadField({ label, hint, accept = "image/*,.pdf", objectPath, onCh
 
   return (
     <div className="space-y-2">
-      <p className="text-gray-400 uppercase tracking-widest text-xs">{label}</p>
-      {hint && <p className="text-gray-400 text-xs">{hint}</p>}
+      <p className="text-gray-400 uppercase tracking-widest text-xs">{tr(label)}</p>
+      {hint && <p className="text-gray-400 text-xs">{tr(hint)}</p>}
 
       {objectPath ? (
         <div className="flex items-center gap-3 bg-primary/5 border border-primary/20 p-3">
           <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0" />
-          <span className="text-white text-sm flex-1 truncate">{fileName ?? "Uploaded"}</span>
+          <span className="text-white text-sm flex-1 truncate">{fileName ?? tr("Uploaded")}</span>
           <button type="button" onClick={handleRemove} className="text-gray-400 hover:text-white transition-colors">
             <X className="w-4 h-4" />
           </button>
@@ -98,13 +100,13 @@ function DocUploadField({ label, hint, accept = "image/*,.pdf", objectPath, onCh
           {isUploading ? (
             <>
               <Loader2 className="w-5 h-5 text-primary animate-spin" />
-              <span className="text-xs text-gray-400">Uploading... {progress}%</span>
+              <span className="text-xs text-gray-400">{tr("Uploading... {0}%", progress)}</span>
             </>
           ) : (
             <>
               <Upload className="w-5 h-5 text-gray-400 group-hover:text-primary transition-colors" />
               <span className="text-xs text-gray-400 group-hover:text-gray-300 transition-colors">
-                Click to upload <span className="text-gray-400">— JPG, PNG, or PDF</span>
+                {tr("Click to upload ")}<span className="text-gray-400">{tr("— JPG, PNG, or PDF")}</span>
               </span>
             </>
           )}
@@ -181,6 +183,7 @@ const inputClass = "bg-white/5 border-white/10 text-white rounded-none h-12 focu
 const labelClass = "text-gray-400 uppercase tracking-widest text-xs";
 
 export default function DriverOnboarding() {
+  const tr = useTr();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const { login } = useAuth();
@@ -262,15 +265,15 @@ export default function DriverOnboarding() {
     if (!step1Data || !step2Data || !step3Data) return;
 
     if (!licenseDocPath) {
-      toast({ title: "Driver's License required", description: "Please upload a photo or scan of your driver's license.", variant: "destructive" });
+      toast({ title: tr("Driver's License required"), description: tr("Please upload a photo or scan of your driver's license."), variant: "destructive" });
       return;
     }
     if (!insuranceDocPath) {
-      toast({ title: "Insurance Certificate required", description: "Please upload your car insurance certificate.", variant: "destructive" });
+      toast({ title: tr("Insurance Certificate required"), description: tr("Please upload your car insurance certificate."), variant: "destructive" });
       return;
     }
     if (!regDocPath) {
-      toast({ title: "Vehicle Registration required", description: "Please upload your vehicle registration document.", variant: "destructive" });
+      toast({ title: tr("Vehicle Registration required"), description: tr("Please upload your vehicle registration document."), variant: "destructive" });
       return;
     }
 
@@ -322,10 +325,10 @@ export default function DriverOnboarding() {
       if (!res.ok) {
         const isEmailTaken = data.error?.toLowerCase().includes("already registered");
         toast({
-          title: isEmailTaken ? "Email already in use" : "Registration failed",
+          title: isEmailTaken ? tr("Email already in use") : tr("Registration failed"),
           description: isEmailTaken
-            ? "An account exists for this email. Sign in to check your application status."
-            : data.error || "Could not submit application.",
+            ? tr("An account exists for this email. Sign in to check your application status.")
+            : tr(data.error) || tr("Could not submit application."),
           variant: "destructive",
         });
         setIsSubmitting(false);
@@ -344,7 +347,7 @@ export default function DriverOnboarding() {
 
       setSubmitted(true);
     } catch {
-      toast({ title: "Error", description: "Could not submit application. Please try again.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not submit application. Please try again."), variant: "destructive" });
     }
 
     setIsSubmitting(false);
@@ -357,24 +360,24 @@ export default function DriverOnboarding() {
           <div className="w-16 h-16 border border-primary/30 bg-primary/10 flex items-center justify-center mx-auto mb-8">
             <CheckCircle2 className="w-8 h-8 text-primary" />
           </div>
-          <h1 className="text-3xl font-serif text-white mb-4">Application Submitted</h1>
+          <h1 className="text-3xl font-serif text-white mb-4">{tr("Application Submitted")}</h1>
           <p className="text-gray-400 text-sm leading-relaxed mb-2">
-            Thank you for applying to join the Royal Midnight fleet. Our team will review your credentials and vehicle details.
+            {tr("Thank you for applying to join the Royal Midnight fleet. Our team will review your credentials and vehicle details.")}
           </p>
           <p className="text-gray-400 text-sm leading-relaxed mb-6">
-            You will be notified once your application is approved. This typically takes 1–2 business days.
+            {tr("You will be notified once your application is approved. This typically takes 1–2 business days.")}
           </p>
           <div className="bg-primary/5 border border-primary/20 p-4 mb-10 text-left">
-            <p className="text-xs uppercase tracking-widest text-primary mb-1">Billing &amp; Payment</p>
+            <p className="text-xs uppercase tracking-widest text-primary mb-1">{tr("Billing & Payment")}</p>
             <p className="text-sm text-gray-400 leading-relaxed">
-              Once your application is approved, you will receive an email with instructions for setting up your payment and billing information.
+              {tr("Once your application is approved, you will receive an email with instructions for setting up your payment and billing information.")}
             </p>
           </div>
           <Button
             onClick={() => setLocation("/driver/dashboard")}
             className="bg-primary text-black hover:bg-primary/90 rounded-none uppercase tracking-widest text-xs px-10 h-12"
           >
-            View Application Status
+            {tr("View Application Status")}
           </Button>
         </div>
       </div>
@@ -384,16 +387,16 @@ export default function DriverOnboarding() {
   return (
     <div className="min-h-screen bg-[#050505]">
       <PageSeo
-        title="Drive with Us in South Florida – Royal Midnight"
-        description="Apply to drive with Royal Midnight in Miami, Fort Lauderdale and Palm Beach. Send your license, insurance and vehicle details online."
+        title={tr("Drive with Us in South Florida – Royal Midnight")}
+        description={tr("Apply to drive with Royal Midnight in Miami, Fort Lauderdale and Palm Beach. Send your license, insurance and vehicle details online.")}
         path="/driver/onboarding"
       />
       <div className="relative pt-28 pb-10 overflow-hidden">
         <div className="absolute inset-0 opacity-20" style={{ backgroundImage: "radial-gradient(ellipse at 50% 0%, rgba(201,168,76,0.15) 0%, transparent 70%)" }} />
         <div className="relative container mx-auto px-4 max-w-3xl text-center">
-          <p className="text-xs uppercase tracking-[0.4em] text-primary mb-3">Join the Fleet</p>
-          <h1 className="text-4xl md:text-5xl font-serif text-white mb-3">Chauffeur Application</h1>
-          <p className="text-gray-400 text-sm">Complete all four steps to submit your application for review.</p>
+          <p className="text-xs uppercase tracking-[0.4em] text-primary mb-3">{tr("Join the Fleet")}</p>
+          <h1 className="text-4xl md:text-5xl font-serif text-white mb-3">{tr("Chauffeur Application")}</h1>
+          <p className="text-gray-400 text-sm">{tr("Complete all four steps to submit your application for review.")}</p>
 
           <div className="flex items-center justify-center mt-10 gap-0">
             {STEPS.map((s, i) => (
@@ -404,7 +407,7 @@ export default function DriverOnboarding() {
                     {step > s.num ? <CheckCircle2 className="w-4 h-4" /> : s.num}
                   </div>
                   <span className={`text-xs uppercase tracking-[0.15em] hidden md:block transition-colors ${step === s.num ? "text-primary" : step > s.num ? "text-white/50" : "text-white/20"}`}>
-                    {s.label}
+                    {tr(s.label)}
                   </span>
                 </div>
                 {i < STEPS.length - 1 && (
@@ -425,15 +428,15 @@ export default function DriverOnboarding() {
             <Form {...form1}>
               <form onSubmit={handleStep1} className="p-8 md:p-10 space-y-6">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-primary mb-1">Step 1 of 4</p>
-                  <h2 className="text-2xl font-serif text-white">Personal Information</h2>
+                  <p className="text-xs uppercase tracking-[0.3em] text-primary mb-1">{tr("Step 1 of 4")}</p>
+                  <h2 className="text-2xl font-serif text-white">{tr("Personal Information")}</h2>
                 </div>
 
                 <div className="grid grid-cols-1 gap-5">
                   <FormField control={form1.control} name="name" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className={labelClass}>Full Legal Name</FormLabel>
-                      <FormControl><Input placeholder="John Smith" className={inputClass} {...field} /></FormControl>
+                      <FormLabel className={labelClass}>{tr("Full Legal Name")}</FormLabel>
+                      <FormControl><Input placeholder={tr("John Smith")} className={inputClass} {...field} /></FormControl>
                       <FormMessage className="text-red-400 text-xs" />
                     </FormItem>
                   )} />
@@ -441,7 +444,7 @@ export default function DriverOnboarding() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <FormField control={form1.control} name="email" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={labelClass}>Email Address</FormLabel>
+                        <FormLabel className={labelClass}>{tr("Email Address")}</FormLabel>
                         <FormControl><Input type="email" placeholder="john@example.com" className={inputClass} {...field} /></FormControl>
                         <FormMessage className="text-red-400 text-xs" />
                       </FormItem>
@@ -449,7 +452,7 @@ export default function DriverOnboarding() {
 
                     <FormField control={form1.control} name="phone" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={labelClass}>Phone Number</FormLabel>
+                        <FormLabel className={labelClass}>{tr("Phone Number")}</FormLabel>
                         <FormControl><Input type="tel" placeholder="+1 (305) 000-0000" className={inputClass} {...field} /></FormControl>
                         <FormMessage className="text-red-400 text-xs" />
                       </FormItem>
@@ -459,16 +462,16 @@ export default function DriverOnboarding() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <FormField control={form1.control} name="password" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={labelClass}>Create Password</FormLabel>
-                        <FormControl><Input type="password" placeholder="Min. 12 characters" className={inputClass} {...field} /></FormControl>
+                        <FormLabel className={labelClass}>{tr("Create Password")}</FormLabel>
+                        <FormControl><Input type="password" placeholder={tr("Min. 12 characters")} className={inputClass} {...field} /></FormControl>
                         <FormMessage className="text-red-400 text-xs" />
                       </FormItem>
                     )} />
 
                     <FormField control={form1.control} name="confirmPassword" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={labelClass}>Confirm Password</FormLabel>
-                        <FormControl><Input type="password" placeholder="Repeat password" className={inputClass} {...field} /></FormControl>
+                        <FormLabel className={labelClass}>{tr("Confirm Password")}</FormLabel>
+                        <FormControl><Input type="password" placeholder={tr("Repeat password")} className={inputClass} {...field} /></FormControl>
                         <FormMessage className="text-red-400 text-xs" />
                       </FormItem>
                     )} />
@@ -477,10 +480,10 @@ export default function DriverOnboarding() {
 
                 <div className="flex justify-between pt-2">
                   <Link href="/auth/login" className="text-gray-400 text-xs hover:text-gray-400 transition-colors flex items-center gap-1">
-                    <ChevronLeft className="w-3 h-3" /> Already registered? Sign in
+                    <ChevronLeft className="w-3 h-3" />{tr(" Already registered? Sign in")}
                   </Link>
                   <Button type="submit" className="bg-primary text-black hover:bg-primary/90 rounded-none uppercase tracking-[0.2em] text-xs px-10 h-11">
-                    Continue <ArrowRight className="w-4 h-4 ml-2" />
+                    {tr("Continue ")}<ArrowRight className="w-4 h-4 ml-2" />
                   </Button>
                 </div>
               </form>
@@ -492,25 +495,25 @@ export default function DriverOnboarding() {
             <Form {...form2}>
               <form onSubmit={handleStep2} className="p-8 md:p-10 space-y-6">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-primary mb-1">Step 2 of 4</p>
-                  <h2 className="text-2xl font-serif text-white">Service Area</h2>
-                  <p className="text-sm text-gray-400 mt-1">Select the South Florida airport region you will primarily serve.</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-primary mb-1">{tr("Step 2 of 4")}</p>
+                  <h2 className="text-2xl font-serif text-white">{tr("Service Area")}</h2>
+                  <p className="text-sm text-gray-400 mt-1">{tr("Select the South Florida airport region you will primarily serve.")}</p>
                 </div>
 
                 <FormField control={form2.control} name="serviceArea" render={({ field }) => (
                   <FormItem>
-                    <FormLabel className={labelClass}>Primary Service Area</FormLabel>
+                    <FormLabel className={labelClass}>{tr("Primary Service Area")}</FormLabel>
                     <Select value={field.value} onValueChange={field.onChange}>
                       <FormControl>
                         <SelectTrigger className={`${inputClass} [&>span]:text-white`}>
-                          <SelectValue placeholder="Select area..." />
+                          <SelectValue placeholder={tr("Select area...")} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent className="bg-[#0d0d0d] border-white/15 text-white">
-                        <SelectItem value="FLL">FLL — Fort Lauderdale-Hollywood</SelectItem>
-                        <SelectItem value="MIA">MIA — Miami International</SelectItem>
-                        <SelectItem value="PBI">PBI — Palm Beach International</SelectItem>
-                        <SelectItem value="all">All South Florida</SelectItem>
+                        <SelectItem value="FLL">{tr("FLL — Fort Lauderdale-Hollywood")}</SelectItem>
+                        <SelectItem value="MIA">{tr("MIA — Miami International")}</SelectItem>
+                        <SelectItem value="PBI">{tr("PBI — Palm Beach International")}</SelectItem>
+                        <SelectItem value="all">{tr("All South Florida")}</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage className="text-red-400 text-xs" />
@@ -519,9 +522,9 @@ export default function DriverOnboarding() {
 
                 <div className="grid grid-cols-3 gap-3 pt-2">
                   {[
-                    { value: "FLL", label: "Fort Lauderdale", sub: "FLL" },
-                    { value: "MIA", label: "Miami", sub: "MIA" },
-                    { value: "PBI", label: "Palm Beach", sub: "PBI" },
+                    { value: "FLL", label: tr("Fort Lauderdale"), sub: tr("FLL") },
+                    { value: "MIA", label: tr("Miami"), sub: tr("MIA") },
+                    { value: "PBI", label: tr("Palm Beach"), sub: tr("PBI") },
                   ].map(a => {
                     const selected = form2.watch("serviceArea");
                     const isSelected = selected === a.value || selected === "all";
@@ -532,8 +535,8 @@ export default function DriverOnboarding() {
                         onClick={() => form2.setValue("serviceArea", a.value)}
                         className={`border p-4 text-left transition-all ${isSelected ? "border-primary/50 bg-primary/5" : "border-white/8 hover:border-white/20"}`}
                       >
-                        <p className={`text-sm font-medium ${isSelected ? "text-primary" : "text-white"}`}>{a.sub}</p>
-                        <p className="text-xs text-gray-400 mt-0.5">{a.label}</p>
+                        <p className={`text-sm font-medium ${isSelected ? "text-primary" : "text-white"}`}>{tr(a.sub)}</p>
+                        <p className="text-xs text-gray-400 mt-0.5">{tr(a.label)}</p>
                       </button>
                     );
                   })}
@@ -541,10 +544,10 @@ export default function DriverOnboarding() {
 
                 <div className="flex justify-between pt-2">
                   <Button type="button" variant="outline" onClick={() => setStep(1)} className="border-white/15 text-white/60 hover:text-white rounded-none uppercase tracking-widest text-xs px-6 h-11">
-                    <ChevronLeft className="w-4 h-4 mr-1" /> Back
+                    <ChevronLeft className="w-4 h-4 mr-1" />{tr(" Back")}
                   </Button>
                   <Button type="submit" className="bg-primary text-black hover:bg-primary/90 rounded-none uppercase tracking-[0.2em] text-xs px-10 h-11">
-                    Continue <ArrowRight className="w-4 h-4 ml-2" />
+                    {tr("Continue ")}<ArrowRight className="w-4 h-4 ml-2" />
                   </Button>
                 </div>
               </form>
@@ -556,17 +559,17 @@ export default function DriverOnboarding() {
             <Form {...form3}>
               <form onSubmit={handleStep3} className="p-8 md:p-10 space-y-6">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-primary mb-1">Step 3 of 4</p>
-                  <h2 className="text-2xl font-serif text-white">Vehicle Information</h2>
-                  <p className="text-sm text-gray-400 mt-1">Select your vehicle from the approved Royal Midnight fleet catalog.</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-primary mb-1">{tr("Step 3 of 4")}</p>
+                  <h2 className="text-2xl font-serif text-white">{tr("Vehicle Information")}</h2>
+                  <p className="text-sm text-gray-400 mt-1">{tr("Select your vehicle from the approved Royal Midnight fleet catalog.")}</p>
                 </div>
 
                 {catalog.length === 0 ? (
                   <div className="border border-amber-500/30 bg-amber-500/5 p-5 flex items-start gap-3">
                     <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-amber-300 font-medium text-sm">No approved vehicles in catalog</p>
-                      <p className="text-gray-400 text-xs mt-1">Vehicle registration is temporarily unavailable. Please contact Royal Midnight to be notified when vehicle types are available.</p>
+                      <p className="text-amber-300 font-medium text-sm">{tr("No approved vehicles in catalog")}</p>
+                      <p className="text-gray-400 text-xs mt-1">{tr("Vehicle registration is temporarily unavailable. Please contact Royal Midnight to be notified when vehicle types are available.")}</p>
                     </div>
                   </div>
                 ) : (
@@ -574,11 +577,11 @@ export default function DriverOnboarding() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form3.control} name="vehicleMake" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={labelClass}>Make</FormLabel>
+                        <FormLabel className={labelClass}>{tr("Make")}</FormLabel>
                         <Select value={field.value} onValueChange={v => { field.onChange(v); }}>
                           <FormControl>
                             <SelectTrigger className={`${inputClass} [&>span]:text-white`}>
-                              <SelectValue placeholder="Select make..." />
+                              <SelectValue placeholder={tr("Select make...")} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent className="bg-[#0d0d0d] border-white/15 text-white">
@@ -593,11 +596,11 @@ export default function DriverOnboarding() {
 
                     <FormField control={form3.control} name="vehicleModel" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={labelClass}>Model</FormLabel>
+                        <FormLabel className={labelClass}>{tr("Model")}</FormLabel>
                         <Select value={field.value} onValueChange={field.onChange} disabled={!watchedMake || availableModels.length === 0}>
                           <FormControl>
                             <SelectTrigger className={`${inputClass} [&>span]:text-white`}>
-                              <SelectValue placeholder={watchedMake ? "Select model..." : "Select make first"} />
+                              <SelectValue placeholder={watchedMake ? tr("Select model...") : tr("Select make first")} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent className="bg-[#0d0d0d] border-white/15 text-white">
@@ -615,11 +618,11 @@ export default function DriverOnboarding() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form3.control} name="vehicleYear" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={labelClass}>Year</FormLabel>
+                        <FormLabel className={labelClass}>{tr("Year")}</FormLabel>
                         <Select value={field.value} onValueChange={field.onChange} disabled={!watchedModel || availableYears.length === 0}>
                           <FormControl>
                             <SelectTrigger className={`${inputClass} [&>span]:text-white`}>
-                              <SelectValue placeholder={watchedModel ? "Select year..." : "Select model first"} />
+                              <SelectValue placeholder={watchedModel ? tr("Select year...") : tr("Select model first")} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent className="bg-[#0d0d0d] border-white/15 text-white">
@@ -629,7 +632,7 @@ export default function DriverOnboarding() {
                           </SelectContent>
                         </Select>
                         {matchedEntry && (
-                          <p className="text-xs text-gray-400 mt-1">Accepted: {matchedEntry.minYear} – {CURRENT_YEAR}</p>
+                          <p className="text-xs text-gray-400 mt-1">{tr("Accepted: {0} – {1}", matchedEntry.minYear, CURRENT_YEAR)}</p>
                         )}
                         <FormMessage className="text-red-400 text-xs" />
                       </FormItem>
@@ -637,16 +640,16 @@ export default function DriverOnboarding() {
 
                     <FormField control={form3.control} name="vehicleClass" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={labelClass}>Vehicle Type</FormLabel>
+                        <FormLabel className={labelClass}>{tr("Vehicle Type")}</FormLabel>
                         <Select value={field.value} onValueChange={field.onChange} disabled={!watchedModel || availableTypes.length === 0}>
                           <FormControl>
                             <SelectTrigger className={`${inputClass} [&>span]:text-white`}>
-                              <SelectValue placeholder={watchedModel ? "Select type..." : "Select model first"} />
+                              <SelectValue placeholder={watchedModel ? tr("Select type...") : tr("Select model first")} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent className="bg-[#0d0d0d] border-white/15 text-white">
                             {availableTypes.map(t => (
-                              <SelectItem key={t} value={t}>{t}</SelectItem>
+                              <SelectItem key={t} value={t}>{tr(t)}</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
@@ -657,8 +660,8 @@ export default function DriverOnboarding() {
 
                   <FormField control={form3.control} name="vehicleColor" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className={labelClass}>Color</FormLabel>
-                      <FormControl><Input placeholder="Black" className={inputClass} {...field} /></FormControl>
+                      <FormLabel className={labelClass}>{tr("Color")}</FormLabel>
+                      <FormControl><Input placeholder={tr("Black")} className={inputClass} {...field} /></FormControl>
                       <FormMessage className="text-red-400 text-xs" />
                     </FormItem>
                   )} />
@@ -666,7 +669,7 @@ export default function DriverOnboarding() {
                   <div className="grid grid-cols-2 gap-4">
                     <FormField control={form3.control} name="passengerCapacity" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={labelClass}>Passenger Capacity</FormLabel>
+                        <FormLabel className={labelClass}>{tr("Passenger Capacity")}</FormLabel>
                         <Select value={String(field.value)} onValueChange={val => field.onChange(Number(val))}>
                           <FormControl>
                             <SelectTrigger className={`${inputClass} [&>span]:text-white`}>
@@ -674,7 +677,7 @@ export default function DriverOnboarding() {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent className="bg-[#0d0d0d] border-white/15 text-white">
-                            {[1,2,3,4,5,6,7,8].map(n => <SelectItem key={n} value={String(n)}>{n} passengers</SelectItem>)}
+                            {[1,2,3,4,5,6,7,8].map(n => <SelectItem key={n} value={String(n)}>{tr("{0} passengers", n)}</SelectItem>)}
                           </SelectContent>
                         </Select>
                         <FormMessage className="text-red-400 text-xs" />
@@ -683,7 +686,7 @@ export default function DriverOnboarding() {
 
                     <FormField control={form3.control} name="luggageCapacity" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={labelClass}>Luggage Capacity</FormLabel>
+                        <FormLabel className={labelClass}>{tr("Luggage Capacity")}</FormLabel>
                         <Select value={String(field.value)} onValueChange={val => field.onChange(Number(val))}>
                           <FormControl>
                             <SelectTrigger className={`${inputClass} [&>span]:text-white`}>
@@ -691,7 +694,7 @@ export default function DriverOnboarding() {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent className="bg-[#0d0d0d] border-white/15 text-white">
-                            {[0,1,2,3,4,5,6,7,8].map(n => <SelectItem key={n} value={String(n)}>{n} {n === 1 ? "bag" : "bags"}</SelectItem>)}
+                            {[0,1,2,3,4,5,6,7,8].map(n => <SelectItem key={n} value={String(n)}>{n} {n === 1 ? tr("bag") : tr("bags")}</SelectItem>)}
                           </SelectContent>
                         </Select>
                         <FormMessage className="text-red-400 text-xs" />
@@ -709,8 +712,8 @@ export default function DriverOnboarding() {
                         />
                       </FormControl>
                       <div>
-                        <FormLabel className="text-sm text-white cursor-pointer">Child car seat available</FormLabel>
-                        <p className="text-xs text-gray-400 mt-0.5">I can provide a compliant child safety seat upon request</p>
+                        <FormLabel className="text-sm text-white cursor-pointer">{tr("Child car seat available")}</FormLabel>
+                        <p className="text-xs text-gray-400 mt-0.5">{tr("I can provide a compliant child safety seat upon request")}</p>
                       </div>
                     </FormItem>
                   )} />
@@ -719,10 +722,10 @@ export default function DriverOnboarding() {
 
                 <div className="flex justify-between pt-2">
                   <Button type="button" variant="outline" onClick={() => setStep(2)} className="border-white/15 text-white/60 hover:text-white rounded-none uppercase tracking-widest text-xs px-6 h-11">
-                    <ChevronLeft className="w-4 h-4 mr-1" /> Back
+                    <ChevronLeft className="w-4 h-4 mr-1" />{tr(" Back")}
                   </Button>
                   <Button type="submit" className="bg-primary text-black hover:bg-primary/90 rounded-none uppercase tracking-[0.2em] text-xs px-10 h-11">
-                    Continue <ArrowRight className="w-4 h-4 ml-2" />
+                    {tr("Continue ")}<ArrowRight className="w-4 h-4 ml-2" />
                   </Button>
                 </div>
               </form>
@@ -734,18 +737,18 @@ export default function DriverOnboarding() {
             <Form {...form4}>
               <form onSubmit={handleStep4} className="p-8 md:p-10 space-y-8">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-primary mb-1">Step 4 of 4</p>
-                  <h2 className="text-2xl font-serif text-white">Documents</h2>
-                  <p className="text-sm text-gray-400 mt-1">Provide your credentials for our compliance review.</p>
+                  <p className="text-xs uppercase tracking-[0.3em] text-primary mb-1">{tr("Step 4 of 4")}</p>
+                  <h2 className="text-2xl font-serif text-white">{tr("Documents")}</h2>
+                  <p className="text-sm text-gray-400 mt-1">{tr("Provide your credentials for our compliance review.")}</p>
                 </div>
 
                 {/* Profile Photo */}
                 <div className="space-y-4">
-                  <p className="text-xs uppercase tracking-widest text-gray-400 pb-1 border-b border-white/8">Profile Photo <span className="text-gray-400">(optional)</span></p>
-                  <p className="text-xs text-gray-400">A clear headshot helps passengers identify you. Professional attire preferred.</p>
+                  <p className="text-xs uppercase tracking-widest text-gray-400 pb-1 border-b border-white/8">{tr("Profile Photo ")}<span className="text-gray-400">{tr("(optional)")}</span></p>
+                  <p className="text-xs text-gray-400">{tr("A clear headshot helps passengers identify you. Professional attire preferred.")}</p>
                   <DocUploadField
-                    label="Chauffeur Photo"
-                    hint="JPG or PNG — your face should be clearly visible"
+                    label={tr("Chauffeur Photo")}
+                    hint={tr("JPG or PNG — your face should be clearly visible")}
                     accept="image/jpeg,image/png,image/webp"
                     objectPath={profilePicPath}
                     onChange={setProfilePicPath}
@@ -754,26 +757,26 @@ export default function DriverOnboarding() {
 
                 {/* Driver's License */}
                 <div className="space-y-4">
-                  <p className="text-xs uppercase tracking-widest text-gray-400 pb-1 border-b border-white/8">Driver's License</p>
+                  <p className="text-xs uppercase tracking-widest text-gray-400 pb-1 border-b border-white/8">{tr("Driver's License")}</p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form4.control} name="licenseNumber" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={labelClass}>License Number</FormLabel>
+                        <FormLabel className={labelClass}>{tr("License Number")}</FormLabel>
                         <FormControl><Input placeholder="A123456789" className={inputClass} {...field} /></FormControl>
                         <FormMessage className="text-red-400 text-xs" />
                       </FormItem>
                     )} />
                     <FormField control={form4.control} name="licenseExpiry" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={labelClass}>Expiry Date</FormLabel>
+                        <FormLabel className={labelClass}>{tr("Expiry Date")}</FormLabel>
                         <FormControl><Input type="date" className={inputClass} {...field} /></FormControl>
                         <FormMessage className="text-red-400 text-xs" />
                       </FormItem>
                     )} />
                   </div>
                   <DocUploadField
-                    label="License Photo or Scan (required)"
-                    hint="Front and/or back of your valid Florida driver's license"
+                    label={tr("License Photo or Scan (required)")}
+                    hint={tr("Front and/or back of your valid Florida driver's license")}
                     objectPath={licenseDocPath}
                     onChange={setLicenseDocPath}
                   />
@@ -781,30 +784,30 @@ export default function DriverOnboarding() {
 
                 {/* Vehicle Registration */}
                 <div className="space-y-4">
-                  <p className="text-xs uppercase tracking-widest text-gray-400 pb-1 border-b border-white/8">Vehicle Registration</p>
+                  <p className="text-xs uppercase tracking-widest text-gray-400 pb-1 border-b border-white/8">{tr("Vehicle Registration")}</p>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <FormField control={form4.control} name="regVin" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={labelClass}>VIN</FormLabel>
-                        <FormControl><Input placeholder="1GNSCBKC..." className={inputClass} {...field} /></FormControl>
+                        <FormLabel className={labelClass}>{tr("VIN")}</FormLabel>
+                        <FormControl><Input placeholder={tr("1GNSCBKC...")} className={inputClass} {...field} /></FormControl>
                       </FormItem>
                     )} />
                     <FormField control={form4.control} name="regPlate" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={labelClass}>Plate Number</FormLabel>
-                        <FormControl><Input placeholder="ABC1234" className={inputClass} {...field} /></FormControl>
+                        <FormLabel className={labelClass}>{tr("Plate Number")}</FormLabel>
+                        <FormControl><Input placeholder={tr("ABC1234")} className={inputClass} {...field} /></FormControl>
                       </FormItem>
                     )} />
                     <FormField control={form4.control} name="regExpiry" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={labelClass}>Reg. Expiry</FormLabel>
+                        <FormLabel className={labelClass}>{tr("Reg. Expiry")}</FormLabel>
                         <FormControl><Input type="date" className={inputClass} {...field} /></FormControl>
                       </FormItem>
                     )} />
                   </div>
                   <DocUploadField
-                    label="Registration Document (required)"
-                    hint="Current vehicle registration certificate"
+                    label={tr("Registration Document (required)")}
+                    hint={tr("Current vehicle registration certificate")}
                     objectPath={regDocPath}
                     onChange={setRegDocPath}
                   />
@@ -812,25 +815,25 @@ export default function DriverOnboarding() {
 
                 {/* Insurance */}
                 <div className="space-y-4">
-                  <p className="text-xs uppercase tracking-widest text-gray-400 pb-1 border-b border-white/8">Insurance Certificate</p>
+                  <p className="text-xs uppercase tracking-widest text-gray-400 pb-1 border-b border-white/8">{tr("Insurance Certificate")}</p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form4.control} name="insuranceExpiry" render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={labelClass}>Policy Expiry Date</FormLabel>
+                        <FormLabel className={labelClass}>{tr("Policy Expiry Date")}</FormLabel>
                         <FormControl><Input type="date" className={inputClass} {...field} /></FormControl>
                       </FormItem>
                     )} />
                   </div>
                   <DocUploadField
-                    label="Insurance Certificate (required)"
-                    hint="Certificate of insurance showing minimum required liability coverage"
+                    label={tr("Insurance Certificate (required)")}
+                    hint={tr("Certificate of insurance showing minimum required liability coverage")}
                     objectPath={insuranceDocPath}
                     onChange={setInsuranceDocPath}
                   />
                 </div>
 
                 <div className="bg-primary/5 border border-primary/15 p-4 text-xs text-gray-400">
-                  All three documents are required. By submitting, you confirm all provided information is accurate and that you meet Royal Midnight's professional chauffeur standards.
+                  {tr("All three documents are required. By submitting, you confirm all provided information is accurate and that you meet Royal Midnight's professional chauffeur standards.")}
                 </div>
 
                 {/* Acceptance is recorded server-side with the timestamp, IP and
@@ -846,19 +849,18 @@ export default function DriverOnboarding() {
                         className="accent-primary mt-0.5 w-4 h-4 flex-shrink-0"
                       />
                       <span className="text-sm text-gray-300 leading-relaxed">
-                        I have read and accept the{" "}
+                        {tr("I have read and accept the ")}
                         <a href="/driver-agreement" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
-                          Chauffeur Agreement
+                          {tr("Chauffeur Agreement")}
                         </a>
-                        , the{" "}
+                        {tr(", the ")}
                         <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
-                          Terms of Service
-                        </a>{" "}
-                        and the{" "}
+                          {tr("Terms of Service")}
+                        </a>{tr(" and the ")}
                         <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
-                          Privacy Policy
+                          {tr("Privacy Policy")}
                         </a>
-                        . I understand I am engaged as an independent contractor.
+                        {tr(". I understand I am engaged as an independent contractor.")}
                       </span>
                     </label>
                     <FormMessage />
@@ -867,14 +869,14 @@ export default function DriverOnboarding() {
 
                 <div className="flex justify-between pt-2">
                   <Button type="button" variant="outline" onClick={() => setStep(3)} className="border-white/15 text-white/60 hover:text-white rounded-none uppercase tracking-widest text-xs px-6 h-11">
-                    <ChevronLeft className="w-4 h-4 mr-1" /> Back
+                    <ChevronLeft className="w-4 h-4 mr-1" />{tr(" Back")}
                   </Button>
                   <Button
                     type="submit"
                     disabled={isSubmitting}
                     className="bg-primary text-black hover:bg-primary/90 rounded-none uppercase tracking-[0.2em] text-xs px-10 h-11 shadow-[0_0_30px_rgba(201,168,76,0.2)]"
                   >
-                    {isSubmitting ? <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Submitting...</> : "Submit Application"}
+                    {isSubmitting ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr(" Submitting...")}</> : tr("Submit Application")}
                   </Button>
                 </div>
               </form>

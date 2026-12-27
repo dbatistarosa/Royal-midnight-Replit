@@ -1,14 +1,16 @@
 import { useMemo } from "react";
 import { Text, View } from "react-native";
-import { format } from "date-fns";
+import { format } from "@/i18n/formatDate";
 import { useAuthStore } from "@/auth/store";
 import { useDriverBookings, useDriverReviews } from "@/api/hooks";
 import { ScreenContainer } from "@/components/ScreenContainer";
 import { Card } from "@/components/Card";
 import { colors } from "@/theme/colors";
 import { Ionicons } from "@expo/vector-icons";
+import { useTr } from "@/i18n";
 
 export default function TripsScreen() {
+  const tr = useTr();
   const driverId = useAuthStore((s) => s.driverId);
   const { data: bookings } = useDriverBookings(driverId);
   const { data: reviews } = useDriverReviews(driverId);
@@ -26,10 +28,10 @@ export default function TripsScreen() {
 
   return (
     <ScreenContainer>
-      <Text className="font-serif text-xl text-white pt-4 pb-4">Trip History</Text>
+      <Text className="font-serif text-xl text-white pt-4 pb-4">{tr("Trip History")}</Text>
 
       {past.length === 0 ? (
-        <Text className="text-muted text-sm">No completed trips yet.</Text>
+        <Text className="text-muted text-sm">{tr("No completed trips yet.")}</Text>
       ) : (
         <View className="gap-3">
           {past.map((trip) => {
@@ -39,7 +41,7 @@ export default function TripsScreen() {
                 <View className="flex-row justify-between items-start mb-2">
                   <Text className="text-muted text-xs">{format(new Date(trip.pickupAt), "MMM d, h:mm a")}</Text>
                   <Text className={trip.status === "cancelled" ? "text-danger text-xs" : "text-gold font-sans-medium"}>
-                    {trip.status === "cancelled" ? "Cancelled" : `$${(trip.totalPrice ?? trip.driverEarnings).toFixed(2)}`}
+                    {trip.status === "cancelled" ? tr("Cancelled") : `$${(trip.totalPrice ?? trip.driverEarnings).toFixed(2)}`}
                   </Text>
                 </View>
                 <Text className="text-white text-sm">{trip.pickupAddress}</Text>

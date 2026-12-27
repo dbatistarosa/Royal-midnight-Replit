@@ -18,9 +18,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAuthStore } from "@/auth/store";
 import { login } from "@/api/driverApi";
 import { normalizeLoginCredentials, validateLoginCredentials } from "@/auth/loginValidation";
+import { LanguagePicker } from "@/components/LanguagePicker";
 import { colors } from "@/theme/colors";
+import { useTr } from "@/i18n";
 
 export default function LoginScreen() {
+  const tr = useTr();
   const storeLogin = useAuthStore((s) => s.login);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,7 +36,7 @@ export default function LoginScreen() {
   async function handleLogin() {
     const validation = validateLoginCredentials({ email, password });
     if (!validation.ok) {
-      setError(validation.message);
+      setError(tr(validation.message));
       return;
     }
 
@@ -43,15 +46,15 @@ export default function LoginScreen() {
     try {
       const res = await login(credentials);
       if (res.user.role !== "driver") {
-        setError("Esta app es solo para conductores.");
+        setError(tr("This app is for chauffeurs only."));
         return;
       }
       await storeLogin(res.user, res.token, res.driverId ?? null);
       router.replace("/(app)");
     } catch (err: unknown) {
       const msg =
-        err instanceof Error ? err.message : "Error al iniciar sesión. Verifica tus credenciales.";
-      setError(msg);
+        err instanceof Error ? tr(err.message) : tr("Could not sign in. Check your email and password.");
+      setError(tr(msg));
     } finally {
       setLoading(false);
     }
@@ -85,20 +88,20 @@ export default function LoginScreen() {
                 style={styles.logo}
                 resizeMode="contain"
                 accessibilityRole="image"
-                accessibilityLabel="Logo de Royal Midnight"
+                accessibilityLabel={tr("Royal Midnight logo")}
               />
             </View>
             <Text style={styles.brandName}>Royal Midnight</Text>
-            <Text style={styles.brandTagline}>PORTAL DE CONDUCTORES</Text>
+            <Text style={styles.brandTagline}>{tr("CHAUFFEUR PORTAL")}</Text>
             <View style={styles.goldRule} />
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.heading}>Bienvenido de nuevo</Text>
-            <Text style={styles.subheading}>Inicia sesión para administrar tus viajes</Text>
+            <Text style={styles.heading}>{tr("Welcome back")}</Text>
+            <Text style={styles.subheading}>{tr("Sign in to manage your trips")}</Text>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Correo electrónico</Text>
+              <Text style={styles.label}>{tr("Email")}</Text>
               <View style={[styles.inputShell, focusedField === "email" && styles.inputShellFocused]}>
                 <Ionicons name="mail-outline" size={19} color={colors.gold} style={styles.inputIcon} />
                 <TextInput
@@ -117,20 +120,20 @@ export default function LoginScreen() {
                   editable={!loading}
                   returnKeyType="next"
                   onSubmitEditing={() => passwordInputRef.current?.focus()}
-                  accessibilityLabel="Correo electrónico"
+                  accessibilityLabel={tr("Email")}
                 />
               </View>
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Contraseña</Text>
+              <Text style={styles.label}>{tr("Password")}</Text>
               <View style={[styles.inputShell, focusedField === "password" && styles.inputShellFocused]}>
                 <Ionicons name="lock-closed-outline" size={19} color={colors.gold} style={styles.inputIcon} />
                 <TextInput
                   testID="login-password"
                   ref={passwordInputRef}
                   style={styles.input}
-                  placeholder="Ingresa tu contraseña"
+                  placeholder={tr("Enter your password")}
                   placeholderTextColor={colors.placeholder}
                   value={password}
                   onChangeText={(value) => { setPassword(value); setError(null); }}
@@ -141,14 +144,14 @@ export default function LoginScreen() {
                   editable={!loading}
                   onSubmitEditing={handleLogin}
                   returnKeyType="go"
-                  accessibilityLabel="Contraseña"
+                  accessibilityLabel={tr("Password")}
                 />
                 <Pressable
                   testID="toggle-password"
                   onPress={() => setShowPassword((visible) => !visible)}
                   style={styles.visibilityButton}
                   accessibilityRole="button"
-                  accessibilityLabel={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  accessibilityLabel={showPassword ? tr("Hide password") : tr("Show password")}
                   hitSlop={8}
                 >
                   <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={20} color={colors.muted} />
@@ -159,7 +162,7 @@ export default function LoginScreen() {
             {error ? (
               <View style={styles.errorBox} accessibilityRole="alert">
                 <Ionicons name="alert-circle-outline" size={18} color={colors.danger} />
-                <Text style={styles.errorText}>{error}</Text>
+                <Text style={styles.errorText}>{tr(error)}</Text>
               </View>
             ) : null}
 
@@ -169,14 +172,14 @@ export default function LoginScreen() {
               disabled={loading}
               style={({ pressed }) => [styles.loginButton, pressed && styles.loginButtonPressed, loading && styles.loginButtonDisabled]}
               accessibilityRole="button"
-              accessibilityLabel="Iniciar sesión"
+              accessibilityLabel={tr("Sign In")}
               accessibilityState={{ disabled: loading, busy: loading }}
             >
               {loading ? (
                 <ActivityIndicator color={colors.background} />
               ) : (
                 <>
-                  <Text style={styles.loginButtonText}>Iniciar sesión</Text>
+                  <Text style={styles.loginButtonText}>{tr("Sign In")}</Text>
                   <Ionicons name="arrow-forward" size={19} color={colors.background} />
                 </>
               )}
@@ -187,19 +190,23 @@ export default function LoginScreen() {
               onPress={openDriverApplication}
               style={styles.secondaryAction}
               accessibilityRole="link"
-              accessibilityLabel="Solicitar acceso como conductor"
+              accessibilityLabel={tr("Apply as a chauffeur")}
             >
-              <Text style={styles.secondaryActionText}>¿Aún no tienes cuenta?</Text>
-              <Text style={styles.secondaryActionLink}> Solicitar acceso como conductor</Text>
+              <Text style={styles.secondaryActionText}>{tr("No account yet?")}</Text>
+              <Text style={styles.secondaryActionLink}>{tr(" Apply as a chauffeur")}</Text>
             </Pressable>
 
             <Pressable onPress={openSupport} style={styles.supportAction} accessibilityRole="link">
               <Ionicons name="help-circle-outline" size={16} color={colors.muted} />
-              <Text style={styles.supportText}>¿Problemas para entrar? Contactar soporte</Text>
+              <Text style={styles.supportText}>{tr("Trouble signing in? Contact support")}</Text>
             </Pressable>
           </View>
 
-          <Text style={styles.footer}>SERVICIO PRIVADO · ROYAL MIDNIGHT</Text>
+          <View style={{ marginTop: 20 }}>
+            <LanguagePicker />
+          </View>
+
+          <Text style={styles.footer}>{tr("PRIVATE SERVICE · ROYAL MIDNIGHT")}</Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

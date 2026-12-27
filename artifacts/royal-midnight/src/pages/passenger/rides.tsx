@@ -10,6 +10,7 @@ import { passengerNavItems } from "@/config/portalNav";
 import { CharterBadge, CharterDetails, TripExtras, type TripExtra } from "@/components/TripExtrasAndCharter";
 import { useVehicleClasses } from "@/hooks/useVehicleClasses";
 import { formatFlorida } from "@/lib/floridaTime";
+import { useTr } from "@/lib/i18n";
 
 type Booking = {
   id: number;
@@ -48,6 +49,7 @@ type PublicDriver = {
 };
 
 function DriverInfoCard({ driverId }: { driverId: number }) {
+  const tr = useTr();
   const [driver, setDriver] = useState<PublicDriver | null>(null);
 
   useEffect(() => {
@@ -73,7 +75,7 @@ function DriverInfoCard({ driverId }: { driverId: number }) {
 
   return (
     <div className="mt-4 pt-4 border-t border-white/8">
-      <p className="text-xs uppercase tracking-widest text-primary mb-3">Your Chauffeur</p>
+      <p className="text-xs uppercase tracking-widest text-primary mb-3">{tr("Your Chauffeur")}</p>
       <div className="flex items-center gap-4">
         {picUrl ? (
           <img src={picUrl} alt={driver.name} className="w-12 h-12 object-cover border border-primary/30 flex-shrink-0" />
@@ -104,6 +106,7 @@ function DriverInfoCard({ driverId }: { driverId: number }) {
 }
 
 function BookingDetailPanel({ booking }: { booking: Booking }) {
+  const tr = useTr();
   const { vehicleClasses } = useVehicleClasses();
   const vehicleLabel = (vc?: string | null) =>
     vc ? (vehicleClasses.find(c => c.id === vc)?.name ?? vc) : "—";
@@ -115,8 +118,8 @@ function BookingDetailPanel({ booking }: { booking: Booking }) {
           <div className="flex items-start gap-2">
             <Car className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">Vehicle</p>
-              <p className="text-sm">{vehicleLabel(booking.vehicleClass)}</p>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">{tr("Vehicle")}</p>
+              <p className="text-sm">{tr(vehicleLabel(booking.vehicleClass))}</p>
             </div>
           </div>
         )}
@@ -124,7 +127,7 @@ function BookingDetailPanel({ booking }: { booking: Booking }) {
           <div className="flex items-start gap-2">
             <Users className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">Passengers</p>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">{tr("Passengers")}</p>
               <p className="text-sm">{booking.passengers}</p>
             </div>
           </div>
@@ -133,8 +136,8 @@ function BookingDetailPanel({ booking }: { booking: Booking }) {
           <div className="flex items-start gap-2">
             <Briefcase className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">Luggage</p>
-              <p className="text-sm">{booking.luggageCount} {booking.luggageCount === 1 ? "bag" : "bags"}</p>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">{tr("Luggage")}</p>
+              <p className="text-sm">{booking.luggageCount} {booking.luggageCount === 1 ? tr("bag") : tr("bags")}</p>
             </div>
           </div>
         )}
@@ -142,7 +145,7 @@ function BookingDetailPanel({ booking }: { booking: Booking }) {
           <div className="flex items-start gap-2">
             <Plane className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">Flight</p>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">{tr("Flight")}</p>
               <p className="text-sm">{booking.flightNumber}</p>
             </div>
           </div>
@@ -151,7 +154,7 @@ function BookingDetailPanel({ booking }: { booking: Booking }) {
           <div className="flex items-start gap-2">
             <Phone className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">Phone</p>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">{tr("Phone")}</p>
               <p className="text-sm">{booking.passengerPhone}</p>
             </div>
           </div>
@@ -165,11 +168,11 @@ function BookingDetailPanel({ booking }: { booking: Booking }) {
             <div className="flex items-start gap-2">
               <DollarSign className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
               <div>
-                <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">Total Charged</p>
+                <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">{tr("Total Charged")}</p>
                 <p className="text-sm font-medium text-primary">${(booking.priceQuoted + extra).toFixed(2)}</p>
                 {extra > 0 && (
                   <p className="text-xs text-amber-300/80 mt-0.5">
-                    includes ${extra.toFixed(2)} extra time
+                    {tr("includes ${0} extra time", extra.toFixed(2))}
                   </p>
                 )}
               </div>
@@ -179,14 +182,14 @@ function BookingDetailPanel({ booking }: { booking: Booking }) {
         <div className="flex items-start gap-2">
           <Clock className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
           <div>
-            <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">Pickup Time</p>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">{tr("Pickup Time")}</p>
             <p className="text-sm">{formatFlorida(booking.pickupAt, "PPP 'at' p 'ET'")}</p>
           </div>
         </div>
       </div>
       {booking.promoCode && (
         <div className="flex items-center gap-2 text-sm text-green-400">
-          <span className="text-xs uppercase tracking-widest text-muted-foreground/60">Promo:</span>
+          <span className="text-xs uppercase tracking-widest text-muted-foreground/60">{tr("Promo:")}</span>
           <span className="font-mono">{booking.promoCode}</span>
           {booking.discountAmount != null && (
             <span className="text-green-400">−${booking.discountAmount.toFixed(2)}</span>
@@ -197,7 +200,7 @@ function BookingDetailPanel({ booking }: { booking: Booking }) {
         <div className="flex items-start gap-2">
           <MessageSquare className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
           <div>
-            <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">Special Requests</p>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground/60 mb-0.5">{tr("Special Requests")}</p>
             <p className="text-sm text-muted-foreground italic">{booking.specialRequests}</p>
           </div>
         </div>
@@ -206,7 +209,7 @@ function BookingDetailPanel({ booking }: { booking: Booking }) {
       <TripExtras extras={booking.extras} audience="passenger" />
       <div className="pt-2">
         <Link href={`/passenger/rides/${booking.id}`} className="text-xs text-primary hover:underline uppercase tracking-widest">
-          Full Receipt
+          {tr("Full Receipt")}
         </Link>
       </div>
     </div>
@@ -214,6 +217,7 @@ function BookingDetailPanel({ booking }: { booking: Booking }) {
 }
 
 function RideCard({ booking, isPast }: { booking: Booking; isPast?: boolean }) {
+  const tr = useTr();
   const [expanded, setExpanded] = useState(false);
   const showDriverCard = !isPast && booking.driverId != null && ["confirmed", "in_progress", "on_way", "on_location"].includes(booking.status);
   const isCompleted = booking.status === "completed";
@@ -241,7 +245,7 @@ function RideCard({ booking, isPast }: { booking: Booking; isPast?: boolean }) {
               ? "bg-amber-400/10 text-amber-300 border-amber-400/20"
               : "bg-primary/10 text-primary border-primary/20"
           }`}>
-            {booking.status === "authorized" ? "Awaiting driver" : booking.status.replace(/_/g, " ")}
+            {booking.status === "authorized" ? tr("Awaiting driver") : tr(booking.status.replace(/_/g, " "))}
           </div>
         </div>
       </div>
@@ -257,9 +261,9 @@ function RideCard({ booking, isPast }: { booking: Booking; isPast?: boolean }) {
         >
           <div className="flex items-center gap-2 text-sm text-primary">
             <Star className="w-4 h-4 fill-primary/30" />
-            <span className="font-medium">Rate your driver &amp; add a tip</span>
+            <span className="font-medium">{tr("Rate your driver & add a tip")}</span>
           </div>
-          <span className="text-xs text-primary/60 group-hover:text-primary transition-colors uppercase tracking-widest">View →</span>
+          <span className="text-xs text-primary/60 group-hover:text-primary transition-colors uppercase tracking-widest">{tr("View →")}</span>
         </Link>
       )}
 
@@ -272,9 +276,9 @@ function RideCard({ booking, isPast }: { booking: Booking; isPast?: boolean }) {
         className="mt-3 w-full flex items-center justify-center gap-1.5 text-xs uppercase tracking-widest text-muted-foreground/50 hover:text-primary transition-colors py-2 border-t border-white/6"
       >
         {expanded ? (
-          <><ChevronUp className="w-3 h-3" /> Hide Details</>
+          <><ChevronUp className="w-3 h-3" />{tr(" Hide Details")}</>
         ) : (
-          <><ChevronDown className="w-3 h-3" /> See Details</>
+          <><ChevronDown className="w-3 h-3" />{tr(" See Details")}</>
         )}
       </button>
     </div>
@@ -282,6 +286,7 @@ function RideCard({ booking, isPast }: { booking: Booking; isPast?: boolean }) {
 }
 
 function PassengerRidesInner() {
+  const tr = useTr();
   const { user } = useAuth();
   const userId = user?.id;
   const { data: bookings, isLoading } = useGetUserBookings(userId ?? 0, { query: { enabled: userId != null, queryKey: ["userBookings", userId] } });
@@ -290,12 +295,12 @@ function PassengerRidesInner() {
   const pastBookings = (bookings?.filter(b => ['completed', 'cancelled'].includes(b.status)) || []) as Booking[];
 
   return (
-    <PortalLayout title="Passenger Portal" navItems={passengerNavItems}>
-      <h1 className="font-serif text-2xl sm:text-3xl mb-6 sm:mb-8">My Rides</h1>
+    <PortalLayout title={tr("Passenger Portal")} navItems={passengerNavItems}>
+      <h1 className="font-serif text-2xl sm:text-3xl mb-6 sm:mb-8">{tr("My Rides")}</h1>
 
       <div className="space-y-10 sm:space-y-12">
         <section>
-          <h2 className="font-serif text-xl sm:text-2xl mb-4 sm:mb-6">Upcoming Rides</h2>
+          <h2 className="font-serif text-xl sm:text-2xl mb-4 sm:mb-6">{tr("Upcoming Rides")}</h2>
           {isLoading ? (
             <div className="space-y-4">
               {[1, 2].map(i => <div key={i} className="h-28 bg-card/50 animate-pulse border border-border" />)}
@@ -308,14 +313,14 @@ function PassengerRidesInner() {
             </div>
           ) : (
             <div className="bg-card border border-border rounded-none p-8 text-center text-muted-foreground">
-              No upcoming rides.{" "}
-              <Link href="/book" className="text-primary hover:underline">Book one now.</Link>
+              {tr("No upcoming rides. ")}
+              <Link href="/book" className="text-primary hover:underline">{tr("Book one now.")}</Link>
             </div>
           )}
         </section>
 
         <section>
-          <h2 className="font-serif text-xl sm:text-2xl mb-4 sm:mb-6">Past Rides</h2>
+          <h2 className="font-serif text-xl sm:text-2xl mb-4 sm:mb-6">{tr("Past Rides")}</h2>
           {isLoading ? (
             <div className="space-y-4">
               {[1, 2].map(i => <div key={i} className="h-28 bg-card/50 animate-pulse border border-border" />)}
@@ -328,7 +333,7 @@ function PassengerRidesInner() {
             </div>
           ) : (
             <div className="bg-card border border-border rounded-none p-8 text-center text-muted-foreground">
-              No past rides.
+              {tr("No past rides.")}
             </div>
           )}
         </section>

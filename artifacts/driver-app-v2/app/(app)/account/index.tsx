@@ -6,7 +6,9 @@ import { useAuthStore } from "@/auth/store";
 import { useDriverByUserId } from "@/api/hooks";
 import { ScreenContainer } from "@/components/ScreenContainer";
 import { Card } from "@/components/Card";
+import { LanguagePicker } from "@/components/LanguagePicker";
 import { colors } from "@/theme/colors";
+import { useTr } from "@/i18n";
 
 const MENU_ITEMS: { label: string; icon: keyof typeof Ionicons.glyphMap; href: string; badge?: boolean }[] = [
   { label: "My Vehicle", icon: "car-sport", href: "/(app)/account/vehicle" },
@@ -17,6 +19,7 @@ const MENU_ITEMS: { label: string; icon: keyof typeof Ionicons.glyphMap; href: s
 ];
 
 export default function AccountScreen() {
+  const tr = useTr();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const { data: driver } = useDriverByUserId(user?.id ?? null);
@@ -39,14 +42,14 @@ export default function AccountScreen() {
         {driver?.rating != null ? (
           <View className="flex-row items-center mt-1 gap-1">
             <Ionicons name="star" size={14} color={colors.gold} />
-            <Text className="text-muted text-xs">{driver.rating.toFixed(2)} · {driver.totalRides} rides</Text>
+            <Text className="text-muted text-xs">{tr("{0} · {1} rides", driver.rating.toFixed(2), driver.totalRides)}</Text>
           </View>
         ) : null}
       </View>
 
       <Card className="mb-5">
-        <Text className="text-[11px] uppercase text-muted mb-1">Vehicle</Text>
-        <Text className="text-white text-sm">{vehicleLabel || "—"}</Text>
+        <Text className="text-[11px] uppercase text-muted mb-1">{tr("Vehicle")}</Text>
+        <Text className="text-white text-sm">{tr(vehicleLabel) || "—"}</Text>
         <Text className="text-muted text-xs mt-1">{driver?.serviceArea}</Text>
       </Card>
 
@@ -56,7 +59,7 @@ export default function AccountScreen() {
             <Card className="flex-row items-center justify-between">
               <View className="flex-row items-center gap-3">
                 <Ionicons name={item.icon} size={18} color={colors.gold} />
-                <Text className="text-white text-sm">{item.label}</Text>
+                <Text className="text-white text-sm">{tr(item.label)}</Text>
               </View>
               <Ionicons name="chevron-forward" size={16} color={colors.muted} />
             </Card>
@@ -64,8 +67,13 @@ export default function AccountScreen() {
         ))}
       </View>
 
+      <View className="mb-6">
+        <Text className="text-[11px] uppercase text-muted mb-2">{tr("Language")}</Text>
+        <LanguagePicker />
+      </View>
+
       <Pressable onPress={logout}>
-        <Text className="text-danger text-center text-sm py-3">Log Out</Text>
+        <Text className="text-danger text-center text-sm py-3">{tr("Log Out")}</Text>
       </Pressable>
     </ScreenContainer>
   );
