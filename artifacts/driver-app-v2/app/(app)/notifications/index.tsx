@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
-import { format } from "date-fns";
+import { format } from "@/i18n/formatDate";
 import { useAuthStore } from "@/auth/store";
 import { useNotifications, useMarkNotificationRead } from "@/api/hooks";
 import { ScreenContainer } from "@/components/ScreenContainer";

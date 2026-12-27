@@ -11,13 +11,13 @@ assert.deepEqual(normalizeLoginCredentials(valid), {
 assert.deepEqual(validateLoginCredentials(valid), { ok: true });
 assert.deepEqual(validateLoginCredentials({ email: "", password: "" }), {
   ok: false,
-  message: "Ingresa tu correo y contraseña.",
+  message: "Enter your email and password.",
 });
 assert.deepEqual(validateLoginCredentials({ email: "not-an-email", password: "password" }), {
   ok: false,
-  message: "Ingresa un correo electrónico válido.",
+  message: "Enter a valid email.",
 });
 assert.deepEqual(validateLoginCredentials({ email: "driver@example.com", password: "" }), {
   ok: false,
-  message: "Ingresa tu contraseña.",
+  message: "Enter your password.",
 });

@@ -1,7 +1,8 @@
-﻿import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import { LayoutDashboard, History, DollarSign, User, Loader2, ChevronDown, ChevronUp, Star, MapPin, Phone, Car, Users, Briefcase, Plane, MessageSquare, Navigation, Route, MapPinCheck, PlayCircle, FlagTriangleRight, Clock, BarChart2, Thermometer, Music, Volume2, Coffee, DoorOpen, Tag, FileText, AlertTriangle, ShieldOff, XCircle, Upload } from "lucide-react";
-import { format, differenceInDays, parseISO, isValid } from "date-fns";
+import { differenceInDays, parseISO, isValid } from "date-fns";
+import { format } from "@/lib/formatDate";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { useDriverStatus } from "@/contexts/driverStatus";
 import { useAuth } from "@/contexts/auth";
@@ -1550,7 +1551,7 @@ export default function DriverDashboard() {
             </div>
             <h2 className="text-2xl font-serif text-white mb-2">Account on Hold</h2>
             <p className="text-red-400 text-base font-medium mb-3 leading-relaxed">
-              No puedes aceptar viajes porque tienes documentos pendientes por subir.
+              You can't accept trips because you have documents pending upload.
             </p>
             <p className="text-gray-400 text-sm mb-6 leading-relaxed">
               Hello {(user?.name ?? driverRecord?.name ?? "Driver").split(" ")[0]}, your account has been placed

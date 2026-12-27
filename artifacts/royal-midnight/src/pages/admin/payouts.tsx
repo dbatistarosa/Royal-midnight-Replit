@@ -1,11 +1,12 @@
-﻿import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import {
   LayoutDashboard, Calendar, Users, Car, Map, DollarSign, Tag,
   MessageSquare, BarChart, Settings, Wallet, Loader2, Send,
   CheckCircle, AlertTriangle, Pencil, X, ChevronLeft, ChevronRight, RefreshCw, Gift, Building2, Eye, EyeOff,
 } from "lucide-react";
-import { format, startOfWeek, addWeeks, subWeeks } from "date-fns";
+import { startOfWeek, addWeeks, subWeeks } from "date-fns";
+import { format } from "@/lib/formatDate";
 import { API_BASE } from "@/lib/constants";
 import { useAuth } from "@/contexts/auth";
 import { useToast } from "@/hooks/use-toast";
@@ -100,8 +101,8 @@ export default function AdminPayouts() {
         headers: { Authorization: authHdr },
       });
       if (res.status === 428) {
-        const password = window.prompt("Confirma tu contraseña para revelar los datos bancarios durante 10 minutos:");
-        if (!password) throw new Error("Se canceló la verificación de contraseña.");
+        const password = window.prompt("Confirm your password to reveal the bank details for 10 minutes:");
+        if (!password) throw new Error("Password verification was cancelled.");
         const stepUp = await fetch(`${API_BASE}/auth/step-up`, {
           method: "POST",
           credentials: "include",
@@ -109,7 +110,7 @@ export default function AdminPayouts() {
           body: JSON.stringify({ password }),
         });
         const stepUpData = await stepUp.json() as { error?: string };
-        if (!stepUp.ok) throw new Error(stepUpData.error || "No se pudo verificar la contraseña.");
+        if (!stepUp.ok) throw new Error(stepUpData.error || "Could not verify the password.");
         res = await fetch(`${API_BASE}/admin/drivers/${driverId}/bank/reveal`, {
           credentials: "include",
           headers: { Authorization: authHdr },

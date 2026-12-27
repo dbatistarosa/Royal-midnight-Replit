@@ -4,7 +4,7 @@ import { AuthGuard } from "@/components/layout/AuthGuard";
 import { LayoutDashboard, Car, MapPin, User, MessageSquare, Download, Calendar as CalendarIcon, CreditCard, ChevronLeft, Loader2, AlertTriangle, XCircle, CheckCircle, Navigation, LocateFixed, Star, BarChart2 } from "lucide-react";
 import { generateInvoicePdf } from "@/lib/generateInvoicePdf";
 import { Link, useParams, useLocation } from "wouter";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "@/lib/formatDate";
 import { useAuth } from "@/contexts/auth";
 import { API_BASE } from "@/lib/constants";
 import { authHeaders } from "@/lib/authHeaders";

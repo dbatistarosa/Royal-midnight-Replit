@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import { DateRangeFilter, type DateRange } from "@/components/DateRangeFilter";
 import { generateDriverReportPdf } from "@/lib/generateDriverReportPdf";
@@ -11,7 +11,8 @@ import { useDriverStatus } from "@/contexts/driverStatus";
 import { useAuth } from "@/contexts/auth";
 import { API_BASE } from "@/lib/constants";
 import { authHeaders } from "@/lib/authHeaders";
-import { format, startOfMonth, endOfMonth } from "date-fns";
+import { startOfMonth, endOfMonth } from "date-fns";
+import { format } from "@/lib/formatDate";
 import { driverNavItems } from "@/config/portalNav";
 
 

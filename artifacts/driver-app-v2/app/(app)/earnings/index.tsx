@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { format, startOfWeek, startOfMonth, startOfDay } from "date-fns";
+import { startOfWeek, startOfMonth, startOfDay } from "date-fns";
+import { format } from "@/i18n/formatDate";
 import { useAuthStore } from "@/auth/store";
 import { useDriverEarnings } from "@/api/hooks";
 import { ScreenContainer } from "@/components/ScreenContainer";

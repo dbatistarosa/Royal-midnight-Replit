@@ -19,10 +19,10 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => voi
     <View style={{ flex: 1, backgroundColor: "#0a0a0f", alignItems: "center", justifyContent: "center", padding: 24 }}>
       <Text style={{ color: "#D4AF37", fontSize: 20, marginBottom: 12 }}>Royal Midnight</Text>
       <Text style={{ color: "#ffffff", textAlign: "center", marginBottom: 20 }}>
-        No se pudo cargar esta pantalla. Intenta nuevamente.
+        This screen could not load. Please try again.
       </Text>
       <Pressable onPress={retry} style={{ backgroundColor: "#D4AF37", paddingHorizontal: 20, paddingVertical: 12, borderRadius: 6 }}>
-        <Text style={{ color: "#0a0a0f" }}>Reintentar</Text>
+        <Text style={{ color: "#0a0a0f" }}>Try again</Text>
       </Pressable>
       {__DEV__ ? <Text style={{ color: "#888888", fontSize: 11, textAlign: "center", marginTop: 18 }}>{error.message}</Text> : null}
     </View>

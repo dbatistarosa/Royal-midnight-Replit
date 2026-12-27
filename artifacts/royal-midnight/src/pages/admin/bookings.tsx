@@ -1,7 +1,7 @@
-﻿import { useState, useEffect, useCallback, useRef, Fragment } from "react";
+import { useState, useEffect, useCallback, useRef, Fragment } from "react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import { LayoutDashboard, Calendar, Users, Car, Map, DollarSign, Tag, MessageSquare, BarChart, Settings, Plus, X, Loader2, Plane, ChevronDown, ChevronUp, Phone, Briefcase, Clock, CreditCard, FileText, User, Send, AlertCircle, AlertTriangle, CheckCircle, XCircle, Ban, RefreshCw, Link, Wallet, Star, Gift, Building2, Pencil } from "lucide-react";
-import { format } from "date-fns";
+import { format } from "@/lib/formatDate";
 import { API_BASE } from "@/lib/constants";
 import type { StoredReceipt } from "@/lib/receipt";
 import { jsonAuthHeaders } from "@/lib/authHeaders";

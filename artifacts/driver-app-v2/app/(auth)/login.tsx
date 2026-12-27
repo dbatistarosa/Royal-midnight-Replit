@@ -43,14 +43,14 @@ export default function LoginScreen() {
     try {
       const res = await login(credentials);
       if (res.user.role !== "driver") {
-        setError("Esta app es solo para conductores.");
+        setError("This app is for chauffeurs only.");
         return;
       }
       await storeLogin(res.user, res.token, res.driverId ?? null);
       router.replace("/(app)");
     } catch (err: unknown) {
       const msg =
-        err instanceof Error ? err.message : "Error al iniciar sesión. Verifica tus credenciales.";
+        err instanceof Error ? err.message : "Could not sign in. Check your email and password.";
       setError(msg);
     } finally {
       setLoading(false);
@@ -85,20 +85,20 @@ export default function LoginScreen() {
                 style={styles.logo}
                 resizeMode="contain"
                 accessibilityRole="image"
-                accessibilityLabel="Logo de Royal Midnight"
+                accessibilityLabel="Royal Midnight logo"
               />
             </View>
             <Text style={styles.brandName}>Royal Midnight</Text>
-            <Text style={styles.brandTagline}>PORTAL DE CONDUCTORES</Text>
+            <Text style={styles.brandTagline}>CHAUFFEUR PORTAL</Text>
             <View style={styles.goldRule} />
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.heading}>Bienvenido de nuevo</Text>
-            <Text style={styles.subheading}>Inicia sesión para administrar tus viajes</Text>
+            <Text style={styles.heading}>Welcome back</Text>
+            <Text style={styles.subheading}>Sign in to manage your trips</Text>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Correo electrónico</Text>
+              <Text style={styles.label}>Email</Text>
               <View style={[styles.inputShell, focusedField === "email" && styles.inputShellFocused]}>
                 <Ionicons name="mail-outline" size={19} color={colors.gold} style={styles.inputIcon} />
                 <TextInput
@@ -117,20 +117,20 @@ export default function LoginScreen() {
                   editable={!loading}
                   returnKeyType="next"
                   onSubmitEditing={() => passwordInputRef.current?.focus()}
-                  accessibilityLabel="Correo electrónico"
+                  accessibilityLabel="Email"
                 />
               </View>
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Contraseña</Text>
+              <Text style={styles.label}>Password</Text>
               <View style={[styles.inputShell, focusedField === "password" && styles.inputShellFocused]}>
                 <Ionicons name="lock-closed-outline" size={19} color={colors.gold} style={styles.inputIcon} />
                 <TextInput
                   testID="login-password"
                   ref={passwordInputRef}
                   style={styles.input}
-                  placeholder="Ingresa tu contraseña"
+                  placeholder="Enter your password"
                   placeholderTextColor={colors.placeholder}
                   value={password}
                   onChangeText={(value) => { setPassword(value); setError(null); }}
@@ -141,14 +141,14 @@ export default function LoginScreen() {
                   editable={!loading}
                   onSubmitEditing={handleLogin}
                   returnKeyType="go"
-                  accessibilityLabel="Contraseña"
+                  accessibilityLabel="Password"
                 />
                 <Pressable
                   testID="toggle-password"
                   onPress={() => setShowPassword((visible) => !visible)}
                   style={styles.visibilityButton}
                   accessibilityRole="button"
-                  accessibilityLabel={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  accessibilityLabel={showPassword ? "Hide password" : "Show password"}
                   hitSlop={8}
                 >
                   <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={20} color={colors.muted} />
@@ -169,14 +169,14 @@ export default function LoginScreen() {
               disabled={loading}
               style={({ pressed }) => [styles.loginButton, pressed && styles.loginButtonPressed, loading && styles.loginButtonDisabled]}
               accessibilityRole="button"
-              accessibilityLabel="Iniciar sesión"
+              accessibilityLabel="Sign In"
               accessibilityState={{ disabled: loading, busy: loading }}
             >
               {loading ? (
                 <ActivityIndicator color={colors.background} />
               ) : (
                 <>
-                  <Text style={styles.loginButtonText}>Iniciar sesión</Text>
+                  <Text style={styles.loginButtonText}>Sign In</Text>
                   <Ionicons name="arrow-forward" size={19} color={colors.background} />
                 </>
               )}
@@ -187,19 +187,19 @@ export default function LoginScreen() {
               onPress={openDriverApplication}
               style={styles.secondaryAction}
               accessibilityRole="link"
-              accessibilityLabel="Solicitar acceso como conductor"
+              accessibilityLabel="Apply as a chauffeur"
             >
-              <Text style={styles.secondaryActionText}>¿Aún no tienes cuenta?</Text>
-              <Text style={styles.secondaryActionLink}> Solicitar acceso como conductor</Text>
+              <Text style={styles.secondaryActionText}>No account yet?</Text>
+              <Text style={styles.secondaryActionLink}> Apply as a chauffeur</Text>
             </Pressable>
 
             <Pressable onPress={openSupport} style={styles.supportAction} accessibilityRole="link">
               <Ionicons name="help-circle-outline" size={16} color={colors.muted} />
-              <Text style={styles.supportText}>¿Problemas para entrar? Contactar soporte</Text>
+              <Text style={styles.supportText}>Trouble signing in? Contact support</Text>
             </Pressable>
           </View>
 
-          <Text style={styles.footer}>SERVICIO PRIVADO · ROYAL MIDNIGHT</Text>
+          <Text style={styles.footer}>PRIVATE SERVICE · ROYAL MIDNIGHT</Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

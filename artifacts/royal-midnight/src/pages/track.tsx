@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRoute } from "wouter";
 import { API_BASE } from "@/lib/constants";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "@/lib/formatDate";
 import { Loader2, MapPin, Navigation, Clock, CheckCircle2 } from "lucide-react";
 import { formatFlorida } from "@/lib/floridaTime";
 

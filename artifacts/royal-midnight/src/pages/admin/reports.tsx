@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useGetRevenueStats } from "@workspace/api-client-react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import { DateRangeFilter, type DateRange } from "@/components/DateRangeFilter";
@@ -8,7 +8,8 @@ import {
   BarChart, Settings, TrendingUp, TrendingDown, CheckCircle, Wallet, FileDown,
   Loader2, CreditCard, Building2, Receipt, Gift, AlertTriangle,
 } from "lucide-react";
-import { format, startOfMonth, endOfMonth } from "date-fns";
+import { startOfMonth, endOfMonth } from "date-fns";
+import { format } from "@/lib/formatDate";
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   BarChart as RechartsBarChart, Bar,

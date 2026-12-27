@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Text, View } from "react-native";
-import { format } from "date-fns";
+import { format } from "@/i18n/formatDate";
 import { useAuthStore } from "@/auth/store";
 import { useDriverBookings, useDriverReviews } from "@/api/hooks";
 import { ScreenContainer } from "@/components/ScreenContainer";

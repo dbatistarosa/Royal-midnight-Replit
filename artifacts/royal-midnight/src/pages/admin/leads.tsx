@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import { Loader2, Phone, Mail, MessageCircle, RefreshCw, Link2, Copy } from "lucide-react";
-import { format } from "date-fns";
+import { format } from "@/lib/formatDate";
 import { API_BASE } from "@/lib/constants";
 import { useAuth } from "@/contexts/auth";
 import { adminNavItems } from "@/config/portalNav";
@@ -41,7 +41,7 @@ function payWhatsappLink(lead: Lead): string {
 
 function payEmailLink(lead: Lead): string {
   const first = lead.name.split(" ")[0] ?? "";
-  const when = lead.pickupAt ? ` on ${formatFlorida(lead.pickupAt, "EEEE, MMM d 'at' h:mm a")}` : "";
+  const when = lead.pickupAt ? ` on ${formatFlorida(lead.pickupAt, "EEEE, MMM d 'at' h:mm a", "en")}` : "";
   const subject = "Complete your Royal Midnight reservation";
   const body = `Hi ${first},\n\nYour ride${when} is saved but the payment was not completed. You can finish your reservation securely here:\n\n${payUrl(lead)}\n\nIf you have any questions, just reply to this email.\n\nRoyal Midnight`;
   return `mailto:${lead.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -50,7 +50,7 @@ function payEmailLink(lead: Lead): string {
 function whatsappLink(lead: Lead): string {
   const digits = lead.phone.replace(/\D/g, "");
   const first = lead.name.split(" ")[0] ?? "";
-  const when = lead.pickupAt ? ` on ${formatFlorida(lead.pickupAt, "MMM d")}` : "";
+  const when = lead.pickupAt ? ` on ${formatFlorida(lead.pickupAt, "MMM d", "en")}` : "";
   const text = lead.isRequest
     ? `Hi ${first}, this is Royal Midnight. We received your vehicle request${when} — do you have a moment to go over the details?`
     : `Hi ${first}, this is Royal Midnight. We saw you were booking a ride${when} — can we help you finish your reservation?`;

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, format } from "date-fns";
+import { startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from "date-fns";
+import { format } from "@/lib/formatDate";
 import { CalendarIcon } from "lucide-react";
 
 export type DateRange = { startDate: Date; endDate: Date };

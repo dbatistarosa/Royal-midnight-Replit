@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Alert, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { format } from "date-fns";
+import { format } from "@/i18n/formatDate";
 import { useAuthStore } from "@/auth/store";
 import { useTicketMessages, usePostTicketMessage } from "@/api/hooks";
 import { ScreenContainer } from "@/components/ScreenContainer";

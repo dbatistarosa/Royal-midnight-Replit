@@ -9,7 +9,8 @@ import {
 import { useAuth } from "@/contexts/auth";
 import { API_BASE } from "@/lib/constants";
 import { authHeaders } from "@/lib/authHeaders";
-import { format, startOfMonth, endOfMonth } from "date-fns";
+import { startOfMonth, endOfMonth } from "date-fns";
+import { format } from "@/lib/formatDate";
 import { passengerNavItems } from "@/config/portalNav";
 import { formatFlorida } from "@/lib/floridaTime";
 

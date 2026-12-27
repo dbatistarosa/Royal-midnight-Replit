@@ -1,7 +1,7 @@
 import { useListUsers } from "@workspace/api-client-react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import { Shield, Save, X, Pencil, Eye, Loader2 } from "lucide-react";
-import { format } from "date-fns";
+import { format } from "@/lib/formatDate";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/auth";
 import { API_BASE } from "@/lib/constants";
