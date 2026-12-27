@@ -47,6 +47,7 @@ const config: ExpoConfig = {
   runtimeVersion: { policy: "appVersion" },
   plugins: [
     "expo-router",
+    "./plugins/withPinnedBouncyCastle",
     [
       "expo-build-properties",
       { android: { buildArchs: ["arm64-v8a", "x86_64"] } },
