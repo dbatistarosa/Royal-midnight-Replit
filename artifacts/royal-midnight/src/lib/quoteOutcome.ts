@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 export interface QuoteResult {
   vehicleClass: string;
   baseFare: number;
@@ -74,7 +75,7 @@ export function readQuotes(classes: string[], results: ReadonlyArray<PromiseSett
     }
     firstProblem ??= {
       code: data?.code ?? null,
-      message: typeof data?.error === "string" ? data.error : "We could not get a price right now. Please try again.",
+      message: typeof data?.error === "string" ? tr(data.error) : tr("We could not get a price right now. Please try again."),
     };
   });
 

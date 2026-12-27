@@ -18,6 +18,7 @@ import { StripePaymentForm } from "@/components/payment/StripePaymentForm";
 import { passengerNavItems } from "@/config/portalNav";
 import { CharterTimer } from "@/components/CharterTimer";
 import { formatFlorida } from "@/lib/floridaTime";
+import { useTr } from "@/lib/i18n";
 
 
 type BookingDetail = {
@@ -122,6 +123,7 @@ interface DriverTrackingMapProps {
 }
 
 function DriverTrackingMap({ bookingId, token, status }: DriverTrackingMapProps) {
+  const tr = useTr();
   const mapRef = useRef<HTMLDivElement>(null);
   const mapboxMapRef = useRef<mapboxgl.Map | null>(null);
   const driverMarkerRef = useRef<mapboxgl.Marker | null>(null);
@@ -152,7 +154,7 @@ function DriverTrackingMap({ bookingId, token, status }: DriverTrackingMapProps)
   // Configure Mapbox GL once
   useEffect(() => {
     const token = import.meta.env["VITE_MAPBOX_TOKEN"] as string | undefined;
-    if (!token) { setMapsError("Maps not available."); return; }
+    if (!token) { setMapsError(tr("Maps not available.")); return; }
     mapboxgl.accessToken = token;
     setMapsReady(true);
   }, []);
@@ -168,7 +170,7 @@ function DriverTrackingMap({ bookingId, token, status }: DriverTrackingMapProps)
     });
     const map = mapboxMapRef.current;
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
-    map.on("error", () => setMapsError("Maps are temporarily unavailable."));
+    map.on("error", () => setMapsError(tr("Maps are temporarily unavailable.")));
     return () => {
       driverMarkerRef.current?.remove();
       driverMarkerRef.current = null;
@@ -223,9 +225,9 @@ function DriverTrackingMap({ bookingId, token, status }: DriverTrackingMapProps)
 
   // Status label
   const trackingLabel =
-    status === "on_way" ? "Your driver is on the way" :
-    status === "on_location" ? "Your driver has arrived at pickup" :
-    "Tracking active";
+    status === "on_way" ? tr("Your driver is on the way") :
+    status === "on_location" ? tr("Your driver has arrived at pickup") :
+    tr("Tracking active");
 
   const trackingColor =
     status === "on_way" ? "text-sky-400 border-sky-400/30 bg-sky-400/5" :
@@ -235,7 +237,7 @@ function DriverTrackingMap({ bookingId, token, status }: DriverTrackingMapProps)
     return (
       <div className="bg-card border border-border p-5 text-center text-sm text-muted-foreground">
         <Navigation className="w-5 h-5 mx-auto mb-2 text-primary" />
-        {mapsError}
+        {tr(mapsError)}
       </div>
     );
   }
@@ -246,27 +248,27 @@ function DriverTrackingMap({ bookingId, token, status }: DriverTrackingMapProps)
       <div className={`flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b ${trackingColor} border-opacity-30`} style={{ borderColor: status === "on_way" ? "rgb(56 189 248 / 0.2)" : "rgb(167 139 250 / 0.2)" }} aria-live="polite">
         <div className="flex items-center gap-2">
           <span className={`w-2 h-2 rounded-full animate-pulse ${status === "on_way" ? "bg-sky-400" : "bg-violet-400"}`} />
-          <span className="text-xs uppercase tracking-widest font-medium">{trackingLabel}</span>
+          <span className="text-xs uppercase tracking-widest font-medium">{tr(trackingLabel)}</span>
         </div>
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          {lastUpdated && <span className={isLocationStale ? "text-amber-300" : undefined}>{isLocationStale ? "Signal may be delayed" : `Updated ${formatDistanceToNow(lastUpdated)} ago`}</span>}
-          {location?.available && <button type="button" onClick={recenterOnDriver} className="inline-flex items-center gap-1 text-primary hover:text-primary/80" aria-label="Center map on driver"><LocateFixed className="w-3.5 h-3.5" /> Center</button>}
+          {lastUpdated && <span className={isLocationStale ? "text-amber-300" : undefined}>{isLocationStale ? tr("Signal may be delayed") : tr("Updated {0} ago", formatDistanceToNow(lastUpdated))}</span>}
+          {location?.available && <button type="button" onClick={recenterOnDriver} className="inline-flex items-center gap-1 text-primary hover:text-primary/80" aria-label={tr("Center map on driver")}><LocateFixed className="w-3.5 h-3.5" />{tr(" Center")}</button>}
         </div>
       </div>
 
       {/* Map */}
-      <div ref={mapRef} style={{ height: 280 }} className="w-full" role="img" aria-label="Live map showing the driver's location" />
+      <div ref={mapRef} style={{ height: 280 }} className="w-full" role="img" aria-label={tr("Live map showing the driver's location")} />
 
       {/* Driver name + no-location fallback */}
       <div className="px-5 py-3 border-t border-border flex items-center justify-between text-sm">
         <div className="flex items-center gap-2 text-muted-foreground">
           <Car className="w-4 h-4 text-primary" />
           {location?.available && location.driverName ? (
-            <span>{location.driverName} · {isLocationStale ? "Location delayed" : "Live tracking"}</span>
+            <span>{location.driverName} · {isLocationStale ? tr("Location delayed") : tr("Live tracking")}</span>
           ) : location && !location.available && location.reason === "no_location" ? (
-            <span>Driver location sharing is off — they are en route</span>
+            <span>{tr("Driver location sharing is off — they are en route")}</span>
           ) : (
-            <span>Locating your driver…</span>
+            <span>{tr("Locating your driver…")}</span>
           )}
         </div>
         {!mapsReady && <Loader2 className="w-4 h-4 animate-spin text-primary" />}
@@ -279,6 +281,7 @@ function DriverTrackingMap({ bookingId, token, status }: DriverTrackingMapProps)
 // Main Page
 // ──────────────────────────────────────────────────────────────────────────────
 function PassengerRideDetailInner() {
+  const tr = useTr();
   const params = useParams();
   const id = parseInt(params.id || "0", 10);
   const { token, user: authUser, isAuthenticated } = useAuth();
@@ -306,9 +309,9 @@ function PassengerRideDetailInner() {
       });
       if (!res.ok) throw new Error("Failed");
       setDriverSaved(true);
-      toast({ title: "Driver saved", description: "This chauffeur has been added to your favorites. You can request them on your next booking." });
+      toast({ title: tr("Driver saved"), description: tr("This chauffeur has been added to your favorites. You can request them on your next booking.") });
     } catch {
-      toast({ title: "Error", description: "Could not save driver.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not save driver."), variant: "destructive" });
     } finally {
       setDriverSaving(false);
     }
@@ -332,7 +335,7 @@ function PassengerRideDetailInner() {
         receipt: buildReceipt({ ...booking, priceQuoted: booking.priceQuoted ?? 0 }),
       });
     } catch {
-      toast({ title: "Error", description: "Could not generate receipt PDF.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not generate receipt PDF."), variant: "destructive" });
     } finally {
       setPdfGenerating(false);
     }
@@ -457,11 +460,11 @@ function PassengerRideDetailInner() {
       if (data.booking) setBooking(prev => prev ? { ...prev, ...data.booking } : data.booking!);
       extensionKeyRef.current = null;
       toast({
-        title: "Charter extended",
-        description: `One hour was added${data.charge ? ` and $${data.charge.total.toFixed(2)} was charged to your saved card` : ""}.`,
+        title: tr("Charter extended"),
+        description: tr("One hour was added{0}.", data.charge ? tr(" and ${0} was charged to your saved card", data.charge.total.toFixed(2)) : ""),
       });
     } catch (err: unknown) {
-      toast({ title: "Could not add time", description: err instanceof Error ? err.message : "Try again.", variant: "destructive" });
+      toast({ title: tr("Could not add time"), description: err instanceof Error ? tr(err.message) : tr("Try again."), variant: "destructive" });
     } finally {
       setExtendingCharter(false);
     }
@@ -478,7 +481,7 @@ function PassengerRideDetailInner() {
       const data = await res.json() as CancelPreview;
       setCancelPreview(data);
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not load cancellation policy.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not load cancellation policy."), variant: "destructive" });
     } finally {
       setCancelLoading(false);
     }
@@ -496,10 +499,10 @@ function PassengerRideDetailInner() {
         const data = await res.json().catch(() => ({})) as { error?: string };
         throw new Error(data.error || "Could not cancel booking.");
       }
-      toast({ title: "Booking cancelled", description: cancelPreview.feeAmount > 0 ? `A $${cancelPreview.feeAmount.toFixed(2)} cancellation fee applies.` : "Your booking has been cancelled at no charge." });
+      toast({ title: tr("Booking cancelled"), description: cancelPreview.feeAmount > 0 ? tr("A ${0} cancellation fee applies.", cancelPreview.feeAmount.toFixed(2)) : tr("Your booking has been cancelled at no charge.") });
       setLocation("/passenger/rides");
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not cancel booking.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not cancel booking."), variant: "destructive" });
       setCancelConfirming(false);
     }
   };
@@ -527,9 +530,9 @@ function PassengerRideDetailInner() {
       }
       setTipSubmitted(true);
       setBooking(prev => prev ? { ...prev, tipAmount: amount } : prev);
-      toast({ title: "Tip sent", description: `$${amount.toFixed(2)} gratuity has been added. Thank you!` });
+      toast({ title: tr("Tip sent"), description: tr("${0} gratuity has been added. Thank you!", amount.toFixed(2)) });
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not process tip.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not process tip."), variant: "destructive" });
     } finally {
       setTipSubmitting(false);
     }
@@ -554,7 +557,7 @@ function PassengerRideDetailInner() {
       setTipCheckoutPubKey(publishableKey);
       setShowTipCardEntry(true);
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not open payment form.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not open payment form."), variant: "destructive" });
     } finally {
       setTipCheckoutLoading(false);
     }
@@ -577,8 +580,8 @@ function PassengerRideDetailInner() {
         setTipCheckoutPubKey(null);
         setTipCardError(null);
         toast({
-          title: "Payment processed but not recorded",
-          description: `${data.error ?? "An error occurred."} Your card was charged — please contact support with your booking reference.`,
+          title: tr("Payment processed but not recorded"),
+          description: tr("{0} Your card was charged — please contact support with your booking reference.", tr(data.error) ?? tr("An error occurred.")),
           variant: "destructive",
         });
         return;
@@ -589,7 +592,7 @@ function PassengerRideDetailInner() {
       setTipCheckoutSecret(null);
       setTipCheckoutPubKey(null);
       setBooking(prev => prev ? { ...prev, tipAmount: confirmedAmount } : prev);
-      toast({ title: "Tip sent!", description: `$${confirmedAmount.toFixed(2)} gratuity has been recorded. Thank you!` });
+      toast({ title: tr("Tip sent!"), description: tr("${0} gratuity has been recorded. Thank you!", confirmedAmount.toFixed(2)) });
     } catch (err: unknown) {
       // Network or parse error — reset card form, allow user to try again from amount entry
       setShowTipCardEntry(false);
@@ -597,8 +600,8 @@ function PassengerRideDetailInner() {
       setTipCheckoutPubKey(null);
       setTipCardError(null);
       toast({
-        title: "Connection error",
-        description: "Could not confirm your tip. If your card was charged, please contact support.",
+        title: tr("Connection error"),
+        description: tr("Could not confirm your tip. If your card was charged, please contact support."),
         variant: "destructive",
       });
     }
@@ -621,15 +624,15 @@ function PassengerRideDetailInner() {
         throw new Error(data.error || "Could not submit rating.");
       }
       setRatingSubmitted(true);
-      toast({ title: "Rating submitted", description: "Thank you for your feedback!" });
+      toast({ title: tr("Rating submitted"), description: tr("Thank you for your feedback!") });
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not submit rating.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not submit rating."), variant: "destructive" });
     } finally {
       setRatingSubmitting(false);
     }
   };
 
-  const statusLabel = booking?.status?.replace(/_/g, " ") ?? "";
+  const statusLabel = tr(booking?.status?.replace(/_/g, " ")) ?? "";
   const isTracking = booking?.status === "on_way" || booking?.status === "on_location";
 
   const statusColor =
@@ -643,16 +646,16 @@ function PassengerRideDetailInner() {
     "border-red-500/40 bg-red-500/10 text-red-400";
 
   return (
-    <PortalLayout title="Passenger Portal" navItems={passengerNavItems}>
+    <PortalLayout title={tr("Passenger Portal")} navItems={passengerNavItems}>
       <div className="mb-6">
         <Link href="/passenger/rides" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-4">
-          <ChevronLeft className="w-4 h-4 mr-1" /> Back to Rides
+          <ChevronLeft className="w-4 h-4 mr-1" />{tr(" Back to Rides")}
         </Link>
         <div className="flex flex-wrap justify-between items-start gap-3">
-          <h1 className="font-serif text-2xl sm:text-3xl">Ride #{id}</h1>
+          <h1 className="font-serif text-2xl sm:text-3xl">{tr("Ride #{0}", id)}</h1>
           {booking && (
             <span className={`px-3 py-1 border text-xs uppercase tracking-widest ${statusColor}`}>
-              {statusLabel}
+              {tr(statusLabel)}
             </span>
           )}
         </div>
@@ -677,9 +680,9 @@ function PassengerRideDetailInner() {
             {/* Driver Info — shown when driver assigned; contact details revealed within 48h */}
             {booking.driverId && (
               <div className="bg-card border border-border p-5 sm:p-6">
-                <h2 className="font-serif text-xl mb-4">Your Chauffeur</h2>
+                <h2 className="font-serif text-xl mb-4">{tr("Your Chauffeur")}</h2>
                 {!driverInfo ? (
-                  <p className="text-sm text-muted-foreground">Loading driver details…</p>
+                  <p className="text-sm text-muted-foreground">{tr("Loading driver details…")}</p>
                 ) : driverInfo.available ? (
                   <div className="space-y-3">
                     <div className="flex items-center gap-4">
@@ -694,12 +697,12 @@ function PassengerRideDetailInner() {
                     {driverInfo.vehicleDescription && (
                       <div className="grid grid-cols-2 gap-3 pt-3 border-t border-border text-sm">
                         <div>
-                          <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">Vehicle</p>
+                          <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">{tr("Vehicle")}</p>
                           <p>{driverInfo.vehicleDescription}</p>
                         </div>
                         {driverInfo.regPlate && (
                           <div>
-                            <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">Plate</p>
+                            <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">{tr("Plate")}</p>
                             <p className="font-mono">{driverInfo.regPlate}</p>
                           </div>
                         )}
@@ -708,13 +711,13 @@ function PassengerRideDetailInner() {
                   </div>
                 ) : driverInfo.reason === "too_early" ? (
                   <div className="text-sm text-muted-foreground">
-                    <p>Driver details will be shown 48 hours before your pickup.</p>
+                    <p>{tr("Driver details will be shown 48 hours before your pickup.")}</p>
                     {driverInfo.hoursUntilPickup != null && (
-                      <p className="mt-1 text-xs">~{driverInfo.hoursUntilPickup} hours to go.</p>
+                      <p className="mt-1 text-xs">{tr("~{0} hours to go.", driverInfo.hoursUntilPickup)}</p>
                     )}
                   </div>
                 ) : (
-                  <p className="text-sm text-muted-foreground">A driver has been assigned — details coming soon.</p>
+                  <p className="text-sm text-muted-foreground">{tr("A driver has been assigned — details coming soon.")}</p>
                 )}
               </div>
             )}
@@ -722,7 +725,7 @@ function PassengerRideDetailInner() {
             {/* Trip Details */}
             <div className="bg-card border border-border p-5 sm:p-6">
               <h2 className="font-serif text-xl mb-6 flex flex-wrap items-center gap-3">
-                <span>Trip Details</span>
+                <span>{tr("Trip Details")}</span>
                 <CharterBadge booking={booking} />
               </h2>
               <div className="space-y-5 relative before:absolute before:left-[1.1rem] before:top-4 before:bottom-4 before:w-px before:bg-border">
@@ -739,7 +742,7 @@ function PassengerRideDetailInner() {
                 <div className="relative flex items-start gap-4">
                   <div className="bg-muted-foreground w-4 h-4 rounded-full relative z-10 mt-1 flex-shrink-0" />
                   <div>
-                    <div className="text-xs text-muted-foreground mb-1">Drop-off</div>
+                    <div className="text-xs text-muted-foreground mb-1">{tr("Drop-off")}</div>
                     <div className="font-medium">{booking.dropoffAddress}</div>
                   </div>
                 </div>
@@ -748,31 +751,31 @@ function PassengerRideDetailInner() {
               <div className="mt-6 pt-5 border-t border-border grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
                 {booking.vehicleClass && (
                   <div>
-                    <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">Vehicle</p>
-                    <p className="capitalize">{booking.vehicleClass.replace("_", " ")}</p>
+                    <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">{tr("Vehicle")}</p>
+                    <p className="capitalize">{tr(booking.vehicleClass.replace("_", " "))}</p>
                   </div>
                 )}
                 {booking.passengers != null && (
                   <div>
-                    <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">Passengers</p>
+                    <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">{tr("Passengers")}</p>
                     <p>{booking.passengers}</p>
                   </div>
                 )}
                 {booking.luggageCount != null && (
                   <div>
-                    <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">Luggage</p>
-                    <p>{booking.luggageCount} {booking.luggageCount === 1 ? "bag" : "bags"}</p>
+                    <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">{tr("Luggage")}</p>
+                    <p>{booking.luggageCount} {booking.luggageCount === 1 ? tr("bag") : tr("bags")}</p>
                   </div>
                 )}
                 {booking.flightNumber && (
                   <div className="col-span-2 sm:col-span-3">
-                    <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">Flight</p>
+                    <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">{tr("Flight")}</p>
                     <p>{booking.flightNumber}</p>
                   </div>
                 )}
                 {booking.specialRequests && (
                   <div className="col-span-2 sm:col-span-3">
-                    <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">Special Requests</p>
+                    <p className="text-xs text-muted-foreground uppercase tracking-widest mb-0.5">{tr("Special Requests")}</p>
                     <p className="text-muted-foreground">{booking.specialRequests}</p>
                   </div>
                 )}
@@ -792,8 +795,8 @@ function PassengerRideDetailInner() {
             {/* Awaiting Payment notice */}
             {booking.status === "awaiting_payment" && (
               <div className="border border-amber-500/30 bg-amber-500/5 p-5 text-sm text-amber-400">
-                <p className="font-medium mb-1">Payment Pending</p>
-                <p className="text-amber-400/70">Your reservation is confirmed but awaiting payment. Our team will be in touch to complete the process.</p>
+                <p className="font-medium mb-1">{tr("Payment Pending")}</p>
+                <p className="text-amber-400/70">{tr("Your reservation is confirmed but awaiting payment. Our team will be in touch to complete the process.")}</p>
               </div>
             )}
           </div>
@@ -805,33 +808,33 @@ function PassengerRideDetailInner() {
               return (
               <div className="bg-card border border-border p-5 sm:p-6">
                 <h2 className="font-serif text-xl mb-5 flex items-center justify-between">
-                  <span>Receipt</span>
+                  <span>{tr("Receipt")}</span>
                   <CreditCard className="w-4 h-4 text-muted-foreground" />
                 </h2>
                 <div className="space-y-3 text-sm mb-5">
                   {receipt.lines.map(line => (
                     <div key={line.label} className={`flex justify-between ${line.tone ? TONE_CLASS[line.tone] : ""}`}>
                       <span className={line.tone ? "" : "text-muted-foreground"}>
-                        {line.label}
-                        {line.note && <span className="text-xs opacity-60"> · {line.note}</span>}
+                        {tr(line.label)}
+                        {line.note && <span className="text-xs opacity-60"> · {tr(line.note)}</span>}
                       </span>
                       <span>{line.amount < 0 ? "-" : ""}${Math.abs(line.amount).toFixed(2)}</span>
                     </div>
                   ))}
                   <div className="flex justify-between font-medium text-base pt-3 border-t border-border">
-                    <span>Total</span>
+                    <span>{tr("Total")}</span>
                     <span className="text-primary">${receipt.total.toFixed(2)}</span>
                   </div>
                   {receipt.extraTimeUnpaid && (
                     <p className="text-xs text-amber-400/80 pt-1">
-                      The additional time above has not been paid yet. If we emailed you an invoice, you can pay it there; otherwise our team will be in touch.
+                      {tr("The additional time above has not been paid yet. If we emailed you an invoice, you can pay it there; otherwise our team will be in touch.")}
                     </p>
                   )}
                 </div>
                 <CharterDetails booking={booking} audience="passenger" />
                 <div className="flex items-center justify-between gap-2 bg-background p-3">
                   <span className="text-xs text-muted-foreground">
-                    Billed via {booking.status === "awaiting_payment" ? "pending payment" : "card on file"}
+                    {tr("Billed via {0}", booking.status === "awaiting_payment" ? tr("pending payment") : tr("card on file"))}
                   </span>
                   {booking.status === "completed" && (
                     <button
@@ -842,7 +845,7 @@ function PassengerRideDetailInner() {
                       {pdfGenerating
                         ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         : <Download className="w-3.5 h-3.5" />}
-                      {pdfGenerating ? "Generating..." : "Download Receipt"}
+                      {pdfGenerating ? tr("Generating...") : tr("Download Receipt")}
                     </button>
                   )}
                 </div>
@@ -854,10 +857,10 @@ function PassengerRideDetailInner() {
             {booking?.status === "completed" && !booking.tipAmount && !tipSubmitted && !showTipCardEntry && (
               <div className="bg-card border border-border p-5 sm:p-6">
                 <h2 className="font-serif text-xl mb-2 flex items-center gap-2">
-                  <Star className="w-4 h-4 text-primary" /> Add Gratuity
+                  <Star className="w-4 h-4 text-primary" />{tr(" Add Gratuity")}
                 </h2>
                 <p className="text-sm text-muted-foreground mb-4">
-                  Show your appreciation — add a gratuity for your driver.
+                  {tr("Show your appreciation — add a gratuity for your driver.")}
                 </p>
                 <div className="flex gap-2 mb-3">
                   {[15, 18, 20, 25].map(pct => {
@@ -872,7 +875,7 @@ function PassengerRideDetailInner() {
                         className={`flex-1 py-2.5 text-sm border rounded-none transition-colors flex flex-col items-center gap-0.5 ${tipAmount === val && val ? "border-primary bg-primary/10 text-primary" : "border-white/10 text-muted-foreground hover:border-primary/50"}`}
                       >
                         <span className="font-medium">{pct}%</span>
-                        {label && <span className="text-xs opacity-70">{label}</span>}
+                        {label && <span className="text-xs opacity-70">{tr(label)}</span>}
                       </button>
                     );
                   })}
@@ -882,7 +885,7 @@ function PassengerRideDetailInner() {
                   min="1"
                   max="500"
                   step="0.01"
-                  placeholder="Custom amount ($)"
+                  placeholder={tr("Custom amount ($)")}
                   value={tipAmount}
                   onChange={e => setTipAmount(e.target.value)}
                   className="w-full bg-white/5 border border-white/10 text-white h-10 px-3 text-sm focus:outline-none focus:border-primary mb-3"
@@ -893,7 +896,7 @@ function PassengerRideDetailInner() {
                       <CreditCard className="w-3.5 h-3.5 flex-shrink-0" />
                       <span className="capitalize">{savedCard.brand}</span>
                       <span>•••• {savedCard.last4}</span>
-                      <span className="opacity-60">exp {savedCard.expMonth}/{String(savedCard.expYear).slice(-2)}</span>
+                      <span className="opacity-60">{tr("exp {0}/{1}", savedCard.expMonth, String(savedCard.expYear).slice(-2))}</span>
                       <button
                         onClick={() => {
                           const amt = parseFloat(tipAmount);
@@ -901,7 +904,7 @@ function PassengerRideDetailInner() {
                         }}
                         className="ml-auto text-primary hover:underline text-xs"
                       >
-                        Use different card
+                        {tr("Use different card")}
                       </button>
                     </div>
                     <Button
@@ -910,8 +913,8 @@ function PassengerRideDetailInner() {
                       className="w-full bg-primary text-black hover:bg-primary/90 rounded-none text-xs uppercase tracking-widest"
                     >
                       {tipSubmitting
-                        ? <><Loader2 className="w-3.5 h-3.5 animate-spin mr-2" />Processing...</>
-                        : `Charge ${tipAmount ? `$${parseFloat(tipAmount).toFixed(2)}` : "Tip"} to Card`}
+                        ? <><Loader2 className="w-3.5 h-3.5 animate-spin mr-2" />{tr("Processing...")}</>
+                        : tr("Charge {0} to Card", tipAmount ? `$${parseFloat(tipAmount).toFixed(2)}` : tr("Tip"))}
                     </Button>
                   </>
                 ) : (
@@ -924,8 +927,8 @@ function PassengerRideDetailInner() {
                     className="w-full bg-primary text-black hover:bg-primary/90 rounded-none text-xs uppercase tracking-widest"
                   >
                     {tipCheckoutLoading
-                      ? <><Loader2 className="w-3.5 h-3.5 animate-spin mr-2" />Processing...</>
-                      : "Enter Card & Send Tip"}
+                      ? <><Loader2 className="w-3.5 h-3.5 animate-spin mr-2" />{tr("Processing...")}</>
+                      : tr("Enter Card & Send Tip")}
                   </Button>
                 )}
               </div>
@@ -936,21 +939,21 @@ function PassengerRideDetailInner() {
               <div className="bg-card border border-border p-5 sm:p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="font-serif text-xl flex items-center gap-2">
-                    <CreditCard className="w-4 h-4 text-primary" /> Pay Gratuity
+                    <CreditCard className="w-4 h-4 text-primary" />{tr(" Pay Gratuity")}
                   </h2>
                   <button
                     onClick={() => { setShowTipCardEntry(false); setTipCardError(null); }}
                     className="text-muted-foreground hover:text-white text-xs uppercase tracking-widest"
                   >
-                    Cancel
+                    {tr("Cancel")}
                   </button>
                 </div>
                 <p className="text-sm text-muted-foreground mb-4">
-                  Enter your card to send a ${parseFloat(tipAmount || "0").toFixed(2)} gratuity.
+                  {tr("Enter your card to send a ${0} gratuity.", parseFloat(tipAmount || "0").toFixed(2))}
                 </p>
                 {tipCardError && (
                   <div className="mb-4 border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-400">
-                    {tipCardError}
+                    {tr(tipCardError)}
                   </div>
                 )}
                 <StripePaymentForm
@@ -958,7 +961,7 @@ function PassengerRideDetailInner() {
                   publishableKey={tipCheckoutPubKey}
                   amount={parseFloat(tipAmount || "0")}
                   onSuccess={(piId) => void handleTipCardSuccess(piId)}
-                  onError={(msg) => setTipCardError(msg)}
+                  onError={(msg) => setTipCardError(tr(msg))}
                 />
               </div>
             )}
@@ -968,7 +971,7 @@ function PassengerRideDetailInner() {
               <div className="bg-card border border-green-500/20 p-5">
                 <div className="flex items-center gap-2 text-green-400 text-sm">
                   <CheckCircle className="w-4 h-4" />
-                  <span>Gratuity of ${(booking.tipAmount ?? parseFloat(tipAmount || "0")).toFixed(2)} added</span>
+                  <span>{tr("Gratuity of ${0} added", (booking.tipAmount ?? parseFloat(tipAmount || "0")).toFixed(2))}</span>
                 </div>
               </div>
             )}
@@ -976,8 +979,8 @@ function PassengerRideDetailInner() {
             {/* Rate Your Driver (completed trips, not yet rated) */}
             {booking?.status === "completed" && !ratingSubmitted && (
               <div className="bg-card border border-border p-5 sm:p-6">
-                <h2 className="font-serif text-xl mb-2">Rate Your Driver</h2>
-                <p className="text-sm text-muted-foreground mb-4">How was your experience?</p>
+                <h2 className="font-serif text-xl mb-2">{tr("Rate Your Driver")}</h2>
+                <p className="text-sm text-muted-foreground mb-4">{tr("How was your experience?")}</p>
                 <div className="flex gap-1 mb-4">
                   {[1, 2, 3, 4, 5].map(star => (
                     <button
@@ -994,7 +997,7 @@ function PassengerRideDetailInner() {
                   ))}
                 </div>
                 <textarea
-                  placeholder="Optional comment..."
+                  placeholder={tr("Optional comment...")}
                   value={ratingComment}
                   onChange={e => setRatingComment(e.target.value)}
                   rows={2}
@@ -1005,7 +1008,7 @@ function PassengerRideDetailInner() {
                   disabled={ratingSubmitting || ratingValue < 1}
                   className="w-full bg-primary text-black hover:bg-primary/90 rounded-none text-xs uppercase tracking-widest"
                 >
-                  {ratingSubmitting ? <><Loader2 className="w-3.5 h-3.5 animate-spin mr-2" />Submitting...</> : "Submit Rating"}
+                  {ratingSubmitting ? <><Loader2 className="w-3.5 h-3.5 animate-spin mr-2" />{tr("Submitting...")}</> : tr("Submit Rating")}
                 </Button>
               </div>
             )}
@@ -1016,7 +1019,7 @@ function PassengerRideDetailInner() {
                 <div className="flex items-center gap-2 text-primary text-sm mb-3">
                   <CheckCircle className="w-4 h-4" />
                   <span className="font-medium">
-                    {booking?.hasRating ? "You already rated this ride" : "Thank you for your feedback!"}
+                    {booking?.hasRating ? tr("You already rated this ride") : tr("Thank you for your feedback!")}
                   </span>
                 </div>
                 <div className="flex gap-1 mb-2">
@@ -1037,9 +1040,9 @@ function PassengerRideDetailInner() {
             {/* Save Driver as Favorite */}
             {booking?.status === "completed" && booking.driverId && !driverSaved && (
               <div className="bg-card border border-border p-5 sm:p-6">
-                <h2 className="font-serif text-xl mb-2">Save Your Chauffeur</h2>
+                <h2 className="font-serif text-xl mb-2">{tr("Save Your Chauffeur")}</h2>
                 <p className="text-sm text-muted-foreground mb-4">
-                  Had a great experience? Save this chauffeur to your favorites so you can request them on future bookings.
+                  {tr("Had a great experience? Save this chauffeur to your favorites so you can request them on future bookings.")}
                 </p>
                 <button
                   onClick={() => void handleSaveDriver(booking.driverId!)}
@@ -1047,7 +1050,7 @@ function PassengerRideDetailInner() {
                   className="flex items-center gap-2 px-5 py-2.5 bg-primary text-black text-xs uppercase tracking-widest font-semibold hover:bg-primary/90 disabled:opacity-50 transition-colors"
                 >
                   {driverSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Star className="w-3.5 h-3.5" />}
-                  {driverSaving ? "Saving..." : "Save This Chauffeur"}
+                  {driverSaving ? tr("Saving...") : tr("Save This Chauffeur")}
                 </button>
               </div>
             )}
@@ -1055,7 +1058,7 @@ function PassengerRideDetailInner() {
               <div className="bg-card border border-primary/20 p-5">
                 <div className="flex items-center gap-2 text-primary text-sm">
                   <CheckCircle className="w-4 h-4" />
-                  <span>Chauffeur saved to your favorites.</span>
+                  <span>{tr("Chauffeur saved to your favorites.")}</span>
                 </div>
               </div>
             )}
@@ -1063,34 +1066,34 @@ function PassengerRideDetailInner() {
             {/* Cancel Booking */}
             {booking && !["completed", "cancelled", "in_progress", "on_way", "on_location"].includes(booking.status) && (
               <div className="bg-card border border-red-500/20 p-5 sm:p-6">
-                <h2 className="font-serif text-lg mb-2 text-red-400">Cancel Booking</h2>
-                <p className="text-sm text-muted-foreground mb-4">Need to cancel? Review the cancellation policy before proceeding.</p>
+                <h2 className="font-serif text-lg mb-2 text-red-400">{tr("Cancel Booking")}</h2>
+                <p className="text-sm text-muted-foreground mb-4">{tr("Need to cancel? Review the cancellation policy before proceeding.")}</p>
                 <Button
                   variant="outline"
                   onClick={() => void handleCancelPreview()}
                   disabled={cancelLoading}
                   className="w-full border-red-500/40 text-red-400 hover:bg-red-500/10 hover:text-red-300 rounded-none text-xs uppercase tracking-widest"
                 >
-                  {cancelLoading ? <><Loader2 className="w-3.5 h-3.5 animate-spin mr-2" />Loading Policy...</> : <><XCircle className="w-3.5 h-3.5 mr-2" />Cancel This Ride</>}
+                  {cancelLoading ? <><Loader2 className="w-3.5 h-3.5 animate-spin mr-2" />{tr("Loading Policy...")}</> : <><XCircle className="w-3.5 h-3.5 mr-2" />{tr("Cancel This Ride")}</>}
                 </Button>
               </div>
             )}
 
             {/* Need Help */}
             <div className="bg-card border border-border p-5 sm:p-6">
-              <h2 className="font-serif text-lg mb-3">Need Help?</h2>
-              <p className="text-sm text-muted-foreground mb-4">Contact our concierge team for any assistance with this ride.</p>
+              <h2 className="font-serif text-lg mb-3">{tr("Need Help?")}</h2>
+              <p className="text-sm text-muted-foreground mb-4">{tr("Contact our concierge team for any assistance with this ride.")}</p>
               <Link href="/passenger/support" className="text-primary text-sm font-medium hover:underline">
-                Report an Issue →
+                {tr("Report an Issue →")}
               </Link>
             </div>
           </div>
         </div>
       ) : (
         <div className="text-center py-20">
-          <p className="text-muted-foreground mb-4">We couldn't find this ride. It may belong to a different account.</p>
+          <p className="text-muted-foreground mb-4">{tr("We couldn't find this ride. It may belong to a different account.")}</p>
           <Link href="/passenger/rides" className="text-primary text-sm hover:underline">
-            ← Back to My Rides
+            {tr("← Back to My Rides")}
           </Link>
         </div>
       )}
@@ -1101,7 +1104,7 @@ function PassengerRideDetailInner() {
           <div className="bg-card border border-border w-full max-w-md">
             <div className="flex items-center justify-between px-6 py-5 border-b border-border">
               <h2 className="font-serif text-xl flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5 text-amber-400" /> Cancel Booking
+                <AlertTriangle className="w-5 h-5 text-amber-400" />{tr(" Cancel Booking")}
               </h2>
               <button onClick={() => setCancelPreview(null)} className="text-muted-foreground hover:text-white">
                 <XCircle className="w-5 h-5" />
@@ -1113,31 +1116,31 @@ function PassengerRideDetailInner() {
                 {cancelPreview.tier === "free"
                   ? <CheckCircle className="w-4 h-4 inline mr-2" />
                   : <AlertTriangle className="w-4 h-4 inline mr-2" />}
-                {cancelPreview.message}
+                {tr(cancelPreview.message)}
               </div>
 
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Booking Total</span>
+                  <span>{tr("Booking Total")}</span>
                   <span>${cancelPreview.priceQuoted.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className={cancelPreview.feeAmount > 0 ? "text-red-400" : "text-muted-foreground"}>
-                    Cancellation Fee {cancelPreview.feePercent > 0 ? `(${cancelPreview.feePercent}%)` : ""}
+                    {tr("Cancellation Fee {0}", cancelPreview.feePercent > 0 ? `(${cancelPreview.feePercent}%)` : "")}
                   </span>
                   <span className={cancelPreview.feeAmount > 0 ? "text-red-400" : "text-muted-foreground"}>
-                    {cancelPreview.feeAmount > 0 ? `$${cancelPreview.feeAmount.toFixed(2)}` : "None"}
+                    {cancelPreview.feeAmount > 0 ? `$${cancelPreview.feeAmount.toFixed(2)}` : tr("None")}
                   </span>
                 </div>
                 <div className="flex justify-between font-medium text-base pt-2 border-t border-border">
-                  <span>Refund Amount</span>
+                  <span>{tr("Refund Amount")}</span>
                   <span className="text-primary">${cancelPreview.netRefund.toFixed(2)}</span>
                 </div>
               </div>
 
               {cancelPreview.feeAmount > 0 && (
                 <p className="text-xs text-muted-foreground">
-                  Refunds are processed within 5–10 business days to your original payment method.
+                  {tr("Refunds are processed within 5–10 business days to your original payment method.")}
                 </p>
               )}
             </div>
@@ -1149,14 +1152,14 @@ function PassengerRideDetailInner() {
                 disabled={cancelConfirming}
                 className="rounded-none border-white/20 text-white hover:bg-white/10 text-xs uppercase tracking-widest"
               >
-                Keep Booking
+                {tr("Keep Booking")}
               </Button>
               <Button
                 onClick={() => void handleConfirmCancel()}
                 disabled={cancelConfirming}
                 className="bg-red-600 hover:bg-red-700 text-white rounded-none text-xs uppercase tracking-widest px-6"
               >
-                {cancelConfirming ? <><Loader2 className="w-3.5 h-3.5 animate-spin mr-2" />Cancelling...</> : "Confirm Cancellation"}
+                {cancelConfirming ? <><Loader2 className="w-3.5 h-3.5 animate-spin mr-2" />{tr("Cancelling...")}</> : tr("Confirm Cancellation")}
               </Button>
             </div>
           </div>

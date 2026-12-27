@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * The one place a passenger receipt is assembled.
  *
@@ -74,11 +75,11 @@ export function buildReceipt(booking: ReceiptInput): Receipt {
   const tip = Number(booking.tipAmount ?? 0);
 
   const fareLabel = booking.charterMode === "hourly" && booking.charterHours
-    ? `Hourly charter · ${booking.charterHours} hr${booking.charterHours === 1 ? "" : "s"}`
-    : "Fare";
+    ? tr("Hourly charter · {0} hr{1}", booking.charterHours, booking.charterHours === 1 ? "" : "s")
+    : tr("Fare");
 
   const extraLine = (e: ReceiptExtra): ReceiptLine => ({
-    label: e.quantity > 1 ? `${e.name} × ${e.quantity}` : e.name,
+    label: e.quantity > 1 ? `${e.name} × ${e.quantity}` : tr(e.name),
     amount: Number(e.total),
   });
 
@@ -91,28 +92,28 @@ export function buildReceipt(booking: ReceiptInput): Receipt {
     const service = round2(priceQuoted + discount - tax - cardFee - extrasTotal);
 
     lines.push({ label: fareLabel, amount: round2(service - airportFee) });
-    if (airportFee > 0) lines.push({ label: "Airport fee", amount: airportFee });
+    if (airportFee > 0) lines.push({ label: tr("Airport fee"), amount: airportFee });
     for (const e of extras) lines.push(extraLine(e));
-    if (discount > 0) lines.push({ label: "Discount", amount: -discount, tone: "credit" });
-    if (tax > 0) lines.push({ label: "Florida tax", amount: tax });
-    if (cardFee > 0) lines.push({ label: "Card processing", amount: cardFee });
+    if (discount > 0) lines.push({ label: tr("Discount"), amount: -discount, tone: "credit" });
+    if (tax > 0) lines.push({ label: tr("Florida tax"), amount: tax });
+    if (cardFee > 0) lines.push({ label: tr("Card processing"), amount: cardFee });
   } else {
     // Sold before the breakdown existed. price_quoted then meant "fare
     // including tax and card fee", with the add-ons bolted on untaxed — so one
     // combined line is the honest presentation rather than a made-up split.
-    lines.push({ label: `${fareLabel} (incl. taxes & fees)`, amount: round2(priceQuoted - extrasFromList) });
+    lines.push({ label: tr("{0} (incl. taxes & fees)", tr(fareLabel)), amount: round2(priceQuoted - extrasFromList) });
     for (const e of extras) lines.push(extraLine(e));
   }
 
   if (extraCharge > 0) {
     lines.push({
-      label: "Extra time",
+      label: tr("Extra time"),
       amount: extraCharge,
-      ...(booking.overageMinutes != null ? { note: `${booking.overageMinutes} min over` } : {}),
+      ...(booking.overageMinutes != null ? { note: tr("{0} min over", booking.overageMinutes) } : {}),
       tone: "extra",
     });
   }
-  if (tip > 0) lines.push({ label: "Gratuity", amount: tip, tone: "credit" });
+  if (tip > 0) lines.push({ label: tr("Gratuity"), amount: tip, tone: "credit" });
 
   return {
     lines,

@@ -7,11 +7,13 @@ import { ScreenContainer } from "@/components/ScreenContainer";
 import { Card } from "@/components/Card";
 import { GoldButton } from "@/components/GoldButton";
 import { colors } from "@/theme/colors";
+import { useTr } from "@/i18n";
 
 const currentYear = new Date().getFullYear();
 const YEAR_OPTIONS = Array.from({ length: currentYear - 2014 }, (_, i) => currentYear - i);
 
 export default function VehicleScreen() {
+  const tr = useTr();
   const driverId = useAuthStore((s) => s.driverId);
   const { data: vehicles, isLoading, refetch } = useDriverVehicles(driverId);
   const { data: catalog } = useVehicleCatalog();
@@ -55,7 +57,7 @@ export default function VehicleScreen() {
   async function handleSubmit() {
     const { make, model, year, color, regPlate, vehicleClass, passengerCapacity } = form;
     if (!make.trim() || !model.trim() || !color.trim() || !vehicleClass) {
-      Alert.alert("Missing fields", "Please fill in make, model, color, and vehicle class.");
+      Alert.alert(tr("Missing fields"), tr("Please fill in make, model, color, and vehicle class."));
       return;
     }
     const body = {
@@ -84,9 +86,9 @@ export default function VehicleScreen() {
       setShowForm(false);
       setEditingId(null);
       setForm({ make: "", model: "", year: currentYear, color: "", regPlate: "", vehicleClass: "", passengerCapacity: "", hasCarSeat: false });
-      Alert.alert(editingId != null ? "Vehicle updated" : "Vehicle registered", "Your vehicle has been saved and sent for admin review.");
+      Alert.alert(editingId != null ? tr("Vehicle updated") : tr("Vehicle registered"), tr("Your vehicle has been saved and sent for admin review."));
     } catch {
-      Alert.alert("Error", "Could not save vehicle. Please try again.");
+      Alert.alert(tr("Error"), tr("Could not save vehicle. Please try again."));
     }
   }
 
@@ -95,15 +97,15 @@ export default function VehicleScreen() {
       await patchVehicle.mutateAsync({ vehicleId, body: { isDefault: true } });
       refetch();
     } catch {
-      Alert.alert("Error", "Could not update default vehicle. Please try again.");
+      Alert.alert(tr("Error"), tr("Could not update default vehicle. Please try again."));
     }
   }
 
   function handleDelete(vehicleId: number) {
-    Alert.alert("Remove vehicle?", "This can't be undone.", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(tr("Remove vehicle?"), tr("This can't be undone."), [
+      { text: tr("Cancel"), style: "cancel" },
       {
-        text: "Remove",
+        text: tr("Remove"),
         style: "destructive",
         onPress: async () => {
           setDeletingId(vehicleId);
@@ -111,7 +113,7 @@ export default function VehicleScreen() {
             await deleteVehicle.mutateAsync(vehicleId);
             refetch();
           } catch {
-            Alert.alert("Error", "Could not remove this vehicle. Please try again.");
+            Alert.alert(tr("Error"), tr("Could not remove this vehicle. Please try again."));
           } finally {
             setDeletingId(null);
           }
@@ -130,11 +132,11 @@ export default function VehicleScreen() {
           {/* Current vehicle info */}
           {isLoading ? (
             <Card className="mb-4">
-              <Text className="text-muted text-sm">Loading vehicle info...</Text>
+              <Text className="text-muted text-sm">{tr("Loading vehicle info...")}</Text>
             </Card>
           ) : primaryVehicle ? (
             <Card className="mb-4">
-              <Text className="text-muted text-xs uppercase mb-2">Your Registered Vehicle</Text>
+              <Text className="text-muted text-xs uppercase mb-2">{tr("Your Registered Vehicle")}</Text>
               <Text className="text-white font-sans-medium text-base">
                 {primaryVehicle.year} {primaryVehicle.make} {primaryVehicle.model}
               </Text>
@@ -148,13 +150,13 @@ export default function VehicleScreen() {
                 {primaryVehicle.vehicleClass ? (
                   <View style={{ backgroundColor: colors.surface, padding: 6, borderRadius: 4 }}>
                     <Text className="text-muted text-xs">
-                      {VEHICLE_CLASSES.find(c => c.value === primaryVehicle.vehicleClass)?.label ?? primaryVehicle.vehicleClass}
+                      {tr(VEHICLE_CLASSES.find(c => c.value === primaryVehicle.vehicleClass)?.label) ?? primaryVehicle.vehicleClass}
                     </Text>
                   </View>
                 ) : null}
                 {primaryVehicle.hasCarSeat ? (
                   <View style={{ backgroundColor: colors.surface, padding: 6, borderRadius: 4 }}>
-                    <Text className="text-muted text-xs">Car seat available</Text>
+                    <Text className="text-muted text-xs">{tr("Car seat available")}</Text>
                   </View>
                 ) : null}
               </View>
@@ -163,16 +165,16 @@ export default function VehicleScreen() {
             <Card className="mb-4">
               <View className="flex-row items-center gap-2 mb-2">
                 <Ionicons name="information-circle-outline" size={16} color={colors.warning} />
-                <Text className="text-warning text-sm font-sans-medium">No vehicle registered</Text>
+                <Text className="text-warning text-sm font-sans-medium">{tr("No vehicle registered")}</Text>
               </View>
-              <Text className="text-muted text-xs">Register your vehicle below to start accepting rides.</Text>
+              <Text className="text-muted text-xs">{tr("Register your vehicle below to start accepting rides.")}</Text>
             </Card>
           )}
 
           {/* Other registered vehicles */}
           {!showForm && vehicles && vehicles.length > 1 ? (
             <Card className="mb-4">
-              <Text className="text-muted text-xs uppercase mb-3">Other Vehicles</Text>
+              <Text className="text-muted text-xs uppercase mb-3">{tr("Other Vehicles")}</Text>
               <View className="gap-3">
                 {vehicles.filter(v => !v.isDefault).map(v => (
                   <View key={v.id} className="flex-row items-center justify-between">
@@ -181,7 +183,7 @@ export default function VehicleScreen() {
                       <Text className="text-muted text-xs">{v.color}{v.regPlate ? ` · ${v.regPlate}` : ""}</Text>
                     </View>
                     <TouchableOpacity onPress={() => void handleSetDefault(v.id)} style={{ paddingHorizontal: 10, paddingVertical: 6 }}>
-                      <Text style={{ color: colors.gold, fontSize: 12 }}>Set Default</Text>
+                      <Text style={{ color: colors.gold, fontSize: 12 }}>{tr("Set Default")}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity onPress={() => handleDelete(v.id)} disabled={deletingId === v.id} style={{ paddingHorizontal: 10, paddingVertical: 6 }}>
                       {deletingId === v.id ? (
@@ -200,7 +202,7 @@ export default function VehicleScreen() {
           {!showForm ? (
             <View className="gap-3">
               <GoldButton
-                label={primaryVehicle ? "Update Vehicle Info" : "Register Vehicle"}
+                label={primaryVehicle ? tr("Update Vehicle Info") : tr("Register Vehicle")}
                 onPress={() => {
                   if (primaryVehicle) {
                     setEditingId(primaryVehicle.id);
@@ -230,21 +232,21 @@ export default function VehicleScreen() {
                   }}
                   style={{ alignItems: "center", paddingVertical: 8 }}
                 >
-                  <Text style={{ color: colors.gold, fontSize: 13 }}>+ Add Another Vehicle</Text>
+                  <Text style={{ color: colors.gold, fontSize: 13 }}>{tr("+ Add Another Vehicle")}</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
           ) : (
             <Card className="gap-4">
-              <Text className="text-white font-sans-medium text-base mb-1">Vehicle Details</Text>
+              <Text className="text-white font-sans-medium text-base mb-1">{tr("Vehicle Details")}</Text>
 
               {/* Make */}
               <View>
-                <Text className="text-muted text-xs mb-1">Make <Text style={{ color: colors.danger }}>*</Text></Text>
+                <Text className="text-muted text-xs mb-1">{tr("Make ")}<Text style={{ color: colors.danger }}>*</Text></Text>
                 <TextInput
                   value={form.make}
                   onChangeText={v => setField("make", v)}
-                  placeholder="e.g. Mercedes-Benz"
+                  placeholder={tr("e.g. Mercedes-Benz")}
                   placeholderTextColor={colors.muted}
                   style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: "#333", color: colors.white, paddingHorizontal: 12, paddingVertical: 8, fontSize: 14, borderRadius: 4 }}
                 />
@@ -252,33 +254,33 @@ export default function VehicleScreen() {
 
               {/* Model */}
               <View>
-                <Text className="text-muted text-xs mb-1">Model <Text style={{ color: colors.danger }}>*</Text></Text>
+                <Text className="text-muted text-xs mb-1">{tr("Model ")}<Text style={{ color: colors.danger }}>*</Text></Text>
                 <TextInput
                   value={form.model}
                   onChangeText={v => setField("model", v)}
-                  placeholder="e.g. S-Class"
+                  placeholder={tr("e.g. S-Class")}
                   placeholderTextColor={colors.muted}
                   style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: "#333", color: colors.white, paddingHorizontal: 12, paddingVertical: 8, fontSize: 14, borderRadius: 4 }}
                 />
                 {/* Catalog status hint */}
                 {catalogStatus === "not_found" && form.make.trim() && form.model.trim() ? (
                   <Text className="text-xs mt-1" style={{ color: colors.warning }}>
-                    This vehicle isn't in our catalog yet — it will be added for admin review.
+                    {tr("This vehicle isn't in our catalog yet — it will be added for admin review.")}
                   </Text>
                 ) : catalogStatus === "too_old" ? (
                   <Text className="text-xs mt-1" style={{ color: colors.warning }}>
-                    Your selected year may be too old for this model in our catalog.
+                    {tr("Your selected year may be too old for this model in our catalog.")}
                   </Text>
                 ) : catalogStatus === "ok" ? (
                   <Text className="text-xs mt-1" style={{ color: colors.success }}>
-                    Vehicle found in catalog.
+                    {tr("Vehicle found in catalog.")}
                   </Text>
                 ) : null}
               </View>
 
               {/* Year */}
               <View>
-                <Text className="text-muted text-xs mb-1">Year <Text style={{ color: colors.danger }}>*</Text></Text>
+                <Text className="text-muted text-xs mb-1">{tr("Year ")}<Text style={{ color: colors.danger }}>*</Text></Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   <View className="flex-row gap-2">
                     {YEAR_OPTIONS.map(y => (
@@ -303,11 +305,11 @@ export default function VehicleScreen() {
 
               {/* Color */}
               <View>
-                <Text className="text-muted text-xs mb-1">Color <Text style={{ color: colors.danger }}>*</Text></Text>
+                <Text className="text-muted text-xs mb-1">{tr("Color ")}<Text style={{ color: colors.danger }}>*</Text></Text>
                 <TextInput
                   value={form.color}
                   onChangeText={v => setField("color", v)}
-                  placeholder="e.g. Black"
+                  placeholder={tr("e.g. Black")}
                   placeholderTextColor={colors.muted}
                   style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: "#333", color: colors.white, paddingHorizontal: 12, paddingVertical: 8, fontSize: 14, borderRadius: 4 }}
                 />
@@ -315,11 +317,11 @@ export default function VehicleScreen() {
 
               {/* License plate */}
               <View>
-                <Text className="text-muted text-xs mb-1">License Plate</Text>
+                <Text className="text-muted text-xs mb-1">{tr("License Plate")}</Text>
                 <TextInput
                   value={form.regPlate}
                   onChangeText={v => setField("regPlate", v.toUpperCase())}
-                  placeholder="e.g. ABC-1234"
+                  placeholder={tr("e.g. ABC-1234")}
                   placeholderTextColor={colors.muted}
                   autoCapitalize="characters"
                   style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: "#333", color: colors.white, paddingHorizontal: 12, paddingVertical: 8, fontSize: 14, fontFamily: "monospace", borderRadius: 4 }}
@@ -328,7 +330,7 @@ export default function VehicleScreen() {
 
               {/* Vehicle class */}
               <View>
-                <Text className="text-muted text-xs mb-2">Vehicle Class <Text style={{ color: colors.danger }}>*</Text></Text>
+                <Text className="text-muted text-xs mb-2">{tr("Vehicle Class ")}<Text style={{ color: colors.danger }}>*</Text></Text>
                 <View className="gap-2">
                   {VEHICLE_CLASSES.map(cls => (
                     <TouchableOpacity
@@ -356,7 +358,7 @@ export default function VehicleScreen() {
                         ) : null}
                       </View>
                       <Text style={{ color: form.vehicleClass === cls.value ? colors.white : colors.muted, fontSize: 14 }}>
-                        {cls.label}
+                        {tr(cls.label)}
                       </Text>
                     </TouchableOpacity>
                   ))}
@@ -365,7 +367,7 @@ export default function VehicleScreen() {
 
               {/* Passenger capacity */}
               <View>
-                <Text className="text-muted text-xs mb-1">Passenger Capacity</Text>
+                <Text className="text-muted text-xs mb-1">{tr("Passenger Capacity")}</Text>
                 <TextInput
                   value={form.passengerCapacity}
                   onChangeText={v => setField("passengerCapacity", v.replace(/\D/g, ""))}
@@ -389,14 +391,14 @@ export default function VehicleScreen() {
                 }}>
                   {form.hasCarSeat ? <Ionicons name="checkmark" size={12} color={colors.gold} /> : null}
                 </View>
-                <Text style={{ color: colors.white, fontSize: 14 }}>I have a car seat available</Text>
+                <Text style={{ color: colors.white, fontSize: 14 }}>{tr("I have a car seat available")}</Text>
               </TouchableOpacity>
 
               {/* Actions */}
               <View className="flex-row gap-3 mt-2">
                 <View style={{ flex: 1 }}>
                   <GoldButton
-                    label="Save Vehicle"
+                    label={tr("Save Vehicle")}
                     onPress={() => void handleSubmit()}
                     loading={postVehicle.isPending || patchVehicle.isPending}
                   />
@@ -405,7 +407,7 @@ export default function VehicleScreen() {
                   onPress={() => { setShowForm(false); setEditingId(null); }}
                   style={{ paddingHorizontal: 16, paddingVertical: 12, borderWidth: 1, borderColor: "#333", borderRadius: 4 }}
                 >
-                  <Text style={{ color: colors.muted }}>Cancel</Text>
+                  <Text style={{ color: colors.muted }}>{tr("Cancel")}</Text>
                 </TouchableOpacity>
               </View>
             </Card>

@@ -4,6 +4,7 @@ import { API_BASE } from "@/lib/constants";
 import { formatDistanceToNow } from "@/lib/formatDate";
 import { Loader2, MapPin, Navigation, Clock, CheckCircle2 } from "lucide-react";
 import { formatFlorida } from "@/lib/floridaTime";
+import { useTr } from "@/lib/i18n";
 
 type PublicBooking = {
   id: number;
@@ -38,6 +39,7 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export default function Track() {
+  const tr = useTr();
   const [, params] = useRoute("/track/:token");
   const token = params?.token ?? "";
 
@@ -76,17 +78,17 @@ export default function Track() {
   if (!booking) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center text-white font-serif text-2xl">
-        Booking not found.
+        {tr("Booking not found.")}
       </div>
     );
   }
 
   const steps = [
-    { key: "confirmed", label: "Booking Confirmed", icon: CheckCircle2 },
-    { key: "driver_assigned", label: "Chauffeur Assigned", icon: Clock },
-    { key: "en_route", label: "Chauffeur En Route", icon: Navigation },
-    { key: "arrived", label: "Chauffeur Arrived", icon: MapPin },
-    { key: "completed", label: "Journey Complete", icon: CheckCircle2 },
+    { key: "confirmed", label: tr("Booking Confirmed"), icon: CheckCircle2 },
+    { key: "driver_assigned", label: tr("Chauffeur Assigned"), icon: Clock },
+    { key: "en_route", label: tr("Chauffeur En Route"), icon: Navigation },
+    { key: "arrived", label: tr("Chauffeur Arrived"), icon: MapPin },
+    { key: "completed", label: tr("Journey Complete"), icon: CheckCircle2 },
   ];
 
   const getStepStatus = (stepIndex: number) => {
@@ -115,31 +117,31 @@ export default function Track() {
     <div className="min-h-screen bg-[#050505] pt-32 pb-24">
       <div className="container mx-auto px-6 max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-12">
         <div>
-          <h1 className="text-3xl font-serif text-white mb-2">Journey Status</h1>
-          <p className="text-primary font-mono tracking-widest text-sm mb-12">RM-{booking.id.toString().padStart(6, "0")}</p>
+          <h1 className="text-3xl font-serif text-white mb-2">{tr("Journey Status")}</h1>
+          <p className="text-primary font-mono tracking-widest text-sm mb-12">{tr("RM-{0}", booking.id.toString().padStart(6, "0"))}</p>
 
           <div className="bg-black border border-white/10 p-8 mb-8">
-            <h3 className="text-xs uppercase tracking-widest text-gray-400 mb-6">Current Status</h3>
+            <h3 className="text-xs uppercase tracking-widest text-gray-400 mb-6">{tr("Current Status")}</h3>
             <div className={`inline-block px-4 py-2 border uppercase tracking-widest text-xs font-bold mb-6 ${STATUS_COLORS[booking.status] ?? "text-gray-400 border-gray-400/30"}`} aria-live="polite">
-              {STATUS_LABELS[booking.status] ?? booking.status.replaceAll("_", " ")}
+              {tr(STATUS_LABELS[booking.status]) ?? tr(booking.status.replaceAll("_", " "))}
             </div>
-            {lastChecked && <p className="text-xs text-gray-400 mb-6">Updates automatically · checked {formatDistanceToNow(lastChecked)} ago</p>}
+            {lastChecked && <p className="text-xs text-gray-400 mb-6">{tr("Updates automatically · checked {0} ago", formatDistanceToNow(lastChecked))}</p>}
 
             <div className="space-y-6 border-t border-white/10 pt-6">
               <div>
-                <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">Scheduled For</p>
+                <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">{tr("Scheduled For")}</p>
                 <p className="text-white">{formatFlorida(booking.pickupAt, "PPPP 'at' p 'ET'")}</p>
               </div>
               <div>
-                <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">Passenger</p>
+                <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">{tr("Passenger")}</p>
                 <p className="text-white">{booking.passengerName}</p>
               </div>
               <div>
-                <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">Pick-up</p>
+                <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">{tr("Pick-up")}</p>
                 <p className="text-white text-sm">{booking.pickupAddress}</p>
               </div>
               <div>
-                <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">Drop-off</p>
+                <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">{tr("Drop-off")}</p>
                 <p className="text-white text-sm">{booking.dropoffAddress}</p>
               </div>
             </div>
@@ -148,7 +150,7 @@ export default function Track() {
 
         <div className="bg-black border border-white/10 p-8 relative">
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary to-transparent opacity-50"></div>
-          <h3 className="text-xl font-serif text-white mb-8">Timeline</h3>
+          <h3 className="text-xl font-serif text-white mb-8">{tr("Timeline")}</h3>
 
           <div className="relative">
             <div className="absolute left-[15px] top-4 bottom-4 w-[2px] bg-white/10"></div>
@@ -171,9 +173,9 @@ export default function Track() {
                         status === "active" ? "text-primary font-bold" :
                         "text-gray-400"
                       }`}>
-                        {step.label}
+                        {tr(step.label)}
                       </p>
-                      {status === "active" && <p className="text-gray-400 text-xs mt-1 italic">Waiting for update...</p>}
+                      {status === "active" && <p className="text-gray-400 text-xs mt-1 italic">{tr("Waiting for update...")}</p>}
                     </div>
                   </div>
                 );

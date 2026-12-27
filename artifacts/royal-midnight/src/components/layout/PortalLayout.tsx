@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { LanguagePrompt, LanguageSelector } from "@/components/LanguageSwitch";
+import { useTr } from "@/lib/i18n";
 
 interface PortalLayoutProps {
   children: React.ReactNode;
@@ -10,6 +12,7 @@ interface PortalLayoutProps {
 }
 
 export function PortalLayout({ children, navItems, title }: PortalLayoutProps) {
+  const tr = useTr();
   const [location] = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -44,7 +47,7 @@ export function PortalLayout({ children, navItems, title }: PortalLayoutProps) {
             )}
           >
             <Icon className="h-4 w-4 flex-shrink-0" />
-            {item.label}
+            {tr(item.label)}
           </Link>
         );
       })}
@@ -53,12 +56,16 @@ export function PortalLayout({ children, navItems, title }: PortalLayoutProps) {
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] relative">
+      <LanguagePrompt />
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex w-56 lg:w-64 flex-col border-r border-border bg-sidebar text-sidebar-foreground flex-shrink-0">
         <div className="p-5 lg:p-6">
-          <h2 className="font-serif text-xl lg:text-2xl font-semibold text-primary leading-tight">{title}</h2>
+          <h2 className="font-serif text-xl lg:text-2xl font-semibold text-primary leading-tight">{tr(title)}</h2>
         </div>
         <NavContent />
+        <div className="p-3 mt-4">
+          <LanguageSelector />
+        </div>
       </aside>
 
       {/* Mobile Drawer Backdrop */}
@@ -77,13 +84,16 @@ export function PortalLayout({ children, navItems, title }: PortalLayoutProps) {
         )}
       >
         <div className="flex items-center justify-between p-5 border-b border-border">
-          <h2 className="font-serif text-xl font-semibold text-primary">{title}</h2>
-          <button onClick={() => setDrawerOpen(false)} className="w-11 h-11 flex items-center justify-center text-muted-foreground hover:text-foreground -mr-1" aria-label="Close navigation">
+          <h2 className="font-serif text-xl font-semibold text-primary">{tr(title)}</h2>
+          <button onClick={() => setDrawerOpen(false)} className="w-11 h-11 flex items-center justify-center text-muted-foreground hover:text-foreground -mr-1" aria-label={tr("Close navigation")}>
             <X className="w-5 h-5" />
           </button>
         </div>
         <div className="flex-1 overflow-y-auto py-3">
           <NavContent />
+        </div>
+        <div className="p-3 border-t border-border">
+          <LanguageSelector />
         </div>
       </div>
 
@@ -94,11 +104,11 @@ export function PortalLayout({ children, navItems, title }: PortalLayoutProps) {
           <button
             onClick={() => setDrawerOpen(true)}
             className="w-11 h-11 flex items-center justify-center -ml-2 text-muted-foreground hover:text-foreground"
-            aria-label="Open navigation"
+            aria-label={tr("Open navigation")}
           >
             <Menu className="w-5 h-5" />
           </button>
-          <span className="font-serif text-base text-primary">{title}</span>
+          <span className="font-serif text-base text-primary">{tr(title)}</span>
           <div className="w-9" />
         </div>
         <div className="p-4 sm:p-6 lg:p-8">

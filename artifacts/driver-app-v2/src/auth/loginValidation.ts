@@ -3,6 +3,7 @@ export type LoginCredentials = {
   password: string;
 };
 
+/** `message` is an English text; the screen shows it through tr(). */
 export type LoginValidation =
   | { ok: true }
   | { ok: false; message: string };

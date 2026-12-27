@@ -7,6 +7,7 @@ import {
 } from "libphonenumber-js";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useLanguage, useTr, type Language } from "@/lib/i18n";
 
 /**
  * Country code + national number. Emits the number in E.164 (+13055550123)
@@ -17,13 +18,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
  */
 const PRIORITY: CountryCode[] = ["US", "CA", "DO", "PR", "MX", "CO", "VE", "BR", "AR", "GB", "ES"];
 
-const regionNames =
-  typeof Intl !== "undefined" && "DisplayNames" in Intl
-    ? new Intl.DisplayNames(["en"], { type: "region" })
-    : null;
-
-function countryName(code: CountryCode): string {
-  return regionNames?.of(code) ?? code;
+function countryNamer(language: Language): (code: CountryCode) => string {
+  const names =
+    typeof Intl !== "undefined" && "DisplayNames" in Intl
+      ? new Intl.DisplayNames([language], { type: "region" })
+      : null;
+  return (code) => names?.of(code) ?? code;
 }
 
 /** Split a stored number (E.164 or legacy free text) into country + national digits. */
@@ -53,6 +53,9 @@ export function PhoneInput({
   onChange: (e164: string, country: CountryCode) => void;
   inputClassName?: string;
 }) {
+  const tr = useTr();
+  const language = useLanguage();
+  const countryName = useMemo(() => countryNamer(language), [language]);
   const [national, setNational] = useState(() => splitPhone(value, country).national);
 
   // Re-sync when the number is set from outside (sign-in autofill, draft restore).
@@ -66,7 +69,7 @@ export function PhoneInput({
       .filter((c) => !PRIORITY.includes(c))
       .sort((a, b) => countryName(a).localeCompare(countryName(b)));
     return [...PRIORITY, ...rest];
-  }, []);
+  }, [countryName]);
 
   return (
     <div className="flex gap-2">
@@ -74,7 +77,7 @@ export function PhoneInput({
         value={country}
         onValueChange={(c) => onChange(toE164(c as CountryCode, national), c as CountryCode)}
       >
-        <SelectTrigger aria-label="Country code" className={`${inputClassName ?? ""} w-[118px] shrink-0 [&>span]:text-white`}>
+        <SelectTrigger aria-label={tr("Country code")} className={`${inputClassName ?? ""} w-[118px] shrink-0 [&>span]:text-white`}>
           <SelectValue>
             {country} +{getCountryCallingCode(country)}
           </SelectValue>
@@ -91,7 +94,7 @@ export function PhoneInput({
         type="tel"
         inputMode="tel"
         autoComplete="tel-national"
-        placeholder={country === "US" || country === "CA" ? "(305) 555-0123" : "Phone number"}
+        placeholder={country === "US" || country === "CA" ? "(305) 555-0123" : tr("Phone number")}
         className={`${inputClassName ?? ""} flex-1`}
         value={national}
         onChange={(e) => {

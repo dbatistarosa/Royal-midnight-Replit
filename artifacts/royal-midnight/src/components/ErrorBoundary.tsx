@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 import { Sentry } from "@/lib/sentry";
+import { tr } from "@/lib/i18n";
 
 type Props = { children: ReactNode };
 type State = { hasError: boolean };
@@ -26,16 +27,15 @@ export class ErrorBoundary extends Component<Props, State> {
           <div className="w-14 h-14 border border-red-900/30 bg-red-900/10 flex items-center justify-center mx-auto mb-6">
             <AlertTriangle className="w-7 h-7 text-red-500" />
           </div>
-          <h2 className="text-2xl font-serif text-white mb-3">Something Went Wrong</h2>
+          <h2 className="text-2xl font-serif text-white mb-3">{tr("Something Went Wrong")}</h2>
           <p className="text-gray-400 text-sm leading-relaxed mb-6">
-            We hit an unexpected error on this page. Please try reloading — if the problem
-            continues, contact support@royalmidnight.com.
+            {tr("We hit an unexpected error on this page. Please try reloading — if the problem continues, contact support@royalmidnight.com.")}
           </p>
           <button
             onClick={() => window.location.reload()}
             className="bg-primary text-black px-6 py-2.5 text-xs uppercase tracking-widest font-medium"
           >
-            Reload Page
+            {tr("Reload Page")}
           </button>
         </div>
       </div>

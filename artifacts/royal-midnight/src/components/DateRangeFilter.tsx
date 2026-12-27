@@ -2,6 +2,7 @@ import { useState } from "react";
 import { startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from "date-fns";
 import { format } from "@/lib/formatDate";
 import { CalendarIcon } from "lucide-react";
+import { useTr } from "@/lib/i18n";
 
 export type DateRange = { startDate: Date; endDate: Date };
 export type PresetKey = "today" | "this_week" | "this_month" | "custom";
@@ -33,6 +34,7 @@ interface DateRangeFilterProps {
 }
 
 export function DateRangeFilter({ value, onChange }: DateRangeFilterProps) {
+  const tr = useTr();
   const [activePreset, setActivePreset] = useState<PresetKey>("this_month");
   const [showCustom, setShowCustom] = useState(false);
   const [customStart, setCustomStart] = useState(format(startOfMonth(new Date()), "yyyy-MM-dd"));
@@ -70,7 +72,7 @@ export function DateRangeFilter({ value, onChange }: DateRangeFilterProps) {
                 : "bg-card text-muted-foreground hover:text-foreground hover:bg-background"
             }`}
           >
-            {p.label}
+            {tr(p.label)}
           </button>
         ))}
       </div>
@@ -95,7 +97,7 @@ export function DateRangeFilter({ value, onChange }: DateRangeFilterProps) {
             onClick={handleCustomApply}
             className="px-3 py-1.5 text-xs uppercase tracking-widest font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
           >
-            Apply
+            {tr("Apply")}
           </button>
         </div>
       )}

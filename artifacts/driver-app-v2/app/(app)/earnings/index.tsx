@@ -7,6 +7,7 @@ import { useDriverEarnings } from "@/api/hooks";
 import { ScreenContainer } from "@/components/ScreenContainer";
 import { Card } from "@/components/Card";
 import { StatTile } from "@/components/StatTile";
+import { useTr } from "@/i18n";
 
 const RANGES = [
   { key: "today", label: "Today", start: () => startOfDay(new Date()) },
@@ -15,6 +16,7 @@ const RANGES = [
 ] as const;
 
 export default function EarningsScreen() {
+  const tr = useTr();
   const driverId = useAuthStore((s) => s.driverId);
   const [rangeKey, setRangeKey] = useState<typeof RANGES[number]["key"]>("week");
 
@@ -29,7 +31,7 @@ export default function EarningsScreen() {
 
   return (
     <ScreenContainer>
-      <Text className="font-serif text-xl text-white pt-4 pb-4">Earnings</Text>
+      <Text className="font-serif text-xl text-white pt-4 pb-4">{tr("Earnings")}</Text>
 
       <View className="flex-row gap-2 mb-5">
         {RANGES.map((r) => (
@@ -38,25 +40,25 @@ export default function EarningsScreen() {
             onPress={() => setRangeKey(r.key)}
             className={`px-3 py-1.5 rounded-full border ${rangeKey === r.key ? "bg-gold border-gold" : "border-border"}`}
           >
-            <Text className={`text-xs ${rangeKey === r.key ? "text-background font-sans-medium" : "text-muted"}`}>{r.label}</Text>
+            <Text className={`text-xs ${rangeKey === r.key ? "text-background font-sans-medium" : "text-muted"}`}>{tr(r.label)}</Text>
           </Pressable>
         ))}
       </View>
 
       <Card className="items-center mb-5">
-        <Text className="text-muted text-xs uppercase tracking-wide mb-1">Total Earnings</Text>
+        <Text className="text-muted text-xs uppercase tracking-wide mb-1">{tr("Total Earnings")}</Text>
         <Text className="font-serif text-3xl text-gold">${(earnings?.periodEarnings ?? 0).toFixed(2)}</Text>
       </Card>
 
       <View className="flex-row gap-3 mb-6">
-        <StatTile label="Fares" value={`$${((earnings?.periodEarnings ?? 0) - (earnings?.periodTips ?? 0)).toFixed(2)}`} />
-        <StatTile label="Tips" value={`$${(earnings?.periodTips ?? 0).toFixed(2)}`} />
-        <StatTile label="Rides" value={String(earnings?.periodRides ?? 0)} />
+        <StatTile label={tr("Fares")} value={`$${((earnings?.periodEarnings ?? 0) - (earnings?.periodTips ?? 0)).toFixed(2)}`} />
+        <StatTile label={tr("Tips")} value={`$${(earnings?.periodTips ?? 0).toFixed(2)}`} />
+        <StatTile label={tr("Rides")} value={String(earnings?.periodRides ?? 0)} />
       </View>
 
       {earnings?.recentPayouts && earnings.recentPayouts.length > 0 ? (
         <Card>
-          <Text className="text-[11px] uppercase text-muted mb-3">Daily Breakdown</Text>
+          <Text className="text-[11px] uppercase text-muted mb-3">{tr("Daily Breakdown")}</Text>
           <View className="flex-row items-end gap-2" style={{ height: 100 }}>
             {earnings.recentPayouts.map((day) => (
               <View key={day.date} className="flex-1 items-center">

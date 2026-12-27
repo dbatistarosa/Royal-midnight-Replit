@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import { LayoutDashboard, History, DollarSign, User, Loader2, BarChart2, FileText, Car } from "lucide-react";
 import { useDriverStatus } from "@/contexts/driverStatus";
@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/auth";
 import { API_BASE } from "@/lib/constants";
 import { authHeaders } from "@/lib/authHeaders";
 import { driverNavItems } from "@/config/portalNav";
+import { useTr } from "@/lib/i18n";
 
 
 type EarningsData = {
@@ -24,6 +25,7 @@ type EarningsData = {
 const fmt$ = (n: number) => `$${n.toFixed(2)}`;
 
 export default function DriverStats() {
+  const tr = useTr();
   const { driverRecord, isLoading: driverLoading } = useDriverStatus();
   const { token } = useAuth();
   const [earnings, setEarnings] = useState<EarningsData | null>(null);
@@ -45,19 +47,19 @@ export default function DriverStats() {
   const totalRides = driverRecord?.totalRides ?? 0;
 
   const stats = [
-    { label: "Avg Rating", value: rating != null ? `${rating.toFixed(2)} / 5` : "—", sub: "Overall score" },
-    { label: "Total Rides", value: String(totalRides), sub: "Completed trips" },
-    { label: "Total Earnings", value: fmt$(earnings?.totalEarnings ?? 0), sub: "Driver share (all time)" },
-    { label: "Total Tips", value: fmt$(earnings?.tipsTotal ?? 0), sub: "All-time tip income", accent: true },
-    { label: "Avg / Ride", value: fmt$(earnings?.avgPerRide ?? 0), sub: "Commission-based avg" },
-    { label: "This Month", value: fmt$(earnings?.thisMonth ?? 0), sub: "Current month" },
-    { label: "This Week", value: fmt$(earnings?.thisWeek ?? 0), sub: "Current week" },
-    { label: "Tips This Week", value: fmt$(earnings?.tipsThisWeek ?? 0), sub: "Tip income this week", accent: true },
+    { label: tr("Avg Rating"), value: rating != null ? `${rating.toFixed(2)} / 5` : "—", sub: tr("Overall score") },
+    { label: tr("Total Rides"), value: String(totalRides), sub: tr("Completed trips") },
+    { label: tr("Total Earnings"), value: fmt$(earnings?.totalEarnings ?? 0), sub: tr("Driver share (all time)") },
+    { label: tr("Total Tips"), value: fmt$(earnings?.tipsTotal ?? 0), sub: tr("All-time tip income"), accent: true },
+    { label: tr("Avg / Ride"), value: fmt$(earnings?.avgPerRide ?? 0), sub: tr("Commission-based avg") },
+    { label: tr("This Month"), value: fmt$(earnings?.thisMonth ?? 0), sub: tr("Current month") },
+    { label: tr("This Week"), value: fmt$(earnings?.thisWeek ?? 0), sub: tr("Current week") },
+    { label: tr("Tips This Week"), value: fmt$(earnings?.tipsThisWeek ?? 0), sub: tr("Tip income this week"), accent: true },
   ];
 
   return (
-    <PortalLayout title="Driver Portal" navItems={driverNavItems}>
-      <h1 className="font-serif text-2xl sm:text-3xl mb-6 sm:mb-8">My Stats</h1>
+    <PortalLayout title={tr("Driver Portal")} navItems={driverNavItems}>
+      <h1 className="font-serif text-2xl sm:text-3xl mb-6 sm:mb-8">{tr("My Stats")}</h1>
 
       {driverLoading || isLoading ? (
         <div className="flex items-center justify-center py-24">
@@ -67,9 +69,9 @@ export default function DriverStats() {
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
           {stats.map(s => (
             <div key={s.label} className={`bg-card border p-6 ${s.accent ? "border-primary/20" : "border-border"}`}>
-              <div className="text-xs text-muted-foreground uppercase tracking-widest mb-1">{s.label}</div>
+              <div className="text-xs text-muted-foreground uppercase tracking-widest mb-1">{tr(s.label)}</div>
               <div className={`text-2xl sm:text-3xl font-serif mb-1 ${s.accent ? "text-primary" : ""}`}>{s.value}</div>
-              <div className="text-xs text-muted-foreground">{s.sub}</div>
+              <div className="text-xs text-muted-foreground">{tr(s.sub)}</div>
             </div>
           ))}
         </div>

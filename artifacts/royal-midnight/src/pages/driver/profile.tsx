@@ -12,6 +12,7 @@ import { jsonAuthHeaders } from "@/lib/authHeaders";
 import { format } from "@/lib/formatDate";
 import { useUpload } from "@workspace/object-storage-web";
 import { driverNavItems } from "@/config/portalNav";
+import { useTr } from "@/lib/i18n";
 
 type Review = {
   id: number;
@@ -33,6 +34,7 @@ function ProfilePhotoUpload({
   currentUrl: string | null | undefined;
   onUploaded: (objectPath: string) => void;
 }) {
+  const tr = useTr();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { url: signedPhotoUrl } = useSignedDocUrl(currentUrl ?? null);
   const { uploadFile, isUploading, progress } = useUpload({
@@ -58,7 +60,7 @@ function ProfilePhotoUpload({
         {photoSrc ? (
           <img
             src={photoSrc}
-            alt="Profile photo"
+            alt={tr("Profile photo")}
             className="w-20 h-20 rounded-full object-cover border border-border"
           />
         ) : (
@@ -70,7 +72,7 @@ function ProfilePhotoUpload({
           onClick={() => fileInputRef.current?.click()}
           disabled={isUploading}
           className="absolute -bottom-1 -right-1 bg-primary text-black rounded-full w-7 h-7 flex items-center justify-center hover:bg-primary/90 transition-colors disabled:opacity-50"
-          title="Upload photo"
+          title={tr("Upload photo")}
         >
           {isUploading ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -87,9 +89,9 @@ function ProfilePhotoUpload({
         />
       </div>
       <div className="text-sm">
-        <p className="text-foreground font-medium mb-0.5">Profile Photo</p>
+        <p className="text-foreground font-medium mb-0.5">{tr("Profile Photo")}</p>
         <p className="text-muted-foreground text-xs">
-          {isUploading ? `Uploading… ${progress}%` : "Click the camera icon to upload a photo."}
+          {isUploading ? tr("Uploading… {0}%", progress) : tr("Click the camera icon to upload a photo.")}
         </p>
       </div>
     </div>
@@ -97,6 +99,7 @@ function ProfilePhotoUpload({
 }
 
 export default function DriverProfile() {
+  const tr = useTr();
   const { driverRecord, isLoading: driverLoading, refetch } = useDriverStatus();
   const { user, token } = useAuth();
   const { toast } = useToast();
@@ -134,14 +137,14 @@ export default function DriverProfile() {
       });
       if (!res.ok) {
         const err = await res.json() as { error?: string };
-        toast({ title: "Photo save failed", description: err.error ?? "Could not save photo.", variant: "destructive" });
+        toast({ title: tr("Photo save failed"), description: tr(err.error) ?? tr("Could not save photo."), variant: "destructive" });
         return;
       }
-      toast({ title: "Photo updated", description: "Your profile photo has been saved." });
+      toast({ title: tr("Photo updated"), description: tr("Your profile photo has been saved.") });
       setPendingPhotoPath(null);
       refetch();
     } catch {
-      toast({ title: "Error", description: "Could not save photo.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not save photo."), variant: "destructive" });
     }
   };
 
@@ -159,14 +162,14 @@ export default function DriverProfile() {
       });
       if (!res.ok) {
         const err = await res.json() as { error?: string };
-        toast({ title: "Save failed", description: err.error ?? "Could not save profile.", variant: "destructive" });
+        toast({ title: tr("Save failed"), description: tr(err.error) ?? tr("Could not save profile."), variant: "destructive" });
         return;
       }
-      toast({ title: "Profile updated", description: "Your changes have been saved." });
+      toast({ title: tr("Profile updated"), description: tr("Your changes have been saved.") });
       setPendingPhotoPath(null);
       refetch();
     } catch {
-      toast({ title: "Error", description: "Could not save profile.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not save profile."), variant: "destructive" });
     } finally {
       setIsSaving(false);
     }
@@ -174,7 +177,7 @@ export default function DriverProfile() {
 
   if (driverLoading) {
     return (
-      <PortalLayout title="Driver Portal" navItems={driverNavItems}>
+      <PortalLayout title={tr("Driver Portal")} navItems={driverNavItems}>
         <div className="flex items-center justify-center py-32">
           <Loader2 className="w-6 h-6 animate-spin text-primary" />
         </div>
@@ -183,12 +186,12 @@ export default function DriverProfile() {
   }
 
   return (
-    <PortalLayout title="Driver Portal" navItems={driverNavItems}>
-      <h1 className="font-serif text-2xl sm:text-3xl mb-6 sm:mb-8">My Profile</h1>
+    <PortalLayout title={tr("Driver Portal")} navItems={driverNavItems}>
+      <h1 className="font-serif text-2xl sm:text-3xl mb-6 sm:mb-8">{tr("My Profile")}</h1>
 
       <div className="max-w-2xl space-y-8">
         <div className="bg-card border border-border rounded-none p-8">
-          <h2 className="font-serif text-lg mb-6 text-muted-foreground uppercase tracking-widest text-sm">Account Information</h2>
+          <h2 className="font-serif text-lg mb-6 text-muted-foreground uppercase tracking-widest text-sm">{tr("Account Information")}</h2>
           <div className="space-y-5">
 
             {/* Profile Photo */}
@@ -198,19 +201,19 @@ export default function DriverProfile() {
             />
 
             <div className="border-t border-border pt-5">
-              <label className={labelClass}>Email Address</label>
+              <label className={labelClass}>{tr("Email Address")}</label>
               <Input value={user?.email ?? ""} disabled className={inputClass + " opacity-50"} />
-              <p className="text-xs text-muted-foreground mt-1">Email cannot be changed.</p>
+              <p className="text-xs text-muted-foreground mt-1">{tr("Email cannot be changed.")}</p>
             </div>
 
             <div>
-              <label className={labelClass}>Full Name</label>
+              <label className={labelClass}>{tr("Full Name")}</label>
               <Input value={driverRecord?.name ?? user?.name ?? ""} disabled className={inputClass + " opacity-50"} />
-              <p className="text-xs text-muted-foreground mt-1">Contact admin to change legal name.</p>
+              <p className="text-xs text-muted-foreground mt-1">{tr("Contact admin to change legal name.")}</p>
             </div>
 
             <div>
-              <label className={labelClass}>Phone Number</label>
+              <label className={labelClass}>{tr("Phone Number")}</label>
               <Input
                 value={phone}
                 onChange={e => setPhone(e.target.value)}
@@ -225,73 +228,73 @@ export default function DriverProfile() {
                 disabled={isSaving || !driverRecord}
                 className="bg-primary text-black hover:bg-primary/90 rounded-none uppercase tracking-[0.2em] text-xs px-8 h-11"
               >
-                {isSaving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Saving...</> : "Save Changes"}
+                {isSaving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr("Saving...")}</> : tr("Save Changes")}
               </Button>
             </div>
           </div>
         </div>
 
         <div className="bg-card border border-border rounded-none p-8">
-          <h2 className="font-serif text-lg mb-6 text-muted-foreground uppercase tracking-widest text-sm">Vehicle Information</h2>
+          <h2 className="font-serif text-lg mb-6 text-muted-foreground uppercase tracking-widest text-sm">{tr("Vehicle Information")}</h2>
           {driverRecord?.vehicleMake ? (
             <div className="grid grid-cols-2 gap-5">
               <div>
-                <label className={labelClass}>Year</label>
+                <label className={labelClass}>{tr("Year")}</label>
                 <Input value={driverRecord.vehicleYear ?? ""} disabled className={inputClass + " opacity-50"} />
               </div>
               <div>
-                <label className={labelClass}>Make</label>
+                <label className={labelClass}>{tr("Make")}</label>
                 <Input value={driverRecord.vehicleMake ?? ""} disabled className={inputClass + " opacity-50"} />
               </div>
               <div>
-                <label className={labelClass}>Model</label>
+                <label className={labelClass}>{tr("Model")}</label>
                 <Input value={driverRecord.vehicleModel ?? ""} disabled className={inputClass + " opacity-50"} />
               </div>
               <div>
-                <label className={labelClass}>Color</label>
+                <label className={labelClass}>{tr("Color")}</label>
                 <Input value={driverRecord.vehicleColor ?? ""} disabled className={inputClass + " opacity-50"} />
               </div>
               {driverRecord.passengerCapacity != null && (
                 <div>
-                  <label className={labelClass}>Passenger Capacity</label>
+                  <label className={labelClass}>{tr("Passenger Capacity")}</label>
                   <Input value={String(driverRecord.passengerCapacity)} disabled className={inputClass + " opacity-50"} />
                 </div>
               )}
               {driverRecord.serviceArea && (
                 <div>
-                  <label className={labelClass}>Service Area</label>
+                  <label className={labelClass}>{tr("Service Area")}</label>
                   <Input value={driverRecord.serviceArea} disabled className={inputClass + " opacity-50"} />
                 </div>
               )}
             </div>
           ) : (
-            <p className="text-muted-foreground text-sm">No vehicle information on file. Contact admin to update.</p>
+            <p className="text-muted-foreground text-sm">{tr("No vehicle information on file. Contact admin to update.")}</p>
           )}
         </div>
 
         <div className="bg-card border border-border rounded-none p-8">
-          <h2 className="font-serif text-lg mb-6 text-muted-foreground uppercase tracking-widest text-sm">Performance</h2>
+          <h2 className="font-serif text-lg mb-6 text-muted-foreground uppercase tracking-widest text-sm">{tr("Performance")}</h2>
           <div className="grid grid-cols-3 gap-6">
             <div className="text-center">
               <div className="flex items-center justify-center gap-1 mb-1">
                 <Star className="w-4 h-4 text-primary fill-primary" />
                 <span className="text-2xl font-serif">{driverRecord?.rating != null ? driverRecord.rating.toFixed(1) : "—"}</span>
               </div>
-              <div className="text-xs text-muted-foreground uppercase tracking-widest">Rating</div>
+              <div className="text-xs text-muted-foreground uppercase tracking-widest">{tr("Rating")}</div>
             </div>
             <div className="text-center">
               <div className="text-2xl font-serif mb-1">{driverRecord?.totalRides ?? 0}</div>
-              <div className="text-xs text-muted-foreground uppercase tracking-widest">Total Rides</div>
+              <div className="text-xs text-muted-foreground uppercase tracking-widest">{tr("Total Rides")}</div>
             </div>
             <div className="text-center">
               <div className="text-2xl font-serif mb-1 capitalize">{driverRecord?.approvalStatus ?? "—"}</div>
-              <div className="text-xs text-muted-foreground uppercase tracking-widest">Status</div>
+              <div className="text-xs text-muted-foreground uppercase tracking-widest">{tr("Status")}</div>
             </div>
           </div>
         </div>
 
         <div className="bg-card border border-border rounded-none p-8">
-          <h2 className="font-serif text-lg mb-6 text-muted-foreground uppercase tracking-widest text-sm">Customer Reviews</h2>
+          <h2 className="font-serif text-lg mb-6 text-muted-foreground uppercase tracking-widest text-sm">{tr("Customer Reviews")}</h2>
           {reviewsLoading ? (
             <div className="space-y-3">
               {[1, 2].map(i => <div key={i} className="h-16 bg-muted/20 animate-pulse rounded-none" />)}
@@ -321,7 +324,7 @@ export default function DriverProfile() {
               ))}
             </div>
           ) : (
-            <p className="text-muted-foreground text-sm">No reviews yet. Complete your first ride to receive feedback.</p>
+            <p className="text-muted-foreground text-sm">{tr("No reviews yet. Complete your first ride to receive feedback.")}</p>
           )}
         </div>
 

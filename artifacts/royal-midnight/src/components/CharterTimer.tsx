@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Clock, AlertTriangle } from "lucide-react";
 import { formatFlorida } from "@/lib/floridaTime";
+import { useTr } from "@/lib/i18n";
 
 /**
  * The live clock on an hourly charter in progress.
@@ -38,6 +39,7 @@ export function CharterTimer({
   onExtend?: () => void;
   extending?: boolean;
 }) {
+  const tr = useTr();
   // Same defensive coercion as the charter panels: a `numeric` column can reach
   // the browser as a string, and arithmetic on one silently yields NaN while
   // .toFixed() throws outright.
@@ -92,7 +94,7 @@ export function CharterTimer({
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className={`text-xs uppercase tracking-widest ${tone.label} flex items-center gap-1.5 mb-1`}>
-            <Clock className="w-3 h-3" /> Charter running
+            <Clock className="w-3 h-3" />{tr(" Charter running")}
           </p>
           <p className={`font-mono text-2xl ${tone.text} tabular-nums`}>
             {pad(h)}:{pad(m)}:{pad(s)}
@@ -100,12 +102,12 @@ export function CharterTimer({
         </div>
         <div className="text-right">
           <p className="text-xs uppercase tracking-widest text-gray-400 mb-1">
-            {state === "running" ? "Time left" : "Over by"}
+            {state === "running" ? tr("Time left") : tr("Over by")}
           </p>
           <p className={`text-sm ${tone.text}`}>
             {state === "running"
               ? `${Math.floor(remainingMin / 60)}h ${remainingMin % 60}m`
-              : `${overtimeMin} min`}
+              : tr("{0} min", overtimeMin)}
           </p>
         </div>
       </div>
@@ -113,30 +115,28 @@ export function CharterTimer({
       {state === "grace" && (
         <p className="text-[11px] text-amber-300/90 mt-2 flex items-start gap-1.5">
           <AlertTriangle className="w-3.5 h-3.5 mt-px flex-shrink-0" />
-          {GRACE_MINUTES - overtimeMin} minute{GRACE_MINUTES - overtimeMin === 1 ? "" : "s"} of the allowance left.
-          {audience === "driver"
-            ? " Past that, the passenger is charged another full hour."
-            : " Past that, another full hour is billed."}
+          {tr("{0} minute{1} of the allowance left.{2}", GRACE_MINUTES - overtimeMin, GRACE_MINUTES - overtimeMin === 1 ? "" : "s", audience === "driver"
+            ? tr(" Past that, the passenger is charged another full hour.")
+            : tr(" Past that, another full hour is billed."))}
         </p>
       )}
 
       {state === "billing" && (
         <p className="text-[11px] text-red-300/90 mt-2 flex items-start gap-1.5">
           <AlertTriangle className="w-3.5 h-3.5 mt-px flex-shrink-0" />
-          Past the {GRACE_MINUTES}-minute allowance — {billedHours} extra hour{billedHours === 1 ? "" : "s"}
-          {projectedCharge > 0 ? ` ($${projectedCharge.toFixed(2)})` : ""} will be added on completion.
+          {tr("Past the {0}-minute allowance — {1} extra hour{2}{3} will be added on completion.", GRACE_MINUTES, billedHours, billedHours === 1 ? "" : "s", projectedCharge > 0 ? ` ($${projectedCharge.toFixed(2)})` : "")}
         </p>
       )}
 
       <p className="text-[11px] text-gray-400 mt-2">
-        {`Started at ${formatFlorida(started, "h:mm a")}, ends at ${formatFlorida(started + contractedMin * 60_000, "h:mm a")} (Florida time).`}
-        {state === "running" && " Finishing early does not reduce the fare."}
+        {tr("Started at {0}, ends at {1} (Florida time).", formatFlorida(started, "h:mm a"), formatFlorida(started + contractedMin * 60_000, "h:mm a"))}
+        {state === "running" && tr(" Finishing early does not reduce the fare.")}
       </p>
 
       {audience === "passenger" && remainingMin <= 30 && onExtend && (
         <div className="mt-3 pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
           <p className="text-[11px] text-gray-300">
-            Add an hour now to keep the chauffeur reserved. Your saved card will be charged for one hourly block, tax and card processing.
+            {tr("Add an hour now to keep the chauffeur reserved. Your saved card will be charged for one hourly block, tax and card processing.")}
           </p>
           <button
             type="button"
@@ -144,7 +144,7 @@ export function CharterTimer({
             onClick={onExtend}
             className="shrink-0 border border-primary/50 bg-primary/10 px-3 py-2 text-xs uppercase tracking-wider text-primary hover:bg-primary/20 disabled:opacity-50"
           >
-            {extending ? "Adding…" : "Add 1 hour"}
+            {extending ? tr("Adding…") : tr("Add 1 hour")}
           </button>
         </div>
       )}

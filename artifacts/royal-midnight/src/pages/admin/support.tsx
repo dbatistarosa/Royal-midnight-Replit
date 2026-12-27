@@ -6,6 +6,7 @@ import { API_BASE } from "@/lib/constants";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/auth";
 import { adminNavItems } from "@/config/portalNav";
+import { useTr } from "@/lib/i18n";
 
 
 type Ticket = {
@@ -46,6 +47,7 @@ function TicketPanel({ ticket, authHeader, onStatusChange }: {
   authHeader: string;
   onStatusChange: (id: number, status: string) => void;
 }) {
+  const tr = useTr();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<TicketMessage[]>([]);
@@ -87,10 +89,10 @@ function TicketPanel({ ticket, authHeader, onStatusChange }: {
         const msg = await res.json() as TicketMessage;
         setMessages(prev => [...prev, msg]);
         setReply("");
-        toast({ title: "Reply sent" });
+        toast({ title: tr("Reply sent") });
       } else {
         const err = await res.json() as { error?: string };
-        toast({ title: "Send failed", description: err.error ?? "Could not send reply.", variant: "destructive" });
+        toast({ title: tr("Send failed"), description: tr(err.error) ?? tr("Could not send reply."), variant: "destructive" });
       }
     } finally {
       setSending(false);
@@ -107,9 +109,9 @@ function TicketPanel({ ticket, authHeader, onStatusChange }: {
       });
       if (res.ok) {
         onStatusChange(ticket.id, "closed");
-        toast({ title: "Ticket closed" });
+        toast({ title: tr("Ticket closed") });
       } else {
-        toast({ title: "Error", description: "Could not close ticket.", variant: "destructive" });
+        toast({ title: tr("Error"), description: tr("Could not close ticket."), variant: "destructive" });
       }
     } finally {
       setClosing(false);
@@ -127,9 +129,9 @@ function TicketPanel({ ticket, authHeader, onStatusChange }: {
       // closed and nothing said so.
       if (!res.ok) throw new Error("Reopen rejected");
       onStatusChange(ticket.id, "open");
-      toast({ title: "Ticket reopened" });
+      toast({ title: tr("Ticket reopened") });
     } catch {
-      toast({ title: "Error", description: "Could not reopen ticket.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not reopen ticket."), variant: "destructive" });
     }
   };
 
@@ -146,9 +148,9 @@ function TicketPanel({ ticket, authHeader, onStatusChange }: {
           <div className="flex items-center gap-3 mb-1 flex-wrap">
             <span className="font-medium">#{ticket.id} — {ticket.subject}</span>
             <span className={`text-xs px-2 py-0.5 border ${cfg.bg} ${cfg.color} ${cfg.border} uppercase tracking-widest`}>
-              {cfg.label}
+              {tr(cfg.label)}
             </span>
-            <span className={`text-xs ${priCfg.color} uppercase tracking-widest`}>{priCfg.label}</span>
+            <span className={`text-xs ${priCfg.color} uppercase tracking-widest`}>{tr(priCfg.label)}</span>
           </div>
           <div className="text-xs text-muted-foreground">
             {ticket.name} ({ticket.email}) · {format(new Date(ticket.createdAt), "MMM d, yyyy 'at' h:mm a")}
@@ -185,12 +187,12 @@ function TicketPanel({ ticket, authHeader, onStatusChange }: {
                 return (
                   <div key={msg.id} className={`flex gap-3 ${isAdmin ? "flex-row-reverse" : ""}`}>
                     <div className={`w-8 h-8 rounded-none flex items-center justify-center text-xs font-medium flex-shrink-0 ${isAdmin ? "bg-blue-500/20 border border-blue-500/30 text-blue-400" : "bg-primary/20 border border-primary/30 text-primary"}`}>
-                      {isAdmin ? "RM" : ticket.name.charAt(0).toUpperCase()}
+                      {isAdmin ? tr("RM") : ticket.name.charAt(0).toUpperCase()}
                     </div>
                     <div className={`flex-1 min-w-0 ${isAdmin ? "text-right" : ""}`}>
                       <div className={`flex items-center gap-2 mb-1 ${isAdmin ? "justify-end" : ""}`}>
                         <span className={`text-xs font-medium ${isAdmin ? "text-blue-400" : "text-foreground"}`}>
-                          {isAdmin ? "Royal Midnight Support" : ticket.name}
+                          {isAdmin ? tr("Royal Midnight Support") : ticket.name}
                         </span>
                         <span className="text-xs text-muted-foreground">{format(new Date(msg.createdAt), "MMM d 'at' h:mm a")}</span>
                       </div>
@@ -203,7 +205,7 @@ function TicketPanel({ ticket, authHeader, onStatusChange }: {
               })}
 
               {messages.length === 0 && (
-                <p className="text-sm text-muted-foreground text-center py-2">No replies yet.</p>
+                <p className="text-sm text-muted-foreground text-center py-2">{tr("No replies yet.")}</p>
               )}
 
               {/* Admin controls */}
@@ -213,7 +215,7 @@ function TicketPanel({ ticket, authHeader, onStatusChange }: {
                     <textarea
                       value={reply}
                       onChange={e => setReply(e.target.value)}
-                      placeholder="Type your reply to the passenger..."
+                      placeholder={tr("Type your reply to the passenger...")}
                       className="w-full bg-white/5 border border-white/10 text-white rounded-none p-3 min-h-[80px] text-sm resize-none focus:outline-none focus:border-primary/50"
                       disabled={sending}
                     />
@@ -224,7 +226,7 @@ function TicketPanel({ ticket, authHeader, onStatusChange }: {
                         className="flex items-center gap-1.5 px-4 py-2 bg-white/5 border border-white/10 text-xs text-muted-foreground hover:text-foreground transition-colors"
                       >
                         {closing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <X className="w-3.5 h-3.5" />}
-                        Close Ticket
+                        {tr("Close Ticket")}
                       </button>
                       <button
                         onClick={() => void handleSend()}
@@ -232,7 +234,7 @@ function TicketPanel({ ticket, authHeader, onStatusChange }: {
                         className="flex items-center gap-1.5 px-5 py-2 bg-primary text-black text-xs uppercase tracking-widest font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
                       >
                         {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                        Send Reply
+                        {tr("Send Reply")}
                       </button>
                     </div>
                   </>
@@ -240,12 +242,12 @@ function TicketPanel({ ticket, authHeader, onStatusChange }: {
 
                 {ticket.status === "closed" && (
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-muted-foreground">This ticket is closed.</span>
+                    <span className="text-xs text-muted-foreground">{tr("This ticket is closed.")}</span>
                     <button
                       onClick={() => void handleReopen()}
                       className="text-xs text-primary hover:text-primary/80 underline transition-colors"
                     >
-                      Reopen
+                      {tr("Reopen")}
                     </button>
                   </div>
                 )}
@@ -259,6 +261,7 @@ function TicketPanel({ ticket, authHeader, onStatusChange }: {
 }
 
 export default function AdminSupport() {
+  const tr = useTr();
   const { token } = useAuth();
   const authHeader = `Bearer ${token ?? ""}`;
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -282,12 +285,12 @@ export default function AdminSupport() {
   const openCount = tickets.filter(t => t.status === "open").length;
 
   return (
-    <PortalLayout title="Royal Admin" navItems={adminNavItems}>
+    <PortalLayout title={tr("Royal Admin")} navItems={adminNavItems}>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-3">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl">Support Tickets</h1>
+          <h1 className="font-serif text-2xl sm:text-3xl">{tr("Support Tickets")}</h1>
           {openCount > 0 && (
-            <p className="text-sm text-muted-foreground mt-1">{openCount} open ticket{openCount !== 1 ? "s" : ""} awaiting reply</p>
+            <p className="text-sm text-muted-foreground mt-1">{tr("{0} open ticket{1} awaiting reply", openCount, openCount !== 1 ? "s" : "")}</p>
           )}
         </div>
         <div className="flex items-center gap-2">
@@ -301,7 +304,7 @@ export default function AdminSupport() {
                   : "bg-white/5 border-white/10 text-muted-foreground hover:text-foreground"
               }`}
             >
-              {f}
+              {tr(f)}
             </button>
           ))}
         </div>
@@ -313,7 +316,7 @@ export default function AdminSupport() {
         </div>
       ) : tickets.length === 0 ? (
         <div className="bg-card border border-border p-12 text-center text-muted-foreground">
-          No {filter !== "all" ? filter : ""} tickets found.
+          {tr("No {0} tickets found.", filter !== "all" ? filter : "")}
         </div>
       ) : (
         <div className="space-y-3">

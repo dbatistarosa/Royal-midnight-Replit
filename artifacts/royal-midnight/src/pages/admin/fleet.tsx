@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminNavItems } from "@/config/portalNav";
+import { dateLocaleCode, useTr } from "@/lib/i18n";
 
 
 type Vehicle = {
@@ -99,6 +100,7 @@ type NewSubmission = {
 };
 
 export default function AdminFleet() {
+  const tr = useTr();
   const { token, isAuthenticated } = useAuth();
   const { toast } = useToast();
   const { vehicleClasses } = useVehicleClasses();
@@ -198,10 +200,10 @@ export default function AdminFleet() {
         body: JSON.stringify({ isAvailable: !vehicle.isAvailable }),
       });
       if (!res.ok) throw new Error("Failed to update");
-      toast({ title: "Updated", description: `${vehicle.make} ${vehicle.model} marked as ${!vehicle.isAvailable ? "available" : "unavailable"}.` });
+      toast({ title: tr("Updated"), description: tr("{0} {1} marked as {2}.", vehicle.make, vehicle.model, !vehicle.isAvailable ? tr("available") : tr("unavailable")) });
       fetchVehicles();
     } catch {
-      toast({ title: "Error", description: "Could not update vehicle availability.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not update vehicle availability."), variant: "destructive" });
     } finally {
       setTogglingId(null);
     }
@@ -215,29 +217,29 @@ export default function AdminFleet() {
         headers: { Authorization: authHdr },
       });
       if (!res.ok) throw new Error("Failed");
-      toast({ title: entry.isActive ? "Entry deactivated" : "Entry activated" });
+      toast({ title: entry.isActive ? tr("Entry deactivated") : tr("Entry activated") });
       fetchCatalog();
     } catch {
-      toast({ title: "Error", description: "Could not toggle catalog entry.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not toggle catalog entry."), variant: "destructive" });
     } finally {
       setTogglingCatalogId(null);
     }
   };
 
   const handleDeleteCatalog = async (entry: CatalogEntry) => {
-    if (!confirm(`Delete ${entry.make} ${entry.model} from the catalog?`)) return;
+    if (!confirm(tr("Delete {0} {1} from the catalog?", entry.make, entry.model))) return;
     setDeletingId(entry.id);
     try {
       // The response used to be discarded, so a rejected delete still said
       // "Deleted" and the entry simply reappeared in the reloaded list.
       await assertOk(
         await fetch(`${API_BASE}/admin/vehicle-catalog/${entry.id}`, { method: "DELETE", headers: { Authorization: authHdr } }),
-        "Could not delete catalog entry",
+        tr("Could not delete catalog entry"),
       );
-      toast({ title: "Deleted" });
+      toast({ title: tr("Deleted") });
       fetchCatalog();
     } catch (e: unknown) {
-      toast({ title: "Error", description: e instanceof Error ? e.message : "Could not delete catalog entry.", variant: "destructive" });
+      toast({ title: tr("Error"), description: e instanceof Error ? tr(e.message) : tr("Could not delete catalog entry."), variant: "destructive" });
     } finally {
       setDeletingId(null);
     }
@@ -253,12 +255,12 @@ export default function AdminFleet() {
         body: JSON.stringify({ vehicleTypes: Array.from(catalogApproveTypes), minYear: catalogApproveYear }),
       });
       if (!res.ok) throw new Error("Failed");
-      toast({ title: "Vehicle approved", description: `${approveCatalogModal.make} ${approveCatalogModal.model} added to catalog.` });
+      toast({ title: tr("Vehicle approved"), description: tr("{0} {1} added to catalog.", approveCatalogModal.make, approveCatalogModal.model) });
       setApproveCatalogModal(null);
       setCatalogApproveTypes(new Set());
       fetchCatalog();
     } catch {
-      toast({ title: "Error", description: "Could not approve vehicle.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not approve vehicle."), variant: "destructive" });
     } finally {
       setApprovingCatalogId(null);
     }
@@ -266,11 +268,11 @@ export default function AdminFleet() {
 
   const handleAddEntry = async () => {
     if (!addForm.make.trim() || !addForm.model.trim()) {
-      toast({ title: "Missing fields", description: "Make and model are required.", variant: "destructive" });
+      toast({ title: tr("Missing fields"), description: tr("Make and model are required."), variant: "destructive" });
       return;
     }
     if (selectedTypes.size === 0) {
-      toast({ title: "Missing vehicle type", description: "Select at least one vehicle type.", variant: "destructive" });
+      toast({ title: tr("Missing vehicle type"), description: tr("Select at least one vehicle type."), variant: "destructive" });
       return;
     }
     setAddingEntry(true);
@@ -284,13 +286,13 @@ export default function AdminFleet() {
         }),
       });
       if (!res.ok) { const err = await res.json() as { error?: string }; throw new Error(err.error ?? "Failed"); }
-      toast({ title: "Vehicle added to catalog" });
+      toast({ title: tr("Vehicle added to catalog") });
       setAddForm({ make: "", model: "", minYear: currentYear, notes: "" });
       setSelectedTypes(new Set());
       setShowAddForm(false);
       fetchCatalog();
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not add entry.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not add entry."), variant: "destructive" });
     } finally {
       setAddingEntry(false);
     }
@@ -310,9 +312,9 @@ export default function AdminFleet() {
         body: JSON.stringify({ driverId: alert.driverId, docType: alert.type }),
       });
       if (!res.ok) throw new Error("Failed");
-      toast({ title: "Reminder sent", description: `Email sent to ${alert.driverEmail}.` });
+      toast({ title: tr("Reminder sent"), description: tr("Email sent to {0}.", alert.driverEmail) });
     } catch {
-      toast({ title: "Error", description: "Could not send reminder.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not send reminder."), variant: "destructive" });
     } finally {
       setRemindingKey(null);
     }
@@ -337,11 +339,11 @@ export default function AdminFleet() {
         body: JSON.stringify({ newExpiry: approveExpiry, adminNotes: approveNotes }),
       });
       if (!res.ok) throw new Error("Failed");
-      toast({ title: "Document approved", description: `${reviewModal.docType} updated.` });
+      toast({ title: tr("Document approved"), description: tr("{0} updated.", reviewModal.docType) });
       setReviewModal(null);
       fetchCompliance();
     } catch {
-      toast({ title: "Error", description: "Could not approve document.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not approve document."), variant: "destructive" });
     } finally {
       setReviewSaving(false);
     }
@@ -357,11 +359,11 @@ export default function AdminFleet() {
         body: JSON.stringify({ reason: rejectReason }),
       });
       if (!res.ok) throw new Error("Failed");
-      toast({ title: "Document rejected", description: "Driver will be emailed to re-upload." });
+      toast({ title: tr("Document rejected"), description: tr("Driver will be emailed to re-upload.") });
       setReviewModal(null);
       fetchCompliance();
     } catch {
-      toast({ title: "Error", description: "Could not reject document.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not reject document."), variant: "destructive" });
     } finally {
       setReviewSaving(false);
     }
@@ -371,9 +373,9 @@ export default function AdminFleet() {
   const activeCatalog = catalog.filter(e => !e.pendingReview);
 
   return (
-    <PortalLayout title="Royal Admin" navItems={adminNavItems}>
+    <PortalLayout title={tr("Royal Admin")} navItems={adminNavItems}>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-4">
-        <h1 className="font-serif text-2xl sm:text-3xl">Fleet Management</h1>
+        <h1 className="font-serif text-2xl sm:text-3xl">{tr("Fleet Management")}</h1>
       </div>
 
       {/* Tabs */}
@@ -382,13 +384,13 @@ export default function AdminFleet() {
           onClick={() => setTab("vehicles")}
           className={`px-6 py-3 text-xs uppercase tracking-widest border-b-2 -mb-px transition-colors ${tab === "vehicles" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-white"}`}
         >
-          Registered Vehicles
+          {tr("Registered Vehicles")}
         </button>
         <button
           onClick={() => setTab("catalog")}
           className={`px-6 py-3 text-xs uppercase tracking-widest border-b-2 -mb-px transition-colors flex items-center gap-1.5 ${tab === "catalog" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-white"}`}
         >
-          Vehicle Catalog
+          {tr("Vehicle Catalog")}
           {pendingCatalog.length > 0 && (
             <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-amber-500/20 text-amber-400 text-[10px]">{pendingCatalog.length}</span>
           )}
@@ -398,7 +400,7 @@ export default function AdminFleet() {
           className={`px-6 py-3 text-xs uppercase tracking-widest border-b-2 -mb-px transition-colors flex items-center gap-1.5 ${tab === "compliance" ? "border-red-400 text-red-400" : "border-transparent text-muted-foreground hover:text-white"}`}
         >
           <ShieldAlert className="w-3.5 h-3.5" />
-          Compliance
+          {tr("Compliance")}
         </button>
       </div>
 
@@ -410,7 +412,7 @@ export default function AdminFleet() {
           </div>
         ) : vehicles.length === 0 ? (
           <div className="bg-card border border-border p-12 text-center text-muted-foreground">
-            No vehicles found. Vehicles are added when drivers complete their onboarding.
+            {tr("No vehicles found. Vehicles are added when drivers complete their onboarding.")}
           </div>
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -437,25 +439,25 @@ export default function AdminFleet() {
                     ) : (
                       <XCircle className="w-3 h-3" />
                     )}
-                    {vehicle.isAvailable ? "Available" : "Unavailable"}
+                    {vehicle.isAvailable ? tr("Available") : tr("Unavailable")}
                   </button>
                 </div>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Class</span>
-                    <span>{classLabel(vehicle.vehicleClass)}</span>
+                    <span className="text-muted-foreground">{tr("Class")}</span>
+                    <span>{tr(classLabel(vehicle.vehicleClass))}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Plate</span>
+                    <span className="text-muted-foreground">{tr("Plate")}</span>
                     <span className="font-mono">{vehicle.plate}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Capacity</span>
-                    <span>{vehicle.capacity} passengers</span>
+                    <span className="text-muted-foreground">{tr("Capacity")}</span>
+                    <span>{tr("{0} passengers", vehicle.capacity)}</span>
                   </div>
                   {vehicle.driverId && (
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Driver ID</span>
+                      <span className="text-muted-foreground">{tr("Driver ID")}</span>
                       <span>#{vehicle.driverId}</span>
                     </div>
                   )}
@@ -475,16 +477,16 @@ export default function AdminFleet() {
               <div className="flex items-center gap-2 mb-4 px-4 py-3 bg-amber-500/10 border border-amber-500/20">
                 <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0" />
                 <p className="text-sm text-amber-400 font-medium">
-                  {pendingCatalog.length} vehicle{pendingCatalog.length > 1 ? "s" : ""} submitted by drivers — awaiting admin categorization
+                  {tr("{0} vehicle{1} submitted by drivers — awaiting admin categorization", pendingCatalog.length, pendingCatalog.length > 1 ? "s" : "")}
                 </p>
               </div>
               <div className="bg-card border border-amber-500/20 overflow-hidden">
                 <table className="w-full text-sm">
                   <thead className="bg-background/50 border-b border-border">
                     <tr>
-                      <th className="px-5 py-3 text-left text-xs text-muted-foreground uppercase tracking-widest font-medium">Make / Model</th>
-                      <th className="px-5 py-3 text-center text-xs text-muted-foreground uppercase tracking-widest font-medium">Year</th>
-                      <th className="px-5 py-3 text-left text-xs text-muted-foreground uppercase tracking-widest font-medium">Notes</th>
+                      <th className="px-5 py-3 text-left text-xs text-muted-foreground uppercase tracking-widest font-medium">{tr("Make / Model")}</th>
+                      <th className="px-5 py-3 text-center text-xs text-muted-foreground uppercase tracking-widest font-medium">{tr("Year")}</th>
+                      <th className="px-5 py-3 text-left text-xs text-muted-foreground uppercase tracking-widest font-medium">{tr("Notes")}</th>
                       <th className="px-5 py-3" />
                     </tr>
                   </thead>
@@ -500,7 +502,7 @@ export default function AdminFleet() {
                               onClick={() => { setApproveCatalogModal(entry); setCatalogApproveTypes(new Set()); setCatalogApproveYear(entry.minYear); }}
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs bg-green-500/10 border border-green-500/20 text-green-400 hover:bg-green-500/20 transition-colors"
                             >
-                              <CheckCircle className="w-3 h-3" /> Approve
+                              <CheckCircle className="w-3 h-3" />{tr(" Approve")}
                             </button>
                             <button
                               onClick={() => void handleDeleteCatalog(entry)}
@@ -523,36 +525,36 @@ export default function AdminFleet() {
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <p className="text-sm text-muted-foreground">
-                Define which make/model/year combinations drivers may use when applying.
+                {tr("Define which make/model/year combinations drivers may use when applying.")}
               </p>
               <Button
                 onClick={() => setShowAddForm(v => !v)}
                 className="bg-primary text-black hover:bg-primary/90 rounded-none text-xs uppercase tracking-widest px-5 min-h-[44px] shrink-0"
               >
                 <Plus className="w-4 h-4 mr-2" />
-                Add Vehicle
+                {tr("Add Vehicle")}
               </Button>
             </div>
 
             {showAddForm && (
               <div className="bg-card border border-primary/30 p-6 space-y-5">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-serif text-lg text-primary">Add to Catalog</h3>
+                  <h3 className="font-serif text-lg text-primary">{tr("Add to Catalog")}</h3>
                   <button onClick={() => setShowAddForm(false)} className="text-muted-foreground hover:text-white">
                     <X className="w-4 h-4" />
                   </button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="text-xs uppercase tracking-widest text-muted-foreground block mb-1.5">Make</label>
-                    <Input className="bg-white/5 border-white/10 text-white rounded-none" value={addForm.make} onChange={e => setAddForm(f => ({ ...f, make: e.target.value }))} placeholder="e.g. Chevrolet" />
+                    <label className="text-xs uppercase tracking-widest text-muted-foreground block mb-1.5">{tr("Make")}</label>
+                    <Input className="bg-white/5 border-white/10 text-white rounded-none" value={addForm.make} onChange={e => setAddForm(f => ({ ...f, make: e.target.value }))} placeholder={tr("e.g. Chevrolet")} />
                   </div>
                   <div>
-                    <label className="text-xs uppercase tracking-widest text-muted-foreground block mb-1.5">Model</label>
-                    <Input className="bg-white/5 border-white/10 text-white rounded-none" value={addForm.model} onChange={e => setAddForm(f => ({ ...f, model: e.target.value }))} placeholder="e.g. Suburban" />
+                    <label className="text-xs uppercase tracking-widest text-muted-foreground block mb-1.5">{tr("Model")}</label>
+                    <Input className="bg-white/5 border-white/10 text-white rounded-none" value={addForm.model} onChange={e => setAddForm(f => ({ ...f, model: e.target.value }))} placeholder={tr("e.g. Suburban")} />
                   </div>
                   <div>
-                    <label className="text-xs uppercase tracking-widest text-muted-foreground block mb-1.5">Min Year</label>
+                    <label className="text-xs uppercase tracking-widest text-muted-foreground block mb-1.5">{tr("Min Year")}</label>
                     <div className="relative">
                       <select value={addForm.minYear} onChange={e => setAddForm(f => ({ ...f, minYear: parseInt(e.target.value) }))} className="w-full bg-white/5 border border-white/10 text-white rounded-none h-10 px-3 pr-8 appearance-none text-sm focus:outline-none focus:border-primary">
                         {YEAR_OPTIONS.map(y => <option key={y} value={y} className="bg-zinc-900">{y}</option>)}
@@ -562,24 +564,24 @@ export default function AdminFleet() {
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs uppercase tracking-widest text-muted-foreground block mb-3">Vehicle Types Allowed</label>
+                  <label className="text-xs uppercase tracking-widest text-muted-foreground block mb-3">{tr("Vehicle Types Allowed")}</label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {VEHICLE_TYPES.map(type => (
                       <button key={type} type="button" onClick={() => toggleType(type)} className={`px-4 py-2.5 text-sm border text-left transition-all ${selectedTypes.has(type) ? "border-primary/50 bg-primary/10 text-primary" : "border-white/10 bg-white/3 text-muted-foreground hover:border-white/20 hover:text-white"}`}>
                         {selectedTypes.has(type) && <CheckCircle className="w-3.5 h-3.5 inline mr-1.5 text-primary" />}
-                        {type}
+                        {tr(type)}
                       </button>
                     ))}
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs uppercase tracking-widest text-muted-foreground block mb-1.5">Notes (optional)</label>
-                  <Input className="bg-white/5 border-white/10 text-white rounded-none" value={addForm.notes} onChange={e => setAddForm(f => ({ ...f, notes: e.target.value }))} placeholder="e.g. Black only, 7-seat configuration" />
+                  <label className="text-xs uppercase tracking-widest text-muted-foreground block mb-1.5">{tr("Notes (optional)")}</label>
+                  <Input className="bg-white/5 border-white/10 text-white rounded-none" value={addForm.notes} onChange={e => setAddForm(f => ({ ...f, notes: e.target.value }))} placeholder={tr("e.g. Black only, 7-seat configuration")} />
                 </div>
                 <div className="flex justify-end gap-3 pt-2 border-t border-border">
-                  <Button variant="outline" onClick={() => setShowAddForm(false)} className="rounded-none border-white/20 text-white hover:bg-white/10 text-xs uppercase tracking-widest">Cancel</Button>
+                  <Button variant="outline" onClick={() => setShowAddForm(false)} className="rounded-none border-white/20 text-white hover:bg-white/10 text-xs uppercase tracking-widest">{tr("Cancel")}</Button>
                   <Button onClick={() => void handleAddEntry()} disabled={addingEntry} className="bg-primary text-black hover:bg-primary/90 rounded-none text-xs uppercase tracking-widest px-8">
-                    {addingEntry ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Adding...</> : "Add to Catalog"}
+                    {addingEntry ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr("Adding...")}</> : tr("Add to Catalog")}
                   </Button>
                 </div>
               </div>
@@ -590,17 +592,17 @@ export default function AdminFleet() {
             ) : activeCatalog.length === 0 ? (
               <div className="bg-card border border-border p-12 text-center">
                 <Car className="w-10 h-10 text-muted-foreground mx-auto mb-4" />
-                <p className="text-muted-foreground text-sm">No vehicles in the catalog yet.</p>
+                <p className="text-muted-foreground text-sm">{tr("No vehicles in the catalog yet.")}</p>
               </div>
             ) : (
               <div className="bg-card border border-border overflow-hidden">
                 <table className="w-full text-sm">
                   <thead className="bg-background/50 border-b border-border">
                     <tr>
-                      <th className="px-5 py-4 text-left text-xs text-muted-foreground uppercase tracking-widest font-medium">Make / Model</th>
-                      <th className="px-5 py-4 text-center text-xs text-muted-foreground uppercase tracking-widest font-medium">Year Range</th>
-                      <th className="px-5 py-4 text-left text-xs text-muted-foreground uppercase tracking-widest font-medium">Vehicle Types</th>
-                      <th className="px-5 py-4 text-center text-xs text-muted-foreground uppercase tracking-widest font-medium">Status</th>
+                      <th className="px-5 py-4 text-left text-xs text-muted-foreground uppercase tracking-widest font-medium">{tr("Make / Model")}</th>
+                      <th className="px-5 py-4 text-center text-xs text-muted-foreground uppercase tracking-widest font-medium">{tr("Year Range")}</th>
+                      <th className="px-5 py-4 text-left text-xs text-muted-foreground uppercase tracking-widest font-medium">{tr("Vehicle Types")}</th>
+                      <th className="px-5 py-4 text-center text-xs text-muted-foreground uppercase tracking-widest font-medium">{tr("Status")}</th>
                       <th className="px-5 py-4" />
                     </tr>
                   </thead>
@@ -625,7 +627,7 @@ export default function AdminFleet() {
                             disabled={togglingCatalogId === entry.id}
                             className={`text-xs px-3 py-1 border transition-colors ${entry.isActive ? "bg-green-500/10 text-green-400 border-green-500/20 hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/20" : "bg-red-500/10 text-red-400 border-red-500/20 hover:bg-green-500/10 hover:text-green-400 hover:border-green-500/20"}`}
                           >
-                            {togglingCatalogId === entry.id ? <Loader2 className="w-3 h-3 animate-spin" /> : entry.isActive ? "Active" : "Inactive"}
+                            {togglingCatalogId === entry.id ? <Loader2 className="w-3 h-3 animate-spin" /> : entry.isActive ? tr("Active") : tr("Inactive")}
                           </button>
                         </td>
                         <td className="px-5 py-4 text-right">
@@ -655,17 +657,17 @@ export default function AdminFleet() {
             <div>
               <h2 className="text-sm font-medium text-white mb-3 flex items-center gap-2">
                 <Clock className="w-4 h-4 text-amber-400" />
-                New Submissions — First-Time Uploads
+                {tr("New Submissions — First-Time Uploads")}
               </h2>
-              <p className="text-xs text-muted-foreground mb-4">Documents uploaded by drivers who have no expiry on file yet. Review and approve to complete their onboarding.</p>
+              <p className="text-xs text-muted-foreground mb-4">{tr("Documents uploaded by drivers who have no expiry on file yet. Review and approve to complete their onboarding.")}</p>
               <div className="bg-card border border-amber-500/20 overflow-hidden">
                 <table className="w-full text-sm">
                   <thead className="bg-background/50 border-b border-border">
                     <tr>
-                      <th className="px-5 py-3 text-left text-xs text-muted-foreground uppercase tracking-widest">Driver</th>
-                      <th className="px-5 py-3 text-left text-xs text-muted-foreground uppercase tracking-widest">Document</th>
-                      <th className="px-5 py-3 text-left text-xs text-muted-foreground uppercase tracking-widest">Submitted</th>
-                      <th className="px-5 py-3 text-left text-xs text-muted-foreground uppercase tracking-widest">Expiry (Driver Claim)</th>
+                      <th className="px-5 py-3 text-left text-xs text-muted-foreground uppercase tracking-widest">{tr("Driver")}</th>
+                      <th className="px-5 py-3 text-left text-xs text-muted-foreground uppercase tracking-widest">{tr("Document")}</th>
+                      <th className="px-5 py-3 text-left text-xs text-muted-foreground uppercase tracking-widest">{tr("Submitted")}</th>
+                      <th className="px-5 py-3 text-left text-xs text-muted-foreground uppercase tracking-widest">{tr("Expiry (Driver Claim)")}</th>
                       <th className="px-5 py-3" />
                     </tr>
                   </thead>
@@ -678,7 +680,7 @@ export default function AdminFleet() {
                         </td>
                         <td className="px-5 py-4 text-muted-foreground">{sub.docType}</td>
                         <td className="px-5 py-4 text-xs text-muted-foreground">
-                          {new Date(sub.submittedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                          {new Date(sub.submittedAt).toLocaleDateString(dateLocaleCode(), { month: "short", day: "numeric", year: "numeric" })}
                         </td>
                         <td className="px-5 py-4 font-mono text-sm">{sub.newExpiry ?? "—"}</td>
                         <td className="px-5 py-4 text-right">
@@ -686,7 +688,7 @@ export default function AdminFleet() {
                             onClick={() => openReviewModal({ id: sub.docId, fileUrl: sub.fileUrl, newExpiry: sub.newExpiry, submittedAt: sub.submittedAt, driverName: sub.driverName, docType: sub.docType, driverId: sub.driverId })}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs bg-amber-500/10 border border-amber-500/30 text-amber-400 hover:bg-amber-500/20 transition-colors"
                           >
-                            <FileText className="w-3 h-3" /> Review
+                            <FileText className="w-3 h-3" />{tr(" Review")}
                           </button>
                         </td>
                       </tr>
@@ -701,28 +703,28 @@ export default function AdminFleet() {
           <div>
             <h2 className="text-sm font-medium text-white mb-3 flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-red-400" />
-              Expiring / Expired Documents
+              {tr("Expiring / Expired Documents")}
             </h2>
             <p className="text-sm text-muted-foreground mb-4">
-              Licenses, registrations, and insurance expiring within 30 days.
+              {tr("Licenses, registrations, and insurance expiring within 30 days.")}
             </p>
 
             {complianceLoading ? (
               <div className="flex items-center gap-2 text-muted-foreground py-12">
-                <Loader2 className="w-5 h-5 animate-spin" /> Loading...
+                <Loader2 className="w-5 h-5 animate-spin" />{tr(" Loading...")}
               </div>
             ) : compliance.length === 0 ? (
               <div className="bg-green-500/5 border border-green-500/20 p-8 text-center">
                 <CheckCircle className="w-8 h-8 text-green-400 mx-auto mb-3" />
-                <p className="text-sm font-medium text-green-400">All documents are current</p>
-                <p className="text-xs text-muted-foreground mt-1">No documents expire within 30 days.</p>
+                <p className="text-sm font-medium text-green-400">{tr("All documents are current")}</p>
+                <p className="text-xs text-muted-foreground mt-1">{tr("No documents expire within 30 days.")}</p>
               </div>
             ) : (
               <>
                 <div className="flex items-center gap-2 mb-4 px-4 py-3 bg-red-500/10 border border-red-500/20">
                   <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0" />
                   <p className="text-sm text-red-400">
-                    <span className="font-semibold">{compliance.length} alert{compliance.length !== 1 ? "s" : ""}</span> require immediate attention
+                    <span className="font-semibold">{tr("{0} alert{1}", compliance.length, compliance.length !== 1 ? "s" : "")}</span>{tr(" require immediate attention")}
                   </p>
                 </div>
                 <div className="bg-card border border-border overflow-hidden">
@@ -730,12 +732,12 @@ export default function AdminFleet() {
                     <table className="w-full text-sm text-left min-w-[700px]">
                       <thead className="bg-background/50 border-b border-border">
                         <tr>
-                          <th className="px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-widest">Driver</th>
-                          <th className="px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-widest">Document</th>
-                          <th className="px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-widest">Expiry Date</th>
-                          <th className="px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-widest">Status</th>
-                          <th className="px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-widest">Submission</th>
-                          <th className="px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-widest text-right">Actions</th>
+                          <th className="px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-widest">{tr("Driver")}</th>
+                          <th className="px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-widest">{tr("Document")}</th>
+                          <th className="px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-widest">{tr("Expiry Date")}</th>
+                          <th className="px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-widest">{tr("Status")}</th>
+                          <th className="px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-widest">{tr("Submission")}</th>
+                          <th className="px-5 py-3 text-xs font-medium text-muted-foreground uppercase tracking-widest text-right">{tr("Actions")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
@@ -752,7 +754,7 @@ export default function AdminFleet() {
                                   {alert.driverName}
                                   {alert.complianceHold && (
                                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] bg-red-500/10 border border-red-500/20 text-red-400">
-                                      <Lock className="w-2.5 h-2.5" /> ON HOLD
+                                      <Lock className="w-2.5 h-2.5" />{tr(" ON HOLD")}
                                     </span>
                                   )}
                                 </p>
@@ -761,7 +763,7 @@ export default function AdminFleet() {
                               <td className="px-5 py-4 text-muted-foreground">{alert.type}</td>
                               <td className="px-5 py-4 font-mono text-sm">{alert.expiry}</td>
                               <td className={`px-5 py-4 font-semibold text-xs ${color}`}>
-                                {isExpired ? `Expired ${Math.abs(alert.daysRemaining)}d ago` : alert.daysRemaining === 0 ? "Expires today" : `${alert.daysRemaining}d remaining`}
+                                {isExpired ? tr("Expired {0}d ago", Math.abs(alert.daysRemaining)) : alert.daysRemaining === 0 ? tr("Expires today") : tr("{0}d remaining", alert.daysRemaining)}
                               </td>
                               <td className="px-5 py-4">
                                 {alert.pendingDoc ? (
@@ -769,10 +771,10 @@ export default function AdminFleet() {
                                     onClick={() => openReviewModal({ id: alert.pendingDoc!.id, fileUrl: alert.pendingDoc!.fileUrl, newExpiry: alert.pendingDoc!.newExpiry, submittedAt: alert.pendingDoc!.submittedAt, driverName: alert.driverName, docType: alert.type, driverId: alert.driverId })}
                                     className="inline-flex items-center gap-1.5 px-2 py-1 text-xs bg-amber-500/10 border border-amber-500/20 text-amber-400 hover:bg-amber-500/20 transition-colors"
                                   >
-                                    <Clock className="w-3 h-3" /> Pending Review
+                                    <Clock className="w-3 h-3" />{tr(" Pending Review")}
                                   </button>
                                 ) : (
-                                  <span className="text-muted-foreground text-xs">No upload</span>
+                                  <span className="text-muted-foreground text-xs">{tr("No upload")}</span>
                                 )}
                               </td>
                               <td className="px-5 py-4 text-right">
@@ -782,7 +784,7 @@ export default function AdminFleet() {
                                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-border bg-background/50 hover:border-primary/50 hover:text-primary transition-colors disabled:opacity-50"
                                 >
                                   {remindingKey === reminderKey ? <Loader2 className="w-3 h-3 animate-spin" /> : <Mail className="w-3 h-3" />}
-                                  Remind
+                                  {tr("Remind")}
                                 </button>
                               </td>
                             </tr>
@@ -806,8 +808,7 @@ export default function AdminFleet() {
               <div>
                 <p className="text-xs uppercase tracking-widest text-primary">{reviewModal.docType}</p>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
-                  {reviewModal.driverName} · Submitted {new Date(reviewModal.submittedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                  {reviewModal.newExpiry ? ` · Claimed expiry: ${reviewModal.newExpiry}` : ""}
+                  {tr("{0} · Submitted {1}{2}", reviewModal.driverName, new Date(reviewModal.submittedAt).toLocaleDateString(dateLocaleCode(), { month: "short", day: "numeric", year: "numeric" }), reviewModal.newExpiry ? tr(" · Claimed expiry: {0}", reviewModal.newExpiry) : "")}
                 </p>
               </div>
               <button onClick={() => setReviewModal(null)} className="text-gray-500 hover:text-white transition-colors p-1">
@@ -820,12 +821,12 @@ export default function AdminFleet() {
               {reviewDocLoading ? (
                 <Loader2 className="w-6 h-6 text-primary animate-spin" />
               ) : !reviewDocUrl ? (
-                <p className="text-gray-400 text-sm">This document could not be loaded.</p>
+                <p className="text-gray-400 text-sm">{tr("This document could not be loaded.")}</p>
               ) : imgFailed ? (
                 <div className="text-center space-y-3">
                   <FileText className="w-10 h-10 text-gray-600 mx-auto" />
                   <a href={reviewDocUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-black text-xs uppercase tracking-widest hover:bg-primary/90 transition-colors">
-                    <ExternalLink className="w-3.5 h-3.5" /> Open Document
+                    <ExternalLink className="w-3.5 h-3.5" />{tr(" Open Document")}
                   </a>
                 </div>
               ) : (
@@ -843,10 +844,10 @@ export default function AdminFleet() {
               {reviewMode === null && (
                 <div className="flex gap-3">
                   <button onClick={() => setReviewMode("approve")} className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm transition-colors">
-                    <ShieldCheck className="w-4 h-4" /> Approve
+                    <ShieldCheck className="w-4 h-4" />{tr(" Approve")}
                   </button>
                   <button onClick={() => setReviewMode("reject")} className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-red-700 hover:bg-red-800 text-white text-sm transition-colors">
-                    <ShieldX className="w-4 h-4" /> Reject & Request Re-upload
+                    <ShieldX className="w-4 h-4" />{tr(" Reject & Request Re-upload")}
                   </button>
                 </div>
               )}
@@ -854,19 +855,19 @@ export default function AdminFleet() {
               {reviewMode === "approve" && (
                 <div className="space-y-3">
                   <div>
-                    <label className="text-xs text-muted-foreground uppercase tracking-widest block mb-2">New Expiry Date <span className="text-red-400">*</span></label>
+                    <label className="text-xs text-muted-foreground uppercase tracking-widest block mb-2">{tr("New Expiry Date ")}<span className="text-red-400">*</span></label>
                     <Input type="date" value={approveExpiry} onChange={e => setApproveExpiry(e.target.value)} className="rounded-none bg-white/5 border-white/10 text-white" />
                   </div>
                   <div>
-                    <label className="text-xs text-muted-foreground uppercase tracking-widest block mb-2">Admin Notes (optional)</label>
-                    <Input value={approveNotes} onChange={e => setApproveNotes(e.target.value)} placeholder="e.g. Verified against state record" className="rounded-none bg-white/5 border-white/10 text-white" />
+                    <label className="text-xs text-muted-foreground uppercase tracking-widest block mb-2">{tr("Admin Notes (optional)")}</label>
+                    <Input value={approveNotes} onChange={e => setApproveNotes(e.target.value)} placeholder={tr("e.g. Verified against state record")} className="rounded-none bg-white/5 border-white/10 text-white" />
                   </div>
                   <div className="flex gap-3 pt-1">
                     <button onClick={() => void handleApproveDoc()} disabled={!approveExpiry || reviewSaving} className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white text-sm transition-colors">
                       {reviewSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-                      Confirm Approval
+                      {tr("Confirm Approval")}
                     </button>
-                    <button onClick={() => setReviewMode(null)} className="px-4 py-2.5 border border-border text-sm text-muted-foreground hover:text-foreground transition-colors">Back</button>
+                    <button onClick={() => setReviewMode(null)} className="px-4 py-2.5 border border-border text-sm text-muted-foreground hover:text-foreground transition-colors">{tr("Back")}</button>
                   </div>
                 </div>
               )}
@@ -874,20 +875,20 @@ export default function AdminFleet() {
               {reviewMode === "reject" && (
                 <div className="space-y-3">
                   <div>
-                    <label className="text-xs text-muted-foreground uppercase tracking-widest block mb-2">Reason for Rejection <span className="text-red-400">*</span></label>
+                    <label className="text-xs text-muted-foreground uppercase tracking-widest block mb-2">{tr("Reason for Rejection ")}<span className="text-red-400">*</span></label>
                     <div className="relative">
                       <select value={rejectReason} onChange={e => setRejectReason(e.target.value)} className="w-full bg-white/5 border border-white/10 text-white rounded-none h-10 px-3 pr-8 appearance-none text-sm focus:outline-none focus:border-red-500">
                         {REJECT_REASONS.map(r => <option key={r} value={r} className="bg-zinc-900">{r}</option>)}
                       </select>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1.5">The driver will be emailed and asked to re-upload.</p>
+                    <p className="text-xs text-muted-foreground mt-1.5">{tr("The driver will be emailed and asked to re-upload.")}</p>
                   </div>
                   <div className="flex gap-3 pt-1">
                     <button onClick={() => void handleRejectDoc()} disabled={reviewSaving} className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-red-700 hover:bg-red-800 disabled:opacity-50 text-white text-sm transition-colors">
                       {reviewSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}
-                      Confirm Rejection
+                      {tr("Confirm Rejection")}
                     </button>
-                    <button onClick={() => setReviewMode(null)} className="px-4 py-2.5 border border-border text-sm text-muted-foreground hover:text-foreground transition-colors">Back</button>
+                    <button onClick={() => setReviewMode(null)} className="px-4 py-2.5 border border-border text-sm text-muted-foreground hover:text-foreground transition-colors">{tr("Back")}</button>
                   </div>
                 </div>
               )}
@@ -902,14 +903,14 @@ export default function AdminFleet() {
           <div className="bg-card border border-border w-full max-w-md p-6" onClick={e => e.stopPropagation()}>
             <div className="flex items-start justify-between mb-5">
               <div>
-                <h2 className="font-serif text-xl">Approve Vehicle</h2>
+                <h2 className="font-serif text-xl">{tr("Approve Vehicle")}</h2>
                 <p className="text-xs text-muted-foreground mt-1">{approveCatalogModal.make} {approveCatalogModal.model}</p>
               </div>
               <button onClick={() => setApproveCatalogModal(null)} className="text-muted-foreground hover:text-foreground"><X className="w-4 h-4" /></button>
             </div>
             <div className="space-y-4">
               <div>
-                <label className="text-xs text-muted-foreground uppercase tracking-widest block mb-2">Min Year</label>
+                <label className="text-xs text-muted-foreground uppercase tracking-widest block mb-2">{tr("Min Year")}</label>
                 <div className="relative">
                   <select value={catalogApproveYear} onChange={e => setCatalogApproveYear(parseInt(e.target.value))} className="w-full bg-white/5 border border-white/10 text-white rounded-none h-10 px-3 pr-8 appearance-none text-sm focus:outline-none focus:border-primary">
                     {YEAR_OPTIONS.map(y => <option key={y} value={y} className="bg-zinc-900">{y}</option>)}
@@ -918,12 +919,12 @@ export default function AdminFleet() {
                 </div>
               </div>
               <div>
-                <label className="text-xs text-muted-foreground uppercase tracking-widest block mb-2">Vehicle Types <span className="text-red-400">*</span></label>
+                <label className="text-xs text-muted-foreground uppercase tracking-widest block mb-2">{tr("Vehicle Types ")}<span className="text-red-400">*</span></label>
                 <div className="grid grid-cols-2 gap-2">
                   {VEHICLE_TYPES.map(type => (
                     <button key={type} type="button" onClick={() => { const n = new Set(catalogApproveTypes); n.has(type) ? n.delete(type) : n.add(type); setCatalogApproveTypes(n); }} className={`px-3 py-2 text-xs border text-left transition-all ${catalogApproveTypes.has(type) ? "border-primary/50 bg-primary/10 text-primary" : "border-white/10 text-muted-foreground hover:border-white/20 hover:text-white"}`}>
                       {catalogApproveTypes.has(type) && <CheckCircle className="w-3 h-3 inline mr-1 text-primary" />}
-                      {type}
+                      {tr(type)}
                     </button>
                   ))}
                 </div>
@@ -936,9 +937,9 @@ export default function AdminFleet() {
                 className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-green-500 text-white text-sm font-medium hover:bg-green-600 disabled:opacity-50 transition-colors"
               >
                 {approvingCatalogId === approveCatalogModal.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-                Approve & Add to Catalog
+                {tr("Approve & Add to Catalog")}
               </button>
-              <button onClick={() => setApproveCatalogModal(null)} className="px-4 py-2.5 border border-border text-sm text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
+              <button onClick={() => setApproveCatalogModal(null)} className="px-4 py-2.5 border border-border text-sm text-muted-foreground hover:text-foreground transition-colors">{tr("Cancel")}</button>
             </div>
           </div>
         </div>

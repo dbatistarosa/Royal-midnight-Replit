@@ -15,10 +15,12 @@ import { ScreenContainer } from "@/components/ScreenContainer";
 import { Card } from "@/components/Card";
 import { StatTile } from "@/components/StatTile";
 import { colors } from "@/theme/colors";
+import { useTr } from "@/i18n";
 
 const ACTIVE_TRIP_STATUSES = new Set(["confirmed", "on_way", "on_location", "in_progress"]);
 
 export default function HomeScreen() {
+  const tr = useTr();
   const user = useAuthStore((s) => s.user);
   const driverId = useAuthStore((s) => s.driverId);
   const { data: driver, refetch: refetchDriver } = useDriverByUserId(user?.id ?? null);
@@ -56,7 +58,7 @@ export default function HomeScreen() {
         await patchStatus.mutateAsync("unavailable");
       }
     } catch {
-      Alert.alert("Couldn't update status", "Please check your connection and try again.");
+      Alert.alert(tr("Couldn't update status"), tr("Please check your connection and try again."));
     } finally {
       refetchDriver();
     }
@@ -72,10 +74,10 @@ export default function HomeScreen() {
   return (
     <ScreenContainer refreshControl={<RefreshControl refreshing={poolFetching} onRefresh={refreshAll} tintColor={colors.gold} />}>
       <View className="flex-row items-center justify-between pt-4 pb-6">
-        <Text className="font-serif text-xl text-gold">ROYAL MIDNIGHT</Text>
+        <Text className="font-serif text-xl text-gold">{tr("ROYAL MIDNIGHT")}</Text>
         <View className="flex-row items-center gap-2">
           <View className={`h-2 w-2 rounded-full ${isOnline ? "bg-success" : "bg-muted"}`} />
-          <Text className="text-xs uppercase tracking-wide text-white">{isOnline ? "Online" : "Offline"}</Text>
+          <Text className="text-xs uppercase tracking-wide text-white">{isOnline ? tr("Online") : tr("Offline")}</Text>
           <Switch
             value={isOnline}
             onValueChange={handleToggleOnline}
@@ -86,27 +88,27 @@ export default function HomeScreen() {
       </View>
 
       <View className="flex-row gap-3 mb-6">
-        <StatTile label="Today" value={`$${(earnings?.today ?? 0).toFixed(2)}`} />
-        <StatTile label="This Week" value={`$${(earnings?.thisWeek ?? 0).toFixed(2)}`} />
-        <StatTile label="Rides" value={String(earnings?.totalRides ?? 0)} />
+        <StatTile label={tr("Today")} value={`$${(earnings?.today ?? 0).toFixed(2)}`} />
+        <StatTile label={tr("This Week")} value={`$${(earnings?.thisWeek ?? 0).toFixed(2)}`} />
+        <StatTile label={tr("Rides")} value={String(earnings?.totalRides ?? 0)} />
       </View>
 
       {activeTrip ? (
         <Pressable onPress={() => router.push(`/trip/${activeTrip.id}`)} className="mb-6">
           <Card className="border-gold">
-            <Text className="text-[11px] uppercase tracking-wider text-gold mb-2">Active Trip</Text>
+            <Text className="text-[11px] uppercase tracking-wider text-gold mb-2">{tr("Active Trip")}</Text>
             <Text className="text-white font-sans-medium">{activeTrip.pickupAddress}</Text>
             <Text className="text-muted text-xs mt-1">→ {activeTrip.dropoffAddress}</Text>
-            <Text className="text-gold text-xs mt-3 uppercase tracking-wide">Tap to continue →</Text>
+            <Text className="text-gold text-xs mt-3 uppercase tracking-wide">{tr("Tap to continue →")}</Text>
           </Card>
         </Pressable>
       ) : null}
 
-      <Text className="font-serif text-base text-white mb-3">Available Rides</Text>
+      <Text className="font-serif text-base text-white mb-3">{tr("Available Rides")}</Text>
       {!isOnline ? (
-        <Text className="text-muted text-sm">Go online to see available rides.</Text>
+        <Text className="text-muted text-sm">{tr("Go online to see available rides.")}</Text>
       ) : !openPool || openPool.length === 0 ? (
-        <Text className="text-muted text-sm">No rides available right now.</Text>
+        <Text className="text-muted text-sm">{tr("No rides available right now.")}</Text>
       ) : (
         <View className="gap-3">
           {openPool.map((booking) => (

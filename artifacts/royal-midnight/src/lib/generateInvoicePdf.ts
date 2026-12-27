@@ -6,6 +6,7 @@
 
 import type { Receipt } from "./receipt";
 import { FLORIDA_TIME_ZONE } from "@/lib/floridaTime";
+import { dateLocaleCode, tr } from "@/lib/i18n";
 
 export type InvoiceData = {
   bookingId: number;
@@ -32,11 +33,11 @@ export type InvoiceData = {
 
 function vehicleLabel(cls: string | null | undefined): string {
   switch (cls) {
-    case "business": return "Business Class";
-    case "first": return "First Class";
-    case "suv": return "Executive SUV";
-    case "van": return "Executive Van";
-    default: return cls ?? "Standard";
+    case "business": return tr("Business Class");
+    case "first": return tr("First Class");
+    case "suv": return tr("Executive SUV");
+    case "van": return tr("Executive Van");
+    default: return cls ?? tr("Standard");
   }
 }
 
@@ -44,6 +45,7 @@ export async function generateInvoicePdf(data: InvoiceData): Promise<void> {
   // Dynamic import so jsPDF is only loaded when the user clicks "Download"
   const { jsPDF } = await import("jspdf");
 
+  const locale = dateLocaleCode();
   const doc = new jsPDF({ unit: "pt", format: "letter" });
 
   const gold = [201, 168, 76] as [number, number, number];
@@ -71,14 +73,14 @@ export async function generateInvoicePdf(data: InvoiceData): Promise<void> {
   doc.setFont("times", "bold");
   doc.setFontSize(26);
   doc.setTextColor(...gold);
-  doc.text("ROYAL MIDNIGHT", 48, 48);
+  doc.text(tr("ROYAL MIDNIGHT"), 48, 48);
 
   // Ref number (right-aligned)
   const refStr = `RM-${String(data.bookingId).padStart(6, "0")}`;
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   doc.setTextColor(...muted);
-  doc.text("BOOKING REFERENCE", W - 48, 32, { align: "right" });
+  doc.text(tr("BOOKING REFERENCE"), W - 48, 32, { align: "right" });
   doc.setFontSize(14);
   doc.setTextColor(...white);
   doc.text(refStr, W - 48, 50, { align: "right" });
@@ -87,7 +89,7 @@ export async function generateInvoicePdf(data: InvoiceData): Promise<void> {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(...muted);
-  doc.text("INVOICE / RECEIPT", 48, 102);
+  doc.text(tr("INVOICE / RECEIPT"), 48, 102);
 
   // Gold divider
   doc.setDrawColor(...gold);
@@ -100,8 +102,8 @@ export async function generateInvoicePdf(data: InvoiceData): Promise<void> {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(...muted);
-  doc.text("BILLED TO", 48, y);
-  doc.text("DATE OF SERVICE", W / 2, y);
+  doc.text(tr("BILLED TO"), 48, y);
+  doc.text(tr("DATE OF SERVICE"), W / 2, y);
 
   y += 14;
   doc.setFont("helvetica", "bold");
@@ -112,12 +114,12 @@ export async function generateInvoicePdf(data: InvoiceData): Promise<void> {
   const dateStr = (() => {
     try {
       const d = new Date(data.pickupAt);
-      return d.toLocaleDateString("en-US", { timeZone: FLORIDA_TIME_ZONE, weekday: "long", year: "numeric", month: "long", day: "numeric" });
+      return d.toLocaleDateString(locale, { timeZone: FLORIDA_TIME_ZONE, weekday: "long", year: "numeric", month: "long", day: "numeric" });
     } catch { return data.pickupAt; }
   })();
   const timeStr = (() => {
     try {
-      return new Date(data.pickupAt).toLocaleTimeString("en-US", { timeZone: FLORIDA_TIME_ZONE, hour: "numeric", minute: "2-digit", hour12: true });
+      return new Date(data.pickupAt).toLocaleTimeString(locale, { timeZone: FLORIDA_TIME_ZONE, hour: "numeric", minute: "2-digit", hour12: true });
     } catch { return ""; }
   })();
 
@@ -148,16 +150,16 @@ export async function generateInvoicePdf(data: InvoiceData): Promise<void> {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(...muted);
-  doc.text("TRIP DETAILS", 48, y);
+  doc.text(tr("TRIP DETAILS"), 48, y);
   y += 14;
 
   const detailRows: [string, string][] = [
-    ["Pickup", data.pickupAddress],
-    ["Drop-off", data.dropoffAddress],
-    ["Vehicle Class", vehicleLabel(data.vehicleClass)],
+    [tr("Pickup"), data.pickupAddress],
+    [tr("Drop-off"), data.dropoffAddress],
+    [tr("Vehicle Class"), vehicleLabel(data.vehicleClass)],
   ];
-  if (data.passengers != null) detailRows.push(["Passengers", String(data.passengers)]);
-  if (data.flightNumber) detailRows.push(["Flight", data.flightNumber]);
+  if (data.passengers != null) detailRows.push([tr("Passengers"), String(data.passengers)]);
+  if (data.flightNumber) detailRows.push([tr("Flight"), data.flightNumber]);
 
   doc.setFontSize(10);
   for (const [label, value] of detailRows) {
@@ -180,7 +182,7 @@ export async function generateInvoicePdf(data: InvoiceData): Promise<void> {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(...muted);
-  doc.text("CHARGES", 48, y);
+  doc.text(tr("CHARGES"), 48, y);
   y += 16;
 
   const chargeRows: [string, string, boolean?][] = data.receipt.lines.map(line => [
@@ -207,7 +209,7 @@ export async function generateInvoicePdf(data: InvoiceData): Promise<void> {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
   doc.setTextColor(...white);
-  doc.text("TOTAL CHARGED", 48, y + 4);
+  doc.text(tr("TOTAL CHARGED"), 48, y + 4);
   doc.setTextColor(...gold);
   doc.text(`$${total.toFixed(2)}`, W - 48, y + 4, { align: "right" });
 
@@ -220,8 +222,8 @@ export async function generateInvoicePdf(data: InvoiceData): Promise<void> {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.setTextColor(...muted);
-  doc.text("Royal Midnight Transportation · Premium Chauffeured Services", W / 2, footerY, { align: "center" });
-  doc.text("Thank you for choosing Royal Midnight.", W / 2, footerY + 13, { align: "center" });
+  doc.text(tr("Royal Midnight Transportation · Premium Chauffeured Services"), W / 2, footerY, { align: "center" });
+  doc.text(tr("Thank you for choosing Royal Midnight."), W / 2, footerY + 13, { align: "center" });
 
   // ── Save ─────────────────────────────────────────────────────────────────────
   doc.save(`royal-midnight-${refStr}.pdf`);

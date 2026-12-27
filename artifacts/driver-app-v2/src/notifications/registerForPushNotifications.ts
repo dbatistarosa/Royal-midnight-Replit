@@ -3,13 +3,14 @@ import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { patchDriverPushToken } from "@/api/driverApi";
+import { tr } from "@/i18n";
 
 export async function registerForPushNotifications(driverId: number): Promise<void> {
   if (!Device.isDevice) return;
 
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync("default", {
-      name: "Royal Midnight alerts",
+      name: tr("Royal Midnight alerts"),
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
       lightColor: "#D4AF37",

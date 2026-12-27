@@ -11,6 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { API_BASE } from "@/lib/constants";
 import { authHeaders, jsonAuthHeaders } from "@/lib/authHeaders";
 import { passengerNavItems } from "@/config/portalNav";
+import { useTr } from "@/lib/i18n";
 
 
 const MUSIC_OPTIONS = ["No Preference", "Jazz", "Classical", "R&B / Soul", "Pop", "Rock", "Hip-Hop", "Latin", "Silence"];
@@ -54,6 +55,7 @@ function TogglePill({
 type ManagedTraveler = { eaUserId: number; travelerId: number; travelerName: string | null; travelerEmail: string | null };
 
 function ManagedTravelersPanel({ userId, token }: { userId: number; token: string | null }) {
+  const tr = useTr();
   const { toast } = useToast();
   const [travelers, setTravelers] = useState<ManagedTraveler[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,9 +76,9 @@ function ManagedTravelersPanel({ userId, token }: { userId: number; token: strin
         method: "DELETE", headers: authHeaders(token),
       });
       setTravelers(prev => prev.filter(t => t.travelerId !== travelerId));
-      toast({ title: "Traveler removed" });
+      toast({ title: tr("Traveler removed") });
     } catch {
-      toast({ title: "Error", variant: "destructive" });
+      toast({ title: tr("Error"), variant: "destructive" });
     } finally {
       setRemoving(null);
     }
@@ -91,12 +93,12 @@ function ManagedTravelersPanel({ userId, token }: { userId: number; token: strin
           <Users className="w-4 h-4 text-primary" />
         </div>
         <div>
-          <p className="text-sm font-medium text-white">Delegate / Travel Manager</p>
-          <p className="text-xs text-muted-foreground mt-0.5">Link travelers whose bookings you manage. When booking you can switch who the trip is for.</p>
+          <p className="text-sm font-medium text-white">{tr("Delegate / Travel Manager")}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{tr("Link travelers whose bookings you manage. When booking you can switch who the trip is for.")}</p>
         </div>
       </div>
       {loading ? (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> Loading...</div>
+        <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" />{tr(" Loading...")}</div>
       ) : (
         <>
           {travelers.length > 0 && (
@@ -119,7 +121,7 @@ function ManagedTravelersPanel({ userId, token }: { userId: number; token: strin
             </div>
           )}
           <p className="text-xs text-muted-foreground">
-            To link another traveler, contact us. We confirm it with them first.
+            {tr("To link another traveler, contact us. We confirm it with them first.")}
           </p>
         </>
       )}
@@ -128,20 +130,22 @@ function ManagedTravelersPanel({ userId, token }: { userId: number; token: strin
 }
 
 function SectionHeader({ icon: Icon, title, subtitle }: { icon: React.ElementType; title: string; subtitle?: string }) {
+  const tr = useTr();
   return (
     <div className="flex items-start gap-3 mb-4">
       <div className="w-8 h-8 rounded-none bg-primary/10 border border-primary/20 flex items-center justify-center flex-shrink-0 mt-0.5">
         <Icon className="w-4 h-4 text-primary" />
       </div>
       <div>
-        <p className="text-sm font-medium text-white">{title}</p>
-        {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
+        <p className="text-sm font-medium text-white">{tr(title)}</p>
+        {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{tr(subtitle)}</p>}
       </div>
     </div>
   );
 }
 
 function PassengerProfileInner() {
+  const tr = useTr();
   const { user: authUser, token } = useAuth();
   const userId = authUser?.id;
   const { data: user, isLoading } = useGetUser(userId ?? 0, {
@@ -188,10 +192,10 @@ function PassengerProfileInner() {
       { id: userId, data: { name, phone } },
       {
         onSuccess: () => {
-          toast({ title: "Profile updated" });
+          toast({ title: tr("Profile updated") });
           queryClient.invalidateQueries({ queryKey: getGetUserQueryKey(userId) });
         },
-        onError: () => toast({ title: "Error", description: "Could not save changes.", variant: "destructive" }),
+        onError: () => toast({ title: tr("Error"), description: tr("Could not save changes."), variant: "destructive" }),
       }
     );
   };
@@ -208,43 +212,43 @@ function PassengerProfileInner() {
         body: JSON.stringify(prefs),
       });
       if (!res.ok) throw new Error("Failed");
-      toast({ title: "Preferences saved", description: "Your cabin preferences will be shared with your chauffeur." });
+      toast({ title: tr("Preferences saved"), description: tr("Your cabin preferences will be shared with your chauffeur.") });
       queryClient.invalidateQueries({ queryKey: getGetUserQueryKey(userId) });
     } catch {
-      toast({ title: "Error", description: "Could not save preferences.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not save preferences."), variant: "destructive" });
     } finally {
       setPrefsSaving(false);
     }
   };
 
   return (
-    <PortalLayout title="Passenger Portal" navItems={passengerNavItems}>
-      <h1 className="font-serif text-2xl sm:text-3xl mb-6 sm:mb-8">My Profile</h1>
+    <PortalLayout title={tr("Passenger Portal")} navItems={passengerNavItems}>
+      <h1 className="font-serif text-2xl sm:text-3xl mb-6 sm:mb-8">{tr("My Profile")}</h1>
 
       {isLoading ? (
-        <div className="text-center py-12 text-muted-foreground">Loading profile...</div>
+        <div className="text-center py-12 text-muted-foreground">{tr("Loading profile...")}</div>
       ) : (
         <div className="space-y-8 max-w-2xl">
           {/* ── Basic Info ── */}
           <div className="bg-card border border-border p-8">
-            <h2 className="font-serif text-lg mb-6">Account Details</h2>
+            <h2 className="font-serif text-lg mb-6">{tr("Account Details")}</h2>
             <div className="space-y-5">
               <div>
-                <label className="text-xs uppercase tracking-widest text-muted-foreground block mb-1.5">Email Address</label>
+                <label className="text-xs uppercase tracking-widest text-muted-foreground block mb-1.5">{tr("Email Address")}</label>
                 <Input value={user?.email || ""} disabled className="bg-muted rounded-none" />
-                <p className="text-xs text-muted-foreground mt-1">Email cannot be changed.</p>
+                <p className="text-xs text-muted-foreground mt-1">{tr("Email cannot be changed.")}</p>
               </div>
               <div>
-                <label className="text-xs uppercase tracking-widest text-muted-foreground block mb-1.5">Full Name</label>
+                <label className="text-xs uppercase tracking-widest text-muted-foreground block mb-1.5">{tr("Full Name")}</label>
                 <Input value={name} onChange={e => setName(e.target.value)} className="rounded-none" />
               </div>
               <div>
-                <label className="text-xs uppercase tracking-widest text-muted-foreground block mb-1.5">Phone Number</label>
+                <label className="text-xs uppercase tracking-widest text-muted-foreground block mb-1.5">{tr("Phone Number")}</label>
                 <Input value={phone} onChange={e => setPhone(e.target.value)} className="rounded-none" placeholder="+1 (555) 000-0000" />
               </div>
               <div className="pt-4 border-t border-border">
                 <Button onClick={handleSaveBasic} disabled={updateUser.isPending} className="rounded-none bg-white text-black hover:bg-white/90 text-xs uppercase tracking-widest">
-                  {updateUser.isPending ? "Saving..." : "Save Changes"}
+                  {updateUser.isPending ? tr("Saving...") : tr("Save Changes")}
                 </Button>
               </div>
             </div>
@@ -253,16 +257,16 @@ function PassengerProfileInner() {
           {/* ── Preference Center ── */}
           <div className="bg-card border border-primary/20 p-8">
             <div className="mb-6">
-              <h2 className="font-serif text-lg text-primary mb-1">Cabin Preference Center</h2>
+              <h2 className="font-serif text-lg text-primary mb-1">{tr("Cabin Preference Center")}</h2>
               <p className="text-xs text-muted-foreground">
-                These preferences are automatically shared with your assigned chauffeur before every booking so your vehicle is staged exactly as you like it.
+                {tr("These preferences are automatically shared with your assigned chauffeur before every booking so your vehicle is staged exactly as you like it.")}
               </p>
             </div>
 
             <div className="space-y-8">
               {/* Preferred Title */}
               <div>
-                <SectionHeader icon={Tag} title="How should we address you?" subtitle="Shown on your driver's trip manifest." />
+                <SectionHeader icon={Tag} title={tr("How should we address you?")} subtitle={tr("Shown on your driver's trip manifest.")} />
                 <div className="flex flex-wrap gap-2">
                   {TITLE_OPTIONS.map(t => (
                     <TogglePill
@@ -270,7 +274,7 @@ function PassengerProfileInner() {
                       active={(prefs.addressTitle ?? "No Preference") === t}
                       onClick={() => setPrefs(p => ({ ...p, addressTitle: t === "No Preference" ? null : t }))}
                     >
-                      {t}
+                      {tr(t)}
                     </TogglePill>
                   ))}
                 </div>
@@ -278,13 +282,13 @@ function PassengerProfileInner() {
 
               {/* Cabin Temperature */}
               <div>
-                <SectionHeader icon={Thermometer} title="Cabin Temperature" subtitle="Your preferred temperature in °F." />
+                <SectionHeader icon={Thermometer} title={tr("Cabin Temperature")} subtitle={tr("Your preferred temperature in °F.")} />
                 <div className="flex flex-wrap gap-2">
                   <TogglePill
                     active={prefs.cabinTempF == null}
                     onClick={() => setPrefs(p => ({ ...p, cabinTempF: null }))}
                   >
-                    No Preference
+                    {tr("No Preference")}
                   </TogglePill>
                   {TEMP_PRESETS.map(t => (
                     <TogglePill
@@ -300,7 +304,7 @@ function PassengerProfileInner() {
 
               {/* Music */}
               <div>
-                <SectionHeader icon={Music} title="Music Preference" subtitle="Genre or style you'd like playing on pickup." />
+                <SectionHeader icon={Music} title={tr("Music Preference")} subtitle={tr("Genre or style you'd like playing on pickup.")} />
                 <div className="flex flex-wrap gap-2">
                   {MUSIC_OPTIONS.map(m => (
                     <TogglePill
@@ -308,7 +312,7 @@ function PassengerProfileInner() {
                       active={(prefs.musicPreference ?? "No Preference") === m}
                       onClick={() => setPrefs(p => ({ ...p, musicPreference: m === "No Preference" ? null : m }))}
                     >
-                      {m}
+                      {tr(m)}
                     </TogglePill>
                   ))}
                 </div>
@@ -316,20 +320,20 @@ function PassengerProfileInner() {
 
               {/* Quiet Ride */}
               <div>
-                <SectionHeader icon={Volume2} title="Quiet Ride" subtitle="Let your chauffeur know you prefer minimal conversation." />
+                <SectionHeader icon={Volume2} title={tr("Quiet Ride")} subtitle={tr("Let your chauffeur know you prefer minimal conversation.")} />
                 <div className="flex gap-2">
                   <TogglePill active={!prefs.quietRide} onClick={() => setPrefs(p => ({ ...p, quietRide: false }))}>
-                    Happy to chat
+                    {tr("Happy to chat")}
                   </TogglePill>
                   <TogglePill active={prefs.quietRide} onClick={() => setPrefs(p => ({ ...p, quietRide: true }))}>
-                    Quiet ride please
+                    {tr("Quiet ride please")}
                   </TogglePill>
                 </div>
               </div>
 
               {/* Preferred Beverage */}
               <div>
-                <SectionHeader icon={Coffee} title="Preferred Beverage" subtitle="For routes where refreshments are provided." />
+                <SectionHeader icon={Coffee} title={tr("Preferred Beverage")} subtitle={tr("For routes where refreshments are provided.")} />
                 <div className="flex flex-wrap gap-2">
                   {BEVERAGE_OPTIONS.map(b => (
                     <TogglePill
@@ -337,14 +341,14 @@ function PassengerProfileInner() {
                       active={(prefs.preferredBeverage ?? "No Preference") === b}
                       onClick={() => setPrefs(p => ({ ...p, preferredBeverage: b === "No Preference" ? null : b }))}
                     >
-                      {b}
+                      {tr(b)}
                     </TogglePill>
                   ))}
                 </div>
                 <div className="mt-3">
                   <Input
                     className="rounded-none bg-white/5 border-white/10 text-sm max-w-xs"
-                    placeholder="Other (e.g. Espresso, Coconut Water)"
+                    placeholder={tr("Other (e.g. Espresso, Coconut Water)")}
                     value={BEVERAGE_OPTIONS.includes(prefs.preferredBeverage ?? "No Preference") ? "" : (prefs.preferredBeverage ?? "")}
                     onChange={e => setPrefs(p => ({ ...p, preferredBeverage: e.target.value || null }))}
                   />
@@ -353,13 +357,13 @@ function PassengerProfileInner() {
 
               {/* Door preference */}
               <div>
-                <SectionHeader icon={DoorOpen} title="Door Service" subtitle="Should your chauffeur open and close the door for you?" />
+                <SectionHeader icon={DoorOpen} title={tr("Door Service")} subtitle={tr("Should your chauffeur open and close the door for you?")} />
                 <div className="flex gap-2">
                   <TogglePill active={!prefs.opensOwnDoor} onClick={() => setPrefs(p => ({ ...p, opensOwnDoor: false }))}>
-                    Please open my door
+                    {tr("Please open my door")}
                   </TogglePill>
                   <TogglePill active={prefs.opensOwnDoor} onClick={() => setPrefs(p => ({ ...p, opensOwnDoor: true }))}>
-                    I prefer to open it myself
+                    {tr("I prefer to open it myself")}
                   </TogglePill>
                 </div>
               </div>
@@ -371,7 +375,7 @@ function PassengerProfileInner() {
                 disabled={prefsSaving}
                 className="rounded-none bg-primary text-black hover:bg-primary/90 text-xs uppercase tracking-widest px-6"
               >
-                {prefsSaving ? "Saving Preferences..." : "Save Preferences"}
+                {prefsSaving ? tr("Saving Preferences...") : tr("Save Preferences")}
               </Button>
             </div>
           </div>

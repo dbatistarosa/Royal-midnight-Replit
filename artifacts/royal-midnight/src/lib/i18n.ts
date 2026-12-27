@@ -25,6 +25,7 @@ const STORAGE_KEY = "rm_language";
 // Always starts in English: the public pages are built in English and the
 // browser's first render has to match them. See initLanguage().
 let current: Language = "en";
+let chosen = savedLanguage() !== null;
 let pack: LanguagePack | null = null;
 let patterns: { regex: RegExp; spanish: string }[] = [];
 const listeners = new Set<() => void>();
@@ -67,8 +68,15 @@ export function installPack(next: LanguagePack) {
   patterns = compilePatterns(next.serverPatterns);
 }
 
-function translate(language: Language, text: unknown, values: unknown[]): unknown {
-  if (typeof text !== "string") return text;
+/** The API sends this one in Spanish to everybody (api-server lib/compliance.ts). */
+const SPANISH_FROM_SERVER: Record<string, string> = {
+  "No puedes aceptar viajes porque tienes documentos pendientes por subir.":
+    "You can't accept trips because you have documents pending upload.",
+};
+
+function translate(language: Language, input: unknown, values: unknown[]): unknown {
+  if (typeof input !== "string") return input;
+  const text = Object.hasOwn(SPANISH_FROM_SERVER, input) ? SPANISH_FROM_SERVER[input] : input;
   if (language === "en" || !pack) return fill(text, values);
   // Spaces around the text belong to the layout, not to the message.
   const key = text.trim();
@@ -125,6 +133,7 @@ export async function setLanguage(next: Language, { remember = true } = {}): Pro
   current = next;
   if (typeof document !== "undefined") document.documentElement.lang = next;
   if (remember) {
+    chosen = true;
     try {
       localStorage.setItem(STORAGE_KEY, next);
     } catch {
@@ -149,6 +158,11 @@ function subscribe(notify: () => void) {
 
 export function useLanguage(): Language {
   return useSyncExternalStore(subscribe, currentLanguage, () => "en");
+}
+
+/** False until someone picks a language on this device. */
+export function useLanguageChosen(): boolean {
+  return useSyncExternalStore(subscribe, () => chosen, () => true);
 }
 
 /** Translator for components; they re-render when the language changes. */

@@ -5,8 +5,11 @@ import { PHONE_DISPLAY, PHONE_TEL } from "@/lib/constants";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth";
+import { LanguageButton } from "@/components/LanguageSwitch";
+import { useTr } from "@/lib/i18n";
 
 export function Navbar() {
+  const tr = useTr();
   const [location, setLocation] = useLocation();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -31,12 +34,12 @@ export function Navbar() {
   }, []);
 
   const marketingLinks = [
-    { name: "Home", path: "/" },
-    { name: "About", path: "/about" },
-    { name: "Services", path: "/services" },
-    { name: "Fleet", path: "/fleet" },
-    { name: "Contact", path: "/contact" },
-    { name: "Drive with Us", path: "/driver/onboarding" },
+    { name: tr("Home"), path: "/" },
+    { name: tr("About"), path: "/about" },
+    { name: tr("Services"), path: "/services" },
+    { name: tr("Fleet"), path: "/fleet" },
+    { name: tr("Contact"), path: "/contact" },
+    { name: tr("Drive with Us"), path: "/driver/onboarding" },
   ];
 
   /**
@@ -66,12 +69,12 @@ export function Navbar() {
     : "/passenger/dashboard";
 
   const portalLabel = user?.role === "admin"
-    ? "Director's Office"
+    ? tr("Director's Office")
     : user?.role === "driver"
-    ? "Driver Portal"
+    ? tr("Driver Portal")
     : user?.role === "corporate"
-    ? "Corporate Portal"
-    : "My Account";
+    ? tr("Corporate Portal")
+    : tr("My Account");
 
   return (
     <nav
@@ -98,7 +101,7 @@ export function Navbar() {
                   : "text-gray-300 hover:text-white"
               }`}
             >
-              {link.name}
+              {tr(link.name)}
             </Link>
           ))}
 
@@ -124,7 +127,7 @@ export function Navbar() {
                     className="flex items-center gap-3 px-4 py-3 text-sm text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
                   >
                     <LayoutDashboard className="w-4 h-4" />
-                    {portalLabel}
+                    {tr(portalLabel)}
                   </Link>
                   {user.role === "passenger" && (
                     <Link
@@ -133,16 +136,16 @@ export function Navbar() {
                       className="flex items-center gap-3 px-4 py-3 text-sm text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
                     >
                       <Car className="w-4 h-4" />
-                      My Rides
+                      {tr("My Rides")}
                     </Link>
                   )}
-                  <Link href="/auth/verify-email" onClick={() => setAccountMenuOpen(false)} className="block px-4 py-3 text-sm text-gray-300 hover:text-white">Verify email</Link>
+                  <Link href="/auth/verify-email" onClick={() => setAccountMenuOpen(false)} className="block px-4 py-3 text-sm text-gray-300 hover:text-white">{tr("Verify email")}</Link>
                   <button
                     onClick={handleLogout}
                     className="flex items-center gap-3 w-full px-4 py-3 text-sm text-gray-300 hover:text-white hover:bg-white/5 transition-colors border-t border-white/10"
                   >
                     <LogOut className="w-4 h-4" />
-                    Sign Out
+                    {tr("Sign Out")}
                   </button>
                 </div>
               )}
@@ -150,24 +153,26 @@ export function Navbar() {
           ) : (
             <Button asChild variant="outline" className="border-white/20 text-white hover:border-primary hover:text-primary bg-transparent rounded-none uppercase tracking-widest text-xs px-5 py-5">
               <Link href="/auth/login">
-                Sign In
+                {tr("Sign In")}
               </Link>
             </Button>
           )}
 
           <a
             href={`tel:${PHONE_TEL}`}
-            aria-label={`Call ${PHONE_DISPLAY}`}
+            aria-label={tr("Call {0}", PHONE_DISPLAY)}
             className="flex items-center gap-2 text-primary hover:text-primary/80 text-sm tracking-wider whitespace-nowrap transition-colors"
           >
             <Phone className="w-4 h-4" />
             <span className="hidden xl:inline">{PHONE_DISPLAY}</span>
           </a>
 
+          <LanguageButton />
+
           {!isDriver && (
             <Button asChild className="bg-primary text-black hover:bg-primary/90 font-medium uppercase tracking-widest text-xs px-8 py-6 rounded-none">
               <Link href="/book">
-                Reserve Now
+                {tr("Reserve Now")}
               </Link>
             </Button>
           )}
@@ -175,26 +180,27 @@ export function Navbar() {
 
         {/* Phones get Reserve in the bar and the number inside the menu, so
             the easiest tap is a booking and not a call. Tablets fit both. */}
-        <div className="lg:hidden flex items-center gap-4 sm:gap-5">
+        <div className="lg:hidden flex items-center gap-2 sm:gap-5">
           <a
             href={`tel:${PHONE_TEL}`}
-            aria-label={`Call ${PHONE_DISPLAY}`}
+            aria-label={tr("Call {0}", PHONE_DISPLAY)}
             className={`${isDriver ? "flex" : "hidden md:flex"} items-center justify-center w-11 h-11 border border-primary/40 text-primary hover:bg-primary/10 transition-colors`}
           >
             <Phone size={18} />
           </a>
+          <LanguageButton className="w-9 sm:w-auto" />
           {!isDriver && (
             <Link
               href="/book"
               onClick={() => { setMobileMenuOpen(false); window.scrollTo({ top: 0 }); }}
               className="flex items-center justify-center h-11 px-4 sm:px-6 bg-primary text-black hover:bg-primary/90 font-medium uppercase tracking-wider text-xs transition-colors"
             >
-              Reserve
+              {tr("Reserve")}
             </Link>
           )}
           <button
             className="text-white flex items-center justify-center w-11 h-11 -mr-2.5"
-            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            aria-label={mobileMenuOpen ? tr("Close menu") : tr("Open menu")}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           >
             {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -214,27 +220,27 @@ export function Navbar() {
                 location === link.path ? "text-primary" : "text-white"
               }`}
             >
-              {link.name}
+              {tr(link.name)}
             </Link>
           ))}
           {user ? (
             <>
               <Link href={portalLink} onClick={() => setMobileMenuOpen(false)} className="text-lg font-serif tracking-widest text-primary">
-                {portalLabel}
+                {tr(portalLabel)}
               </Link>
               <button onClick={() => { handleLogout(); setMobileMenuOpen(false); }} className="text-left text-lg font-serif tracking-widest text-gray-400">
-                Sign Out
+                {tr("Sign Out")}
               </button>
             </>
           ) : (
             <Link href="/auth/login" onClick={() => setMobileMenuOpen(false)} className="text-lg font-serif tracking-widest text-gray-300">
-              Sign In
+              {tr("Sign In")}
             </Link>
           )}
           {!isDriver && (
             <Button asChild className="w-full bg-primary text-black hover:bg-primary/90 font-medium uppercase tracking-widest text-sm py-6 rounded-none">
               <Link href="/book" onClick={() => setMobileMenuOpen(false)}>
-                Reserve Now
+                {tr("Reserve Now")}
               </Link>
             </Button>
           )}
@@ -243,7 +249,7 @@ export function Navbar() {
             className="flex items-center gap-3 text-sm tracking-wider text-gray-300"
           >
             <Phone className="w-4 h-4" />
-            Call {PHONE_DISPLAY}
+            {tr("Call {0}", PHONE_DISPLAY)}
           </a>
         </div>
       )}

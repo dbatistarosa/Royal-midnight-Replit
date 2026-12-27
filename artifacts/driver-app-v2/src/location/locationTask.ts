@@ -3,6 +3,7 @@ import * as TaskManager from "expo-task-manager";
 import { useAuthStore } from "@/auth/store";
 import { patchDriverLocation } from "@/api/driverApi";
 import { configureApiClient } from "@/api/client";
+import { tr } from "@/i18n";
 
 export const LOCATION_TASK_NAME = "royal-midnight-driver-location";
 
@@ -95,8 +96,8 @@ export async function startLocationSharing(): Promise<{
           distanceInterval: 50,
           showsBackgroundLocationIndicator: true,
           foregroundService: {
-            notificationTitle: "Royal Midnight — Online",
-            notificationBody: "Sharing your location while you're online.",
+            notificationTitle: tr("Royal Midnight — Online"),
+            notificationBody: tr("Sharing your location while you're online."),
           },
         });
       } catch (err) {

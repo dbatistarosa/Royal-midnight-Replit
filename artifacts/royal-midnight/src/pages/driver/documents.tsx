@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import {
   LayoutDashboard, History, DollarSign, User, BarChart2, FileText, Car,
@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useUpload } from "@workspace/object-storage-web";
 import { differenceInDays, parseISO, isValid } from "date-fns";
 import { driverNavItems } from "@/config/portalNav";
+import { dateLocaleCode, useTr } from "@/lib/i18n";
 
 
 const DOC_TYPES = ["Driver License", "Vehicle Registration", "Insurance"] as const;
@@ -22,9 +23,10 @@ const DOC_TYPES = ["Driver License", "Vehicle Registration", "Insurance"] as con
  *  inside a list and hooks cannot be called in a loop. The private bucket needs
  *  a signed, short-lived URL (CN-003). */
 function SubmittedFileLink({ fileUrl }: { fileUrl: string }) {
+  const tr = useTr();
   const { url, loading } = useSignedDocUrl(fileUrl);
 
-  if (loading) return <span className="text-gray-400 text-xs">Loading file…</span>;
+  if (loading) return <span className="text-gray-400 text-xs">{tr("Loading file…")}</span>;
   if (!url) return null;
 
   return (
@@ -35,7 +37,7 @@ function SubmittedFileLink({ fileUrl }: { fileUrl: string }) {
       className="inline-flex items-center gap-1 text-primary hover:underline"
     >
       <ExternalLink className="w-3 h-3" />
-      View submitted file
+      {tr("View submitted file")}
     </a>
   );
 }
@@ -105,6 +107,7 @@ function DocCard({
   authHeader: string;
   onRefresh: () => void;
 }) {
+  const tr = useTr();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showUpload, setShowUpload] = useState(false);
@@ -118,7 +121,7 @@ function DocCard({
       setUploadedPath(res.objectPath);
     },
     onError: (err) => {
-      toast({ title: "Upload failed", description: err.message, variant: "destructive" });
+      toast({ title: tr("Upload failed"), description: tr(err.message), variant: "destructive" });
     },
   });
 
@@ -136,7 +139,7 @@ function DocCard({
 
   const handleSubmit = async () => {
     if (!uploadedPath) {
-      toast({ title: "No file", description: "Please upload a file first.", variant: "destructive" });
+      toast({ title: tr("No file"), description: tr("Please upload a file first."), variant: "destructive" });
       return;
     }
     setSubmitting(true);
@@ -147,11 +150,11 @@ function DocCard({
         body: JSON.stringify({ docType, fileUrl: uploadedPath, newExpiry: newExpiry || undefined }),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: "Failed to submit" })) as { error?: string };
-        toast({ title: "Submission failed", description: err.error ?? "Please try again.", variant: "destructive" });
+        const err = await res.json().catch(() => ({ error: tr("Failed to submit") })) as { error?: string };
+        toast({ title: tr("Submission failed"), description: tr(err.error) ?? tr("Please try again."), variant: "destructive" });
         return;
       }
-      toast({ title: "Document submitted", description: "Your document is now pending admin review." });
+      toast({ title: tr("Document submitted"), description: tr("Your document is now pending admin review.") });
       setShowUpload(false);
       setUploadedPath(null);
       setNewExpiry("");
@@ -171,17 +174,17 @@ function DocCard({
             <FileText className="w-4 h-4 text-primary" />
           </div>
           <div>
-            <h3 className="font-medium text-sm">{docType}</h3>
+            <h3 className="font-medium text-sm">{tr(docType)}</h3>
             <p className="text-xs text-muted-foreground mt-0.5">
               {expiry
-                ? `Expires: ${expiry}${days !== null ? ` · ${days < 0 ? `${Math.abs(days)}d overdue` : `${days}d remaining`}` : ""}`
-                : "No expiry on file"}
+                ? tr("Expires: {0}{1}", expiry, days !== null ? ` · ${days < 0 ? tr("{0}d overdue", Math.abs(days)) : tr("{0}d remaining", days)}` : "")
+                : tr("No expiry on file")}
             </p>
           </div>
         </div>
         <span className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 border ${cfg.classes} self-start sm:self-auto`}>
           <StatusIcon className="w-3.5 h-3.5" />
-          {cfg.label}
+          {tr(cfg.label)}
         </span>
       </div>
 
@@ -189,18 +192,18 @@ function DocCard({
       {latestForType && (
         <div className="mb-4 p-3 bg-background/50 border border-border/50 text-xs space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground uppercase tracking-widest">Last Submitted</span>
-            <span className="text-foreground">{new Date(latestForType.submittedAt).toLocaleDateString()}</span>
+            <span className="text-muted-foreground uppercase tracking-widest">{tr("Last Submitted")}</span>
+            <span className="text-foreground">{new Date(latestForType.submittedAt).toLocaleDateString(dateLocaleCode())}</span>
           </div>
           {latestForType.newExpiry && (
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground uppercase tracking-widest">Proposed Expiry</span>
+              <span className="text-muted-foreground uppercase tracking-widest">{tr("Proposed Expiry")}</span>
               <span className="text-foreground">{latestForType.newExpiry}</span>
             </div>
           )}
           {latestForType.status === "rejected" && latestForType.adminNotes && (
             <div className="mt-2 p-2 bg-red-900/10 border border-red-900/30">
-              <p className="text-red-400 text-[11px] uppercase tracking-widest mb-0.5">Admin Note</p>
+              <p className="text-red-400 text-[11px] uppercase tracking-widest mb-0.5">{tr("Admin Note")}</p>
               <p className="text-gray-300">{latestForType.adminNotes}</p>
             </div>
           )}
@@ -217,7 +220,7 @@ function DocCard({
           className="text-xs uppercase tracking-widest text-primary border border-primary/30 px-4 py-2 hover:bg-primary/5 transition-colors flex items-center gap-2"
         >
           <Upload className="w-3.5 h-3.5" />
-          {showUpload ? "Cancel Upload" : docStatus === "active" ? "Replace Document" : "Upload New Document"}
+          {showUpload ? tr("Cancel Upload") : docStatus === "active" ? tr("Replace Document") : tr("Upload New Document")}
         </button>
       )}
 
@@ -227,7 +230,7 @@ function DocCard({
           {/* File picker */}
           <div>
             <label className="text-xs text-gray-400 uppercase tracking-widest block mb-2">
-              Select File <span className="text-gray-400">(PDF, JPG, or PNG)</span>
+              {tr("Select File ")}<span className="text-gray-400">{tr("(PDF, JPG, or PNG)")}</span>
             </label>
             <div
               className="relative border border-dashed border-white/20 p-6 flex flex-col items-center gap-2 cursor-pointer hover:border-primary/40 transition-colors"
@@ -236,17 +239,17 @@ function DocCard({
               {isUploading ? (
                 <>
                   <Loader2 className="w-6 h-6 text-primary animate-spin" />
-                  <p className="text-xs text-muted-foreground">Uploading… {progress}%</p>
+                  <p className="text-xs text-muted-foreground">{tr("Uploading… {0}%", progress)}</p>
                 </>
               ) : uploadedPath ? (
                 <>
                   <CheckCircle className="w-6 h-6 text-green-400" />
-                  <p className="text-xs text-green-400">File uploaded successfully</p>
+                  <p className="text-xs text-green-400">{tr("File uploaded successfully")}</p>
                 </>
               ) : (
                 <>
                   <Upload className="w-6 h-6 text-muted-foreground" />
-                  <p className="text-xs text-muted-foreground">Click to choose a file</p>
+                  <p className="text-xs text-muted-foreground">{tr("Click to choose a file")}</p>
                 </>
               )}
               <input
@@ -263,7 +266,7 @@ function DocCard({
           {/* New expiry date */}
           <div>
             <label className="text-xs text-gray-400 uppercase tracking-widest block mb-2">
-              New Expiry Date <span className="text-gray-400">(optional — admin will verify)</span>
+              {tr("New Expiry Date ")}<span className="text-gray-400">{tr("(optional — admin will verify)")}</span>
             </label>
             <input
               type="date"
@@ -279,7 +282,7 @@ function DocCard({
             className="w-full py-2.5 text-xs uppercase tracking-widest bg-primary text-black font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-            {submitting ? "Submitting…" : "Submit for Review"}
+            {submitting ? tr("Submitting…") : tr("Submit for Review")}
           </button>
         </div>
       )}
@@ -288,6 +291,7 @@ function DocCard({
 }
 
 function ComplianceHoldScreen({ driverName, docs }: { driverName: string; docs: DocsResponse }) {
+  const tr = useTr();
   const expiredTypes = DOC_TYPES.filter(dt => {
     const days = daysUntil(docs.currentExpiries[dt]);
     return days !== null && days < 0;
@@ -299,21 +303,20 @@ function ComplianceHoldScreen({ driverName, docs }: { driverName: string; docs: 
         <div className="w-16 h-16 border border-red-900/40 bg-red-900/20 flex items-center justify-center mx-auto mb-6">
           <ShieldOff className="w-8 h-8 text-red-500" />
         </div>
-        <h2 className="text-2xl font-serif text-white mb-2">Account on Hold</h2>
+        <h2 className="text-2xl font-serif text-white mb-2">{tr("Account on Hold")}</h2>
         <p className="text-gray-400 text-sm mb-6 leading-relaxed">
-          Hello {driverName.split(" ")[0]}, your account has been placed on a compliance hold because one or more
-          required documents have expired. You cannot accept new rides until your documents are approved.
+          {tr("Hello {0}, your account has been placed on a compliance hold because one or more required documents have expired. You cannot accept new rides until your documents are approved.", driverName.split(" ")[0])}
         </p>
 
         {expiredTypes.length > 0 && (
           <div className="bg-red-900/10 border border-red-900/30 p-4 mb-6 text-left space-y-2">
-            <p className="text-xs uppercase tracking-widest text-red-500 mb-3">Expired Documents</p>
+            <p className="text-xs uppercase tracking-widest text-red-500 mb-3">{tr("Expired Documents")}</p>
             {expiredTypes.map(dt => (
               <div key={dt} className="flex items-center gap-2 text-sm text-gray-300">
                 <XCircle className="w-4 h-4 text-red-400 flex-shrink-0" />
-                {dt}
+                {tr(dt)}
                 {docs.currentExpiries[dt] && (
-                  <span className="text-gray-400 text-xs ml-auto">Expired {docs.currentExpiries[dt]}</span>
+                  <span className="text-gray-400 text-xs ml-auto">{tr("Expired {0}", docs.currentExpiries[dt])}</span>
                 )}
               </div>
             ))}
@@ -325,10 +328,10 @@ function ComplianceHoldScreen({ driverName, docs }: { driverName: string; docs: 
           className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-black text-sm font-semibold uppercase tracking-widest hover:bg-primary/90 transition-colors"
         >
           <Upload className="w-4 h-4" />
-          Upload Documents Now
+          {tr("Upload Documents Now")}
         </a>
         <p className="text-xs text-gray-400 mt-4">
-          Your hold will be lifted once an admin approves your renewed documents.
+          {tr("Your hold will be lifted once an admin approves your renewed documents.")}
         </p>
       </div>
     </div>
@@ -336,6 +339,7 @@ function ComplianceHoldScreen({ driverName, docs }: { driverName: string; docs: 
 }
 
 export default function DriverDocuments() {
+  const tr = useTr();
   const { driverRecord, isLoading: driverLoading } = useDriverStatus();
   const { token, user } = useAuth();
   const { toast } = useToast();
@@ -352,7 +356,7 @@ export default function DriverDocuments() {
     })
       .then(r => r.ok ? r.json() as Promise<DocsResponse> : Promise.reject(new Error("Failed to load")))
       .then(d => setDocs(d))
-      .catch(() => toast({ title: "Error", description: "Could not load document status.", variant: "destructive" }))
+      .catch(() => toast({ title: tr("Error"), description: tr("Could not load document status."), variant: "destructive" }))
       .finally(() => setLoading(false));
   };
 
@@ -366,7 +370,7 @@ export default function DriverDocuments() {
 
   if (driverLoading || loading) {
     return (
-      <PortalLayout title="Driver Portal" navItems={driverNavItems}>
+      <PortalLayout title={tr("Driver Portal")} navItems={driverNavItems}>
         <div className="flex items-center justify-center py-32">
           <Loader2 className="w-6 h-6 animate-spin text-primary" />
         </div>
@@ -375,7 +379,7 @@ export default function DriverDocuments() {
   }
 
   return (
-    <PortalLayout title="Driver Portal" navItems={driverNavItems}>
+    <PortalLayout title={tr("Driver Portal")} navItems={driverNavItems}>
       {/* Compliance hold full-page overlay */}
       {docs?.complianceHold && driverRecord && (
         <ComplianceHoldScreen driverName={user?.name ?? driverRecord.name} docs={docs} />
@@ -383,9 +387,9 @@ export default function DriverDocuments() {
 
       <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl mb-1">My Documents</h1>
+          <h1 className="font-serif text-2xl sm:text-3xl mb-1">{tr("My Documents")}</h1>
           <p className="text-muted-foreground text-sm">
-            Keep your compliance documents up to date. Upload renewals here before they expire.
+            {tr("Keep your compliance documents up to date. Upload renewals here before they expire.")}
           </p>
         </div>
         <button
@@ -393,17 +397,17 @@ export default function DriverDocuments() {
           className="self-start sm:self-auto flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground border border-border px-4 py-2 hover:text-foreground hover:border-foreground/30 transition-colors"
         >
           <RefreshCcw className="w-3.5 h-3.5" />
-          Refresh
+          {tr("Refresh")}
         </button>
       </div>
 
       {!driverRecord ? (
         <div className="bg-card border border-border p-8 text-center text-muted-foreground text-sm">
-          Driver profile not found.
+          {tr("Driver profile not found.")}
         </div>
       ) : !docs ? (
         <div className="bg-card border border-border p-8 text-center text-muted-foreground text-sm">
-          Could not load document status. Please refresh.
+          {tr("Could not load document status. Please refresh.")}
         </div>
       ) : (
         <div className="space-y-4">
@@ -420,11 +424,11 @@ export default function DriverDocuments() {
           ))}
 
           <div className="bg-card/50 border border-border/50 p-5 text-xs text-muted-foreground space-y-1.5">
-            <p className="font-medium text-foreground/60 uppercase tracking-widest text-[11px] mb-2">How it works</p>
-            <p>1. Upload a clear photo or PDF of your renewed document.</p>
-            <p>2. Optionally enter the new expiry date to help admin verification.</p>
-            <p>3. Your status changes to "Pending Admin Review" immediately.</p>
-            <p>4. Once approved, your expiry date is updated and the hold (if any) is lifted.</p>
+            <p className="font-medium text-foreground/60 uppercase tracking-widest text-[11px] mb-2">{tr("How it works")}</p>
+            <p>{tr("1. Upload a clear photo or PDF of your renewed document.")}</p>
+            <p>{tr("2. Optionally enter the new expiry date to help admin verification.")}</p>
+            <p>{tr("3. Your status changes to \"Pending Admin Review\" immediately.")}</p>
+            <p>{tr("4. Once approved, your expiry date is updated and the hold (if any) is lifted.")}</p>
           </div>
         </div>
       )}

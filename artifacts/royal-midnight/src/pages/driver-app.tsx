@@ -4,6 +4,7 @@ import { Download, Smartphone, ShieldCheck } from "lucide-react";
 import { PageSeo } from "@/components/PageSeo";
 import { Button } from "@/components/ui/button";
 import { API_BASE } from "@/lib/constants";
+import { useTr } from "@/lib/i18n";
 
 /**
  * Chauffeur app download page.
@@ -57,74 +58,73 @@ const STEPS = [
 ];
 
 export default function DriverApp() {
+  const tr = useTr();
   const { url, loading } = useDriverAppUrl();
 
   return (
     <div className="py-24 min-h-screen">
       <PageSeo
-        title="Chauffeur App for Android"
-        description="Download the Royal Midnight chauffeur app for Android to receive ride offers, manage trips and track your earnings."
+        title={tr("Chauffeur App for Android")}
+        description={tr("Download the Royal Midnight chauffeur app for Android to receive ride offers, manage trips and track your earnings.")}
         path="/driver-app"
       />
       <div className="container mx-auto max-w-3xl px-4">
         <div className="flex items-center gap-3 mb-4">
           <Smartphone className="w-8 h-8 text-primary" />
-          <h1 className="font-serif text-4xl md:text-5xl">Chauffeur App</h1>
+          <h1 className="font-serif text-4xl md:text-5xl">{tr("Chauffeur App")}</h1>
         </div>
         <p className="text-muted-foreground mb-10">
-          Receive ride offers, accept trips, follow the route and track your earnings. The app is for approved Royal
-          Midnight chauffeurs — new chauffeurs should{" "}
+          {tr("Receive ride offers, accept trips, follow the route and track your earnings. The app is for approved Royal Midnight chauffeurs — new chauffeurs should ")}
           <Link href="/driver/onboarding" className="text-primary underline underline-offset-2">
-            apply first
+            {tr("apply first")}
           </Link>
           .
         </p>
 
         <div className="bg-card border border-border rounded-lg p-6 mb-8">
-          <h2 className="font-serif text-2xl mb-2">Android</h2>
+          <h2 className="font-serif text-2xl mb-2">{tr("Android")}</h2>
           {loading ? (
-            <p className="text-sm text-muted-foreground">Loading download link…</p>
+            <p className="text-sm text-muted-foreground">{tr("Loading download link…")}</p>
           ) : url ? (
             <>
               <Button asChild size="lg" className="bg-primary text-black hover:bg-primary/90 w-full sm:w-auto">
                 <a href={url} target="_blank" rel="noopener noreferrer">
-                  <Download className="w-5 h-5 mr-2" /> Download for Android
+                  <Download className="w-5 h-5 mr-2" />{tr(" Download for Android")}
                 </a>
               </Button>
               <p className="text-xs text-muted-foreground mt-3">
-                Installing a newer version over the old one keeps you signed in.
+                {tr("Installing a newer version over the old one keeps you signed in.")}
               </p>
             </>
           ) : (
             <p className="text-sm text-muted-foreground">
-              The download link is not available right now. Please contact dispatch to receive the app.
+              {tr("The download link is not available right now. Please contact dispatch to receive the app.")}
             </p>
           )}
         </div>
 
         <div className="bg-card border border-border rounded-lg p-6 mb-8">
-          <h2 className="font-serif text-2xl mb-4">How to install</h2>
+          <h2 className="font-serif text-2xl mb-4">{tr("How to install")}</h2>
           <ol className="list-decimal pl-5 space-y-3 text-muted-foreground text-sm">
             {STEPS.map((step) => (
-              <li key={step}>{step}</li>
+              <li key={step}>{tr(step)}</li>
             ))}
           </ol>
           <p className="flex items-start gap-2 text-xs text-muted-foreground mt-5">
             <ShieldCheck className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-            Only install the app from this page. Royal Midnight will never send you the app from another website.
+            {tr("Only install the app from this page. Royal Midnight will never send you the app from another website.")}
           </p>
         </div>
 
         <div className="bg-card border border-border rounded-lg p-6">
           <h2 className="font-serif text-2xl mb-2 flex items-center gap-2">
-            <Smartphone className="w-5 h-5" /> iPhone
+            <Smartphone className="w-5 h-5" />{tr(" iPhone")}
           </h2>
           <p className="text-sm text-muted-foreground">
-            The iPhone version is coming soon. In the meantime, iPhone chauffeurs can manage their account from the{" "}
+            {tr("The iPhone version is coming soon. In the meantime, iPhone chauffeurs can manage their account from the ")}
             <Link href="/driver/dashboard" className="text-primary underline underline-offset-2">
-              chauffeur dashboard
-            </Link>{" "}
-            on this website.
+              {tr("chauffeur dashboard")}
+            </Link>{tr(" on this website.")}
           </p>
         </div>
       </div>

@@ -7,8 +7,10 @@ import { useTicketMessages, usePostTicketMessage } from "@/api/hooks";
 import { ScreenContainer } from "@/components/ScreenContainer";
 import { Card } from "@/components/Card";
 import { GoldButton } from "@/components/GoldButton";
+import { useTr } from "@/i18n";
 
 export default function TicketThreadScreen() {
+  const tr = useTr();
   const { ticketId } = useLocalSearchParams<{ ticketId: string }>();
   const id = Number(ticketId);
   const userId = useAuthStore((s) => s.user?.id);
@@ -22,7 +24,7 @@ export default function TicketThreadScreen() {
       await postMessage.mutateAsync(reply.trim());
       setReply("");
     } catch {
-      Alert.alert("Couldn't send", "Please check your connection and try again.");
+      Alert.alert(tr("Couldn't send"), tr("Please check your connection and try again."));
     }
   }
 
@@ -34,7 +36,7 @@ export default function TicketThreadScreen() {
           return (
             <Card key={msg.id} className={isMine ? "border-gold" : ""}>
               <Text className="text-[11px] uppercase text-muted mb-1">
-                {msg.authorRole === "admin" ? "Royal Midnight Support" : "You"} · {format(new Date(msg.createdAt), "MMM d, h:mm a")}
+                {msg.authorRole === "admin" ? tr("Royal Midnight Support") : tr("You")} · {format(new Date(msg.createdAt), "MMM d, h:mm a")}
               </Text>
               <Text className="text-white text-sm">{msg.message}</Text>
             </Card>
@@ -45,12 +47,12 @@ export default function TicketThreadScreen() {
           <TextInput
             value={reply}
             onChangeText={setReply}
-            placeholder="Type a reply…"
+            placeholder={tr("Type a reply…")}
             placeholderTextColor="#9ca3af"
             className="flex-1 rounded-md border border-border bg-surface px-4 py-3 text-white"
           />
         </View>
-        <GoldButton label="Send" onPress={handleSend} loading={postMessage.isPending} disabled={!reply.trim()} />
+        <GoldButton label={tr("Send")} onPress={handleSend} loading={postMessage.isPending} disabled={!reply.trim()} />
       </View>
     </ScreenContainer>
   );

@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { useTr } from "@/lib/i18n";
 
 export type CancellationPolicy = {
   canCancel: boolean;
@@ -41,6 +42,7 @@ export function GuestBookingActions({
   hasAccount?: boolean;
   onChanged: () => void;
 }) {
+  const tr = useTr();
   const { user, login } = useAuth();
   const [password, setPassword] = useState("");
   // The booking email is asked again before any change: the link alone is
@@ -71,10 +73,10 @@ export function GuestBookingActions({
         setAccountState("exists");
         return;
       }
-      setAccountError(data.error || "Could not create your account.");
+      setAccountError(data.error || tr("Could not create your account."));
       setAccountState("idle");
     } catch {
-      setAccountError("Network error. Please try again.");
+      setAccountError(tr("Network error. Please try again."));
       setAccountState("idle");
     }
   };
@@ -92,7 +94,7 @@ export function GuestBookingActions({
       if (!res.ok) throw new Error(data.error || "Could not cancel this reservation.");
       onChanged();
     } catch (err) {
-      setCancelError((err as Error).message);
+      setCancelError(tr((err as Error).message));
     } finally {
       setCancelling(false);
     }
@@ -107,30 +109,29 @@ export function GuestBookingActions({
         <div className="bg-[#0d0a04] border border-primary/15 p-6">
           {accountState === "done" ? (
             <p className="text-sm text-white">
-              Account created. You can find this ride any time under{" "}
-              <Link href="/passenger/rides" className="text-primary underline">My Rides</Link>.
+              {tr("Account created. You can find this ride any time under ")}
+              <Link href="/passenger/rides" className="text-primary underline">{tr("My Rides")}</Link>.
             </p>
           ) : accountState === "exists" ? (
             <p className="text-sm text-gray-300">
-              You already have an account with this email.{" "}
-              <Link href="/auth/login" className="text-primary underline">Sign in</Link> to see this ride with your other trips.
+              {tr("You already have an account with this email. ")}
+              <Link href="/auth/login" className="text-primary underline">{tr("Sign in")}</Link>{tr(" to see this ride with your other trips.")}
             </p>
           ) : (
             <div className="flex items-start gap-4">
               <Lock className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
               <div className="flex-1 space-y-3">
                 <div>
-                  <p className="text-sm text-white font-medium">Optional: save your details for next time</p>
+                  <p className="text-sm text-white font-medium">{tr("Optional: save your details for next time")}</p>
                   <p className="text-xs text-gray-400 mt-1">
-                    You don't need an account to manage this ride — this page and your confirmation email are enough.
-                    Set a password if you'd like all your trips in one place.
+                    {tr("You don't need an account to manage this ride — this page and your confirmation email are enough. Set a password if you'd like all your trips in one place.")}
                   </p>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <Input
                     type="email"
                     autoComplete="email"
-                    placeholder="Email used for this booking"
+                    placeholder={tr("Email used for this booking")}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="bg-white/4 border border-white/12 text-white rounded-none h-11 sm:max-w-xs"
@@ -138,7 +139,7 @@ export function GuestBookingActions({
                   <Input
                     type="password"
                     autoComplete="new-password"
-                    placeholder="Minimum 12 characters"
+                    placeholder={tr("Minimum 12 characters")}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="bg-white/4 border border-white/12 text-white rounded-none h-11 sm:max-w-xs"
@@ -149,10 +150,10 @@ export function GuestBookingActions({
                     disabled={password.length < 12 || !emailLooksValid || accountState === "saving"}
                     className="bg-primary text-black hover:bg-primary/90 rounded-none uppercase tracking-widest text-xs h-11"
                   >
-                    {accountState === "saving" ? <Loader2 className="w-4 h-4 animate-spin" /> : "Create Account"}
+                    {accountState === "saving" ? <Loader2 className="w-4 h-4 animate-spin" /> : tr("Create Account")}
                   </Button>
                 </div>
-                {accountError && <p className="text-xs text-red-400">{accountError}</p>}
+                {accountError && <p className="text-xs text-red-400">{tr(accountError)}</p>}
               </div>
             </div>
           )}
@@ -161,18 +162,18 @@ export function GuestBookingActions({
 
       {cancellation?.canCancel && (
         <div className="border border-white/8 p-6">
-          <p className="text-xs uppercase tracking-[0.3em] text-primary mb-2">Need to cancel?</p>
-          <p className="text-xs text-gray-400 mb-4">{cancellation.message}</p>
+          <p className="text-xs uppercase tracking-[0.3em] text-primary mb-2">{tr("Need to cancel?")}</p>
+          <p className="text-xs text-gray-400 mb-4">{tr(cancellation.message)}</p>
           <div className="mb-4">
             <Input
               type="email"
               autoComplete="email"
-              placeholder="Email used for this booking"
+              placeholder={tr("Email used for this booking")}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="bg-white/4 border border-white/12 text-white rounded-none h-11 sm:max-w-xs"
             />
-            <p className="text-[11px] text-gray-400 mt-1">For your security, confirm the email you booked with.</p>
+            <p className="text-[11px] text-gray-400 mt-1">{tr("For your security, confirm the email you booked with.")}</p>
           </div>
           <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -183,28 +184,27 @@ export function GuestBookingActions({
                 className="border-red-900/40 text-red-400 hover:bg-red-900/20 hover:text-red-300 rounded-none uppercase tracking-widest text-xs h-11"
               >
                 {cancelling ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <XCircle className="w-4 h-4 mr-2" />}
-                Cancel Reservation
+                {tr("Cancel Reservation")}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent className="bg-[#0d0d0d] border-white/15 text-white rounded-none">
               <AlertDialogHeader>
-                <AlertDialogTitle>Cancel this reservation?</AlertDialogTitle>
+                <AlertDialogTitle>{tr("Cancel this reservation?")}</AlertDialogTitle>
                 <AlertDialogDescription className="text-gray-400">
-                  {cancellation.feeAmount > 0
-                    ? `A cancellation fee of $${cancellation.feeAmount.toFixed(2)} applies. You will be refunded $${cancellation.netRefund.toFixed(2)}.`
-                    : `No fee applies. You will be refunded $${cancellation.netRefund.toFixed(2)}.`}
-                  {" "}This cannot be undone.
+                  {tr("{0} This cannot be undone.", cancellation.feeAmount > 0
+                    ? tr("A cancellation fee of ${0} applies. You will be refunded ${1}.", cancellation.feeAmount.toFixed(2), cancellation.netRefund.toFixed(2))
+                    : tr("No fee applies. You will be refunded ${0}.", cancellation.netRefund.toFixed(2)))}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel className="rounded-none">Keep my ride</AlertDialogCancel>
+                <AlertDialogCancel className="rounded-none">{tr("Keep my ride")}</AlertDialogCancel>
                 <AlertDialogAction onClick={cancelBooking} className="rounded-none bg-red-700 hover:bg-red-600 text-white">
-                  Yes, cancel
+                  {tr("Yes, cancel")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-          {cancelError && <p className="text-xs text-red-400 mt-3">{cancelError}</p>}
+          {cancelError && <p className="text-xs text-red-400 mt-3">{tr(cancelError)}</p>}
         </div>
       )}
     </div>

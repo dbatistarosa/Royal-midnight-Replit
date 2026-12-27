@@ -8,6 +8,7 @@ import {
 } from "@stripe/react-stripe-js";
 import { Button } from "@/components/ui/button";
 import { Loader2, Lock } from "lucide-react";
+import { currentLanguage, useTr } from "@/lib/i18n";
 
 const stripePromiseCache = new Map<string, ReturnType<typeof loadStripe>>();
 function getStripePromise(publishableKey: string) {
@@ -55,6 +56,7 @@ interface CheckoutFormProps {
 }
 
 function CheckoutForm({ amount, isTestMode, returnUrl, onSuccess, onProcessing, onError }: CheckoutFormProps) {
+  const tr = useTr();
   const stripe = useStripe();
   const elements = useElements();
   const [isProcessing, setIsProcessing] = useState(false);
@@ -70,8 +72,8 @@ function CheckoutForm({ amount, isTestMode, returnUrl, onSuccess, onProcessing, 
     if (stripeReady || loadError) return;
     const t = setTimeout(() => {
       setLoadError(
-        "The payment form could not load. This is usually a browser extension or ad-blocker blocking Stripe. " +
-        "Try again in a private window, or use the payment link we email you."
+        tr("The payment form could not load. This is usually a browser extension or ad-blocker blocking Stripe. ") +
+        tr("Try again in a private window, or use the payment link we email you.")
       );
     }, 12_000);
     return () => clearTimeout(t);
@@ -97,9 +99,9 @@ function CheckoutForm({ amount, isTestMode, returnUrl, onSuccess, onProcessing, 
       if (error) {
         // In test mode, append a helpful hint so the user knows to use test card numbers
         const hint = isTestMode && (error.code === "card_declined" || error.type === "card_error")
-          ? " (Test mode: use card 4242 4242 4242 4242, any future expiry, any CVC)"
+          ? tr(" (Test mode: use card 4242 4242 4242 4242, any future expiry, any CVC)")
           : "";
-        onError((error.message || "Payment failed. Please try again.") + hint);
+        onError((error.message || tr("Payment failed. Please try again.")) + hint);
       } else if (paymentIntent?.status === "succeeded" || paymentIntent?.status === "requires_capture") {
         // "succeeded" = immediate capture; "requires_capture" = manual-capture authorization hold
         // Both are success states — the card was validated and a hold placed.
@@ -111,14 +113,14 @@ function CheckoutForm({ amount, isTestMode, returnUrl, onSuccess, onProcessing, 
           onProcessing(paymentIntent.id);
         } else {
           setPendingMessage(
-            "Your payment is being processed. We'll confirm your booking by email once payment clears."
+            tr("Your payment is being processed. We'll confirm your booking by email once payment clears.")
           );
         }
       } else {
-        onError("Unexpected payment status. Please contact support.");
+        onError(tr("Unexpected payment status. Please contact support."));
       }
     } catch (err: unknown) {
-      onError(err instanceof Error ? err.message : "An unexpected error occurred.");
+      onError(err instanceof Error ? tr(err.message) : tr("An unexpected error occurred."));
     } finally {
       if (!navigating) setIsProcessing(false);
     }
@@ -128,7 +130,7 @@ function CheckoutForm({ amount, isTestMode, returnUrl, onSuccess, onProcessing, 
     return (
       <div className="flex items-start gap-3 rounded-none border border-primary/30 bg-primary/5 p-4 text-sm text-primary/90 leading-relaxed">
         <Loader2 className="w-4 h-4 animate-spin mt-0.5 shrink-0" />
-        <span>{pendingMessage}</span>
+        <span>{tr(pendingMessage)}</span>
       </div>
     );
   }
@@ -137,32 +139,32 @@ function CheckoutForm({ amount, isTestMode, returnUrl, onSuccess, onProcessing, 
     <div className="space-y-6">
       {isTestMode && (
         <div className="rounded-none border border-amber-500/60 bg-amber-500/10 px-4 py-3 text-sm text-amber-300 leading-snug">
-          <span className="font-semibold uppercase tracking-wide text-amber-400">Test mode active</span>
-          {" "}— use card number <span className="font-mono font-semibold">4242 4242 4242 4242</span>, any future expiry, any CVC.
+          <span className="font-semibold uppercase tracking-wide text-amber-400">{tr("Test mode active")}</span>
+          {tr(" — use card number ")}<span className="font-mono font-semibold">4242 4242 4242 4242</span>{tr(", any future expiry, any CVC.")}
         </div>
       )}
       {loadError && (
         <div className="rounded-none border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300 leading-relaxed">
-          {loadError}
+          {tr(loadError)}
         </div>
       )}
       {!stripeReady && !loadError && (
         <div className="flex items-center justify-center gap-2 py-8 text-sm text-gray-400">
           <Loader2 className="w-4 h-4 animate-spin" />
-          Loading payment form…
+          {tr("Loading payment form…")}
         </div>
       )}
       <PaymentElement
         onReady={() => { setStripeReady(true); setLoadError(null); }}
         onLoadError={(e) => {
           console.error("[payment] PaymentElement failed to load:", e.error);
-          setLoadError(e.error?.message || "The payment form could not load. Please refresh and try again.");
+          setLoadError(tr(e.error?.message) || tr("The payment form could not load. Please refresh and try again."));
         }}
       />
       <div className="flex items-center justify-between pt-4 border-t border-white/10">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Lock className="w-3.5 h-3.5" />
-          Secured by Stripe
+          {tr("Secured by Stripe")}
         </div>
         <Button
           type="button"
@@ -171,11 +173,11 @@ function CheckoutForm({ amount, isTestMode, returnUrl, onSuccess, onProcessing, 
           className="bg-primary text-black hover:bg-primary/90 font-medium uppercase tracking-widest text-sm px-10 py-6 rounded-none"
         >
           {isProcessing ? (
-            <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Processing...</>
+            <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr(" Processing...")}</>
           ) : !stripeReady ? (
-            <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Loading…</>
+            <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr(" Loading…")}</>
           ) : (
-            `Pay $${amount.toFixed(2)}`
+            tr("Pay ${0}", amount.toFixed(2))
           )}
         </Button>
       </div>
@@ -204,9 +206,12 @@ export function StripePaymentForm({
   onProcessing,
   onError,
 }: StripePaymentFormProps) {
+  const tr = useTr();
   const stripePromise = getStripePromise(publishableKey);
   const isTestMode = publishableKey.startsWith("pk_test_");
   const resolvedReturnUrl = returnUrl ?? window.location.href;
+  // Stripe fixes the language of a card form when it opens.
+  const [locale] = useState(currentLanguage);
   const [scriptBlocked, setScriptBlocked] = useState(false);
 
   // loadStripe resolves to null when js.stripe.com could not be fetched at all.
@@ -221,14 +226,13 @@ export function StripePaymentForm({
   if (scriptBlocked) {
     return (
       <div className="rounded-none border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300 leading-relaxed">
-        Stripe could not be reached, so the card form cannot be shown. An ad-blocker or privacy extension is the
-        usual cause. Try a private window, or ask us to email you a payment link instead.
+        {tr("Stripe could not be reached, so the card form cannot be shown. An ad-blocker or privacy extension is the usual cause. Try a private window, or ask us to email you a payment link instead.")}
       </div>
     );
   }
 
   return (
-    <Elements stripe={stripePromise} options={{ clientSecret, customerSessionClientSecret: customerSessionClientSecret ?? undefined, appearance }}>
+    <Elements stripe={stripePromise} options={{ clientSecret, customerSessionClientSecret: customerSessionClientSecret ?? undefined, appearance, locale }}>
       <CheckoutForm
         amount={amount}
         isTestMode={isTestMode}

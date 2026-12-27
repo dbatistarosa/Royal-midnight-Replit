@@ -47,8 +47,15 @@ function compilePatterns(source: Record<string, string>) {
   }));
 }
 
-function translate(language: Language, text: unknown, values: unknown[]): unknown {
-  if (typeof text !== "string") return text;
+/** The API sends this one in Spanish to everybody (api-server lib/compliance.ts). */
+const SPANISH_FROM_SERVER: Record<string, string> = {
+  "No puedes aceptar viajes porque tienes documentos pendientes por subir.":
+    "You can't accept trips because you have documents pending upload.",
+};
+
+function translate(language: Language, input: unknown, values: unknown[]): unknown {
+  if (typeof input !== "string") return input;
+  const text = Object.hasOwn(SPANISH_FROM_SERVER, input) ? SPANISH_FROM_SERVER[input] : input;
   if (language === "en") return fill(text, values);
   // Spaces around the text belong to the layout, not to the message.
   const key = text.trim();

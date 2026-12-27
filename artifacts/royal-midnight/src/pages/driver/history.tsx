@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { PortalLayout } from "@/components/layout/PortalLayout";
 import { LayoutDashboard, History, DollarSign, Star, User, Loader2, BarChart2, FileText, Car } from "lucide-react";
 import { useDriverStatus } from "@/contexts/driverStatus";
@@ -7,6 +7,7 @@ import { API_BASE } from "@/lib/constants";
 import { authHeaders } from "@/lib/authHeaders";
 import { driverNavItems } from "@/config/portalNav";
 import { formatFlorida } from "@/lib/floridaTime";
+import { useTr } from "@/lib/i18n";
 
 
 type BookingRow = {
@@ -38,6 +39,7 @@ function StarRating({ rating }: { rating: number }) {
 }
 
 export default function DriverHistory() {
+  const tr = useTr();
   const { driverRecord, isLoading: driverLoading } = useDriverStatus();
   const { token } = useAuth();
   const [bookings, setBookings] = useState<BookingRow[]>([]);
@@ -64,8 +66,8 @@ export default function DriverHistory() {
   const reviewMap = new Map(reviews.map(r => [r.bookingId, r]));
 
   return (
-    <PortalLayout title="Driver Portal" navItems={driverNavItems}>
-      <h1 className="font-serif text-2xl sm:text-3xl mb-6 sm:mb-8">Finished Trips</h1>
+    <PortalLayout title={tr("Driver Portal")} navItems={driverNavItems}>
+      <h1 className="font-serif text-2xl sm:text-3xl mb-6 sm:mb-8">{tr("Finished Trips")}</h1>
 
       {driverLoading || isLoading ? (
         <div className="flex items-center justify-center py-24">
@@ -77,14 +79,14 @@ export default function DriverHistory() {
             <table className="w-full text-sm text-left min-w-[700px]">
               <thead className="bg-background/50 border-b border-border">
                 <tr>
-                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Date</th>
-                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Passenger</th>
-                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Route</th>
-                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Status</th>
-                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs text-right">Earnings</th>
-                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs text-right">Tip</th>
-                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs text-right">Total</th>
-                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">Rating</th>
+                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Date")}</th>
+                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Passenger")}</th>
+                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Route")}</th>
+                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Status")}</th>
+                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs text-right">{tr("Earnings")}</th>
+                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs text-right">{tr("Tip")}</th>
+                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs text-right">{tr("Total")}</th>
+                  <th className="px-5 py-4 font-medium text-muted-foreground uppercase tracking-widest text-xs">{tr("Rating")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -103,7 +105,7 @@ export default function DriverHistory() {
                       </td>
                       <td className="px-5 py-4">
                         <span className={`px-2 py-1 border text-xs capitalize ${STATUS_COLORS[booking.status] ?? "text-muted-foreground bg-muted border-transparent"}`}>
-                          {booking.status}
+                          {tr(booking.status)}
                         </span>
                       </td>
                       <td className="px-5 py-4 text-right tabular-nums">
@@ -133,7 +135,7 @@ export default function DriverHistory() {
         </div>
       ) : (
         <div className="bg-card border border-border rounded-none p-12 text-center text-muted-foreground">
-          No trips yet.
+          {tr("No trips yet.")}
         </div>
       )}
     </PortalLayout>

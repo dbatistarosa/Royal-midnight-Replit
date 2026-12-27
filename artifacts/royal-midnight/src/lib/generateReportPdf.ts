@@ -1,3 +1,4 @@
+import { dateLocaleCode, tr } from "@/lib/i18n";
 /**
  * Client-side admin financial report PDF generator using jsPDF.
  * Generates a branded Royal Midnight financial summary PDF.
@@ -50,12 +51,12 @@ export async function generateReportPdf(data: ReportFinancialData): Promise<void
   doc.setFont("times", "bold");
   doc.setFontSize(26);
   doc.setTextColor(...gold);
-  doc.text("ROYAL MIDNIGHT", 48, 48);
+  doc.text(tr("ROYAL MIDNIGHT"), 48, 48);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(...muted);
-  doc.text("FINANCIAL REPORT", W - 48, 32, { align: "right" });
+  doc.text(tr("FINANCIAL REPORT"), W - 48, 32, { align: "right" });
   doc.setFontSize(11);
   doc.setTextColor(...white);
   doc.text(data.dateRangeLabel, W - 48, 50, { align: "right" });
@@ -65,7 +66,7 @@ export async function generateReportPdf(data: ReportFinancialData): Promise<void
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(...muted);
-  doc.text("FINANCIAL SUMMARY", 48, y);
+  doc.text(tr("FINANCIAL SUMMARY"), 48, y);
 
   doc.setDrawColor(...gold);
   doc.setLineWidth(0.5);
@@ -75,49 +76,49 @@ export async function generateReportPdf(data: ReportFinancialData): Promise<void
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(...muted);
-  doc.text(`Generated: ${new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}`, 48, y);
-  doc.text(`Period: ${data.dateRangeLabel}`, 48, y + 14);
-  doc.text(`Completed Rides: ${data.completedRides}`, 48, y + 28);
+  doc.text(tr("Generated: {0}", new Date().toLocaleDateString(dateLocaleCode(), { weekday: "long", year: "numeric", month: "long", day: "numeric" })), 48, y);
+  doc.text(tr("Period: {0}", tr(data.dateRangeLabel)), 48, y + 14);
+  doc.text(tr("Completed Rides: {0}", data.completedRides), 48, y + 28);
   y += 52;
 
   // ── Summary Cards ───────────────────────────────────────────────────────────
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(...muted);
-  doc.text("INCOME BREAKDOWN", 48, y);
+  doc.text(tr("INCOME BREAKDOWN"), 48, y);
   y += 16;
 
   const cardW = (W - 96 - 12) / 2;
   const cardH = 72;
   const cards: { label: string; value: string; sub: string; color: [number, number, number] }[] = [
     {
-      label: "TOTAL GROSS INCOME",
+      label: tr("TOTAL GROSS INCOME"),
       value: fmt$(data.totalGrossIncome),
-      sub: "All revenue charged to passengers",
+      sub: tr("All revenue charged to passengers"),
       color: gold,
     },
     {
-      label: "COMPANY NET INCOME",
+      label: tr("COMPANY NET INCOME"),
       value: fmt$(data.companyNetIncome),
-      sub: "After taxes, fees & commissions",
+      sub: tr("After taxes, fees & commissions"),
       color: green,
     },
     {
-      label: "TOTAL TAXES COLLECTED",
+      label: tr("TOTAL TAXES COLLECTED"),
       value: fmt$(data.totalTaxesCollected),
-      sub: `Florida tax @ ${fmtPct(data.taxRatePct)}`,
+      sub: tr("Florida tax @ {0}", fmtPct(data.taxRatePct)),
       color: blue,
     },
     {
-      label: "CC PROCESSING FEES",
+      label: tr("CC PROCESSING FEES"),
       value: fmt$(data.totalFeesCollected),
-      sub: `Processing fee @ ${fmtPct(data.ccFeePct)}`,
+      sub: tr("Processing fee @ {0}", fmtPct(data.ccFeePct)),
       color: amber,
     },
     {
-      label: "DRIVER COMMISSIONS",
+      label: tr("DRIVER COMMISSIONS"),
       value: fmt$(data.totalDriverCommissions),
-      sub: `Driver share @ ${fmtPct(data.commissionPct)} of subtotal`,
+      sub: tr("Driver share @ {0} of subtotal", fmtPct(data.commissionPct)),
       color: red,
     },
   ];
@@ -158,15 +159,15 @@ export async function generateReportPdf(data: ReportFinancialData): Promise<void
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(...muted);
-  doc.text("CALCULATION WATERFALL", 48, y);
+  doc.text(tr("CALCULATION WATERFALL"), 48, y);
   y += 16;
 
   const rows: { label: string; value: string; isDeduction?: boolean; isFinal?: boolean }[] = [
-    { label: "Gross Income (charged to passengers)", value: fmt$(data.totalGrossIncome) },
-    { label: `– Florida Taxes @ ${fmtPct(data.taxRatePct)}`, value: `(${fmt$(data.totalTaxesCollected)})`, isDeduction: true },
-    { label: `– CC Processing Fees @ ${fmtPct(data.ccFeePct)}`, value: `(${fmt$(data.totalFeesCollected)})`, isDeduction: true },
-    { label: `– Driver Commissions @ ${fmtPct(data.commissionPct)} of subtotal`, value: `(${fmt$(data.totalDriverCommissions)})`, isDeduction: true },
-    { label: "= Company Net Income", value: fmt$(data.companyNetIncome), isFinal: true },
+    { label: tr("Gross Income (charged to passengers)"), value: fmt$(data.totalGrossIncome) },
+    { label: tr("– Florida Taxes @ {0}", fmtPct(data.taxRatePct)), value: `(${fmt$(data.totalTaxesCollected)})`, isDeduction: true },
+    { label: tr("– CC Processing Fees @ {0}", fmtPct(data.ccFeePct)), value: `(${fmt$(data.totalFeesCollected)})`, isDeduction: true },
+    { label: tr("– Driver Commissions @ {0} of subtotal", fmtPct(data.commissionPct)), value: `(${fmt$(data.totalDriverCommissions)})`, isDeduction: true },
+    { label: tr("= Company Net Income"), value: fmt$(data.companyNetIncome), isFinal: true },
   ];
 
   doc.setFontSize(11);
@@ -193,8 +194,8 @@ export async function generateReportPdf(data: ReportFinancialData): Promise<void
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.setTextColor(...muted);
-  doc.text("Royal Midnight Transportation · Premium Chauffeured Services", W / 2, footerY, { align: "center" });
-  doc.text("Confidential — For internal use only.", W / 2, footerY + 13, { align: "center" });
+  doc.text(tr("Royal Midnight Transportation · Premium Chauffeured Services"), W / 2, footerY, { align: "center" });
+  doc.text(tr("Confidential — For internal use only."), W / 2, footerY + 13, { align: "center" });
 
   const filename = `royal-midnight-report-${new Date().toISOString().slice(0, 10)}.pdf`;
   doc.save(filename);

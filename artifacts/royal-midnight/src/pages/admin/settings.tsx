@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { adminNavItems } from "@/config/portalNav";
+import { useTr } from "@/lib/i18n";
 
 
 interface SettingField {
@@ -155,6 +156,7 @@ const EMPTY_CORP: CorporateForm = { companyName: "", contactName: "", email: "",
 type CorporateAccount = { id: number; name: string; email: string; phone: string | null; createdAt: string };
 
 function AdminSettingsInner() {
+  const tr = useTr();
   const { toast } = useToast();
   const { token, isAuthenticated } = useAuth();
   const [settings, setSettings] = useState<Record<string, string>>({});
@@ -214,7 +216,7 @@ function AdminSettingsInner() {
         }
         setEditValues(displayed);
       })
-      .catch(() => toast({ title: "Error", description: "Could not load settings.", variant: "destructive" }))
+      .catch(() => toast({ title: tr("Error"), description: tr("Could not load settings."), variant: "destructive" }))
       .finally(() => setIsLoading(false));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
@@ -236,7 +238,7 @@ function AdminSettingsInner() {
       const data = await res.json() as WebhookStatus;
       setWebhookStatus(data);
     } catch {
-      toast({ title: "Error", description: "Could not load Stripe status.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not load Stripe status."), variant: "destructive" });
     }
     setWebhookLoading(false);
   };
@@ -251,7 +253,7 @@ function AdminSettingsInner() {
       setWebhookRegResult(data);
       void loadWebhookStatus();
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not register webhook.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not register webhook."), variant: "destructive" });
     }
     setRegisteringWebhook(false);
   };
@@ -263,7 +265,7 @@ function AdminSettingsInner() {
       const data = await res.json() as EmailLog[];
       setEmailLogs(data);
     } catch {
-      toast({ title: "Error", description: "Could not load email logs.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not load email logs."), variant: "destructive" });
     }
     setEmailLogsLoading(false);
     setShowEmailLogs(true);
@@ -273,7 +275,7 @@ function AdminSettingsInner() {
     const raw = editValues[field.key] ?? "";
     const numVal = parseFloat(raw);
     if (isNaN(numVal) || numVal < field.min || numVal > field.max) {
-      toast({ title: "Invalid value", description: `${field.label} must be between ${field.min} and ${field.max}.`, variant: "destructive" });
+      toast({ title: tr("Invalid value"), description: tr("{0} must be between {1} and {2}.", tr(field.label), field.min, field.max), variant: "destructive" });
       return;
     }
 
@@ -289,9 +291,9 @@ function AdminSettingsInner() {
       });
       if (!res.ok) throw new Error("Save failed");
       setSettings(prev => ({ ...prev, [field.key]: storedValue }));
-      toast({ title: "Saved", description: `${field.label} updated successfully.` });
+      toast({ title: tr("Saved"), description: tr("{0} updated successfully.", tr(field.label)) });
     } catch {
-      toast({ title: "Error", description: "Could not save setting.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not save setting."), variant: "destructive" });
     }
     setSaving(null);
   };
@@ -308,25 +310,25 @@ function AdminSettingsInner() {
       });
       if (!res.ok) throw new Error("Save failed");
       setSettings(prev => ({ ...prev, [field.key]: value }));
-      toast({ title: "Saved", description: `${field.label} updated successfully.` });
+      toast({ title: tr("Saved"), description: tr("{0} updated successfully.", tr(field.label)) });
     } catch {
-      toast({ title: "Error", description: "Could not save setting.", variant: "destructive" });
+      toast({ title: tr("Error"), description: tr("Could not save setting."), variant: "destructive" });
     }
     setSaving(null);
   };
 
   const handleCreateAdmin = async () => {
     if (!adminForm.name || !adminForm.email || !adminForm.password) {
-      toast({ title: "Missing fields", description: "Name, email, and password are required.", variant: "destructive" });
+      toast({ title: tr("Missing fields"), description: tr("Name, email, and password are required."), variant: "destructive" });
       return;
     }
     if (adminForm.password !== adminForm.confirmPassword) {
-      toast({ title: "Passwords do not match", description: "Please re-enter matching passwords.", variant: "destructive" });
+      toast({ title: tr("Passwords do not match"), description: tr("Please re-enter matching passwords."), variant: "destructive" });
       return;
     }
     // Must match MIN_PASSWORD_LENGTH in the API's passwordPolicy.ts.
     if (adminForm.password.length < 12) {
-      toast({ title: "Password too short", description: "Password must be at least 12 characters.", variant: "destructive" });
+      toast({ title: tr("Password too short"), description: tr("Password must be at least 12 characters."), variant: "destructive" });
       return;
     }
     setAdminSaving(true);
@@ -339,25 +341,25 @@ function AdminSettingsInner() {
       if (!res.ok) { const e = await res.json() as { error?: string }; throw new Error(e.error ?? "Failed"); }
       setAdminCreated({ name: adminForm.name, email: adminForm.email });
       setAdminForm(EMPTY_ADMIN);
-      toast({ title: "Admin account created", description: `${adminForm.name} can now sign in.` });
+      toast({ title: tr("Admin account created"), description: tr("{0} can now sign in.", adminForm.name) });
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not create admin.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not create admin."), variant: "destructive" });
     }
     setAdminSaving(false);
   };
 
   const handleCreateCorporate = async () => {
     if (!corporateForm.companyName || !corporateForm.contactName || !corporateForm.email || !corporateForm.password) {
-      toast({ title: "Missing fields", description: "Company name, contact name, email, and password are required.", variant: "destructive" });
+      toast({ title: tr("Missing fields"), description: tr("Company name, contact name, email, and password are required."), variant: "destructive" });
       return;
     }
     if (corporateForm.password !== corporateForm.confirmPassword) {
-      toast({ title: "Passwords do not match", description: "Please re-enter matching passwords.", variant: "destructive" });
+      toast({ title: tr("Passwords do not match"), description: tr("Please re-enter matching passwords."), variant: "destructive" });
       return;
     }
     // Must match MIN_PASSWORD_LENGTH in the API's passwordPolicy.ts.
     if (corporateForm.password.length < 12) {
-      toast({ title: "Password too short", description: "Password must be at least 12 characters.", variant: "destructive" });
+      toast({ title: tr("Password too short"), description: tr("Password must be at least 12 characters."), variant: "destructive" });
       return;
     }
     setCorporateSaving(true);
@@ -378,19 +380,19 @@ function AdminSettingsInner() {
       setCorporateCreated({ email: corporateForm.email, companyName: corporateForm.companyName });
       setCorporateAccounts(prev => [...prev, created.user]);
       setCorporateForm(EMPTY_CORP);
-      toast({ title: "Corporate account created", description: `${corporateForm.companyName} can now sign in.` });
+      toast({ title: tr("Corporate account created"), description: tr("{0} can now sign in.", corporateForm.companyName) });
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Could not create account.", variant: "destructive" });
+      toast({ title: tr("Error"), description: err instanceof Error ? tr(err.message) : tr("Could not create account."), variant: "destructive" });
     }
     setCorporateSaving(false);
   };
 
   return (
-    <PortalLayout title="Royal Admin" navItems={adminNavItems}>
+    <PortalLayout title={tr("Royal Admin")} navItems={adminNavItems}>
       <div className="flex justify-between items-end mb-8 sm:mb-10">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl mb-1">System Settings</h1>
-          <p className="text-muted-foreground text-sm">Configure booking rules and pricing parameters.</p>
+          <h1 className="font-serif text-2xl sm:text-3xl mb-1">{tr("System Settings")}</h1>
+          <p className="text-muted-foreground text-sm">{tr("Configure booking rules and pricing parameters.")}</p>
         </div>
       </div>
 
@@ -410,9 +412,9 @@ function AdminSettingsInner() {
             return (
               <div key={field.key} className="bg-card border border-border rounded-lg p-6">
                 <div className="mb-4">
-                  <h3 className="font-medium text-foreground mb-1">{field.label}</h3>
-                  <p className="text-sm text-muted-foreground">{field.description}</p>
-                  <p className="text-xs text-primary mt-1">Current: <strong>{displayedStored}</strong></p>
+                  <h3 className="font-medium text-foreground mb-1">{tr(field.label)}</h3>
+                  <p className="text-sm text-muted-foreground">{tr(field.description)}</p>
+                  <p className="text-xs text-primary mt-1">{tr("Current: ")}<strong>{displayedStored}</strong></p>
                 </div>
 
                 <div className="flex items-center gap-3">
@@ -434,7 +436,7 @@ function AdminSettingsInner() {
                     size="sm"
                     className="bg-primary text-black hover:bg-primary/90"
                   >
-                    {saving === field.key ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4 mr-1" /> Save</>}
+                    {saving === field.key ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4 mr-1" />{tr(" Save")}</>}
                   </Button>
                 </div>
               </div>
@@ -442,8 +444,8 @@ function AdminSettingsInner() {
           })}
 
           <div className="bg-muted/30 border border-border rounded-lg p-5 text-sm text-muted-foreground">
-            <strong className="text-foreground block mb-1">Booking Lead Time</strong>
-            All pickup times are validated against Eastern Time (EST/EDT). Setting 2 hours means customers must book at least 2 hours before the desired pickup time.
+            <strong className="text-foreground block mb-1">{tr("Booking Lead Time")}</strong>
+            {tr("All pickup times are validated against Eastern Time (EST/EDT). Setting 2 hours means customers must book at least 2 hours before the desired pickup time.")}
           </div>
         </div>
       )}
@@ -452,10 +454,10 @@ function AdminSettingsInner() {
       <div className="mt-12">
         <div className="flex items-center gap-3 mb-6">
           <Building2 className="w-5 h-5 text-primary" />
-          <h2 className="font-serif text-2xl">Business Profile &amp; Social Links</h2>
+          <h2 className="font-serif text-2xl">{tr("Business Profile & Social Links")}</h2>
         </div>
         <p className="text-sm text-muted-foreground mb-6 max-w-2xl">
-          These links are shown publicly on royalmidnight.com (structured data used by Google and AI search). Leave blank to omit.
+          {tr("These links are shown publicly on royalmidnight.com (structured data used by Google and AI search). Leave blank to omit.")}
         </p>
         <div className="space-y-6 max-w-2xl">
           {SOCIAL_FIELDS.map(field => {
@@ -465,8 +467,8 @@ function AdminSettingsInner() {
             return (
               <div key={field.key} className="bg-card border border-border rounded-lg p-6">
                 <div className="mb-4">
-                  <h3 className="font-medium text-foreground mb-1">{field.label}</h3>
-                  {storedVal && <p className="text-xs text-primary mt-1">Current: <strong>{storedVal}</strong></p>}
+                  <h3 className="font-medium text-foreground mb-1">{tr(field.label)}</h3>
+                  {storedVal && <p className="text-xs text-primary mt-1">{tr("Current: ")}<strong>{storedVal}</strong></p>}
                 </div>
 
                 <div className="flex items-center gap-3">
@@ -483,7 +485,7 @@ function AdminSettingsInner() {
                     size="sm"
                     className="bg-primary text-black hover:bg-primary/90"
                   >
-                    {saving === field.key ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4 mr-1" /> Save</>}
+                    {saving === field.key ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4 mr-1" />{tr(" Save")}</>}
                   </Button>
                 </div>
               </div>
@@ -496,7 +498,7 @@ function AdminSettingsInner() {
       <div className="mt-12">
         <div className="flex items-center gap-3 mb-6">
           <UserPlus className="w-5 h-5 text-primary" />
-          <h2 className="font-serif text-2xl">Create Admin Account</h2>
+          <h2 className="font-serif text-2xl">{tr("Create Admin Account")}</h2>
         </div>
 
         {adminCreated && (
@@ -504,26 +506,26 @@ function AdminSettingsInner() {
             <CheckCircle2 className="w-5 h-5 text-green-400 shrink-0" />
             <div className="text-sm">
               <strong className="text-green-400">{adminCreated.name}</strong>
-              <span className="text-muted-foreground"> ({adminCreated.email}) can now sign in to the admin portal.</span>
+              <span className="text-muted-foreground">{tr(" ({0}) can now sign in to the admin portal.", adminCreated.email)}</span>
             </div>
-            <button onClick={() => setAdminCreated(null)} className="ml-auto text-muted-foreground hover:text-white text-xs uppercase tracking-widest">Dismiss</button>
+            <button onClick={() => setAdminCreated(null)} className="ml-auto text-muted-foreground hover:text-white text-xs uppercase tracking-widest">{tr("Dismiss")}</button>
           </div>
         )}
 
         <div className="bg-card border border-border rounded-none p-7">
-          <p className="text-sm text-muted-foreground mb-6">Admin accounts have full access to this portal, including booking management, driver oversight, and settings changes.</p>
+          <p className="text-sm text-muted-foreground mb-6">{tr("Admin accounts have full access to this portal, including booking management, driver oversight, and settings changes.")}</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">Full Name *</Label>
+              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">{tr("Full Name *")}</Label>
               <Input
                 value={adminForm.name}
                 onChange={e => setAdminForm(p => ({ ...p, name: e.target.value }))}
                 className="bg-white/5 border-white/10 text-white rounded-none h-10 text-sm"
-                placeholder="Sarah Martinez"
+                placeholder={tr("Sarah Martinez")}
               />
             </div>
             <div>
-              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">Email Address *</Label>
+              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">{tr("Email Address *")}</Label>
               <Input
                 type="email"
                 value={adminForm.email}
@@ -533,7 +535,7 @@ function AdminSettingsInner() {
               />
             </div>
             <div>
-              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">Phone (Optional)</Label>
+              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">{tr("Phone (Optional)")}</Label>
               <Input
                 value={adminForm.phone}
                 onChange={e => setAdminForm(p => ({ ...p, phone: e.target.value }))}
@@ -543,23 +545,23 @@ function AdminSettingsInner() {
             </div>
             <div />
             <div>
-              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">Password *</Label>
+              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">{tr("Password *")}</Label>
               <Input
                 type="password"
                 value={adminForm.password}
                 onChange={e => setAdminForm(p => ({ ...p, password: e.target.value }))}
                 className="bg-white/5 border-white/10 text-white rounded-none h-10 text-sm"
-                placeholder="Min. 12 characters"
+                placeholder={tr("Min. 12 characters")}
               />
             </div>
             <div>
-              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">Confirm Password *</Label>
+              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">{tr("Confirm Password *")}</Label>
               <Input
                 type="password"
                 value={adminForm.confirmPassword}
                 onChange={e => setAdminForm(p => ({ ...p, confirmPassword: e.target.value }))}
                 className="bg-white/5 border-white/10 text-white rounded-none h-10 text-sm"
-                placeholder="Repeat password"
+                placeholder={tr("Repeat password")}
               />
             </div>
           </div>
@@ -569,7 +571,7 @@ function AdminSettingsInner() {
               disabled={adminSaving}
               className="bg-primary text-black hover:bg-primary/90 rounded-none text-xs uppercase tracking-widest px-8 h-10"
             >
-              {adminSaving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Creating...</> : <><UserPlus className="w-4 h-4 mr-2" />Create Admin</>}
+              {adminSaving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr("Creating...")}</> : <><UserPlus className="w-4 h-4 mr-2" />{tr("Create Admin")}</>}
             </Button>
           </div>
         </div>
@@ -579,7 +581,7 @@ function AdminSettingsInner() {
       <div className="mt-12">
         <div className="flex items-center gap-3 mb-6">
           <Building2 className="w-5 h-5 text-primary" />
-          <h2 className="font-serif text-2xl">Corporate Accounts</h2>
+          <h2 className="font-serif text-2xl">{tr("Corporate Accounts")}</h2>
         </div>
 
         {corporateCreated && (
@@ -587,35 +589,35 @@ function AdminSettingsInner() {
             <CheckCircle2 className="w-5 h-5 text-green-400 shrink-0" />
             <div className="text-sm">
               <strong className="text-green-400">{corporateCreated.companyName}</strong>
-              <span className="text-muted-foreground"> ({corporateCreated.email}) can now sign in to the corporate portal.</span>
+              <span className="text-muted-foreground">{tr(" ({0}) can now sign in to the corporate portal.", corporateCreated.email)}</span>
             </div>
-            <button onClick={() => setCorporateCreated(null)} className="ml-auto text-muted-foreground hover:text-white text-xs uppercase tracking-widest">Dismiss</button>
+            <button onClick={() => setCorporateCreated(null)} className="ml-auto text-muted-foreground hover:text-white text-xs uppercase tracking-widest">{tr("Dismiss")}</button>
           </div>
         )}
 
         <div className="bg-card border border-border rounded-none p-7 mb-6">
-          <p className="text-sm text-muted-foreground mb-6">Create a portal login for a hotel, law firm, or business. Corporate accounts can book trips on behalf of their clients without payment at time of booking.</p>
+          <p className="text-sm text-muted-foreground mb-6">{tr("Create a portal login for a hotel, law firm, or business. Corporate accounts can book trips on behalf of their clients without payment at time of booking.")}</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">Company Name *</Label>
+              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">{tr("Company Name *")}</Label>
               <Input
                 value={corporateForm.companyName}
                 onChange={e => setCorporateForm(p => ({ ...p, companyName: e.target.value }))}
                 className="bg-white/5 border-white/10 text-white rounded-none h-10 text-sm"
-                placeholder="Acme Hotels"
+                placeholder={tr("Acme Hotels")}
               />
             </div>
             <div>
-              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">Contact Name *</Label>
+              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">{tr("Contact Name *")}</Label>
               <Input
                 value={corporateForm.contactName}
                 onChange={e => setCorporateForm(p => ({ ...p, contactName: e.target.value }))}
                 className="bg-white/5 border-white/10 text-white rounded-none h-10 text-sm"
-                placeholder="Concierge Manager"
+                placeholder={tr("Concierge Manager")}
               />
             </div>
             <div>
-              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">Email Address *</Label>
+              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">{tr("Email Address *")}</Label>
               <Input
                 type="email"
                 value={corporateForm.email}
@@ -625,7 +627,7 @@ function AdminSettingsInner() {
               />
             </div>
             <div>
-              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">Phone (Optional)</Label>
+              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">{tr("Phone (Optional)")}</Label>
               <Input
                 value={corporateForm.phone}
                 onChange={e => setCorporateForm(p => ({ ...p, phone: e.target.value }))}
@@ -634,23 +636,23 @@ function AdminSettingsInner() {
               />
             </div>
             <div>
-              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">Password *</Label>
+              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">{tr("Password *")}</Label>
               <Input
                 type="password"
                 value={corporateForm.password}
                 onChange={e => setCorporateForm(p => ({ ...p, password: e.target.value }))}
                 className="bg-white/5 border-white/10 text-white rounded-none h-10 text-sm"
-                placeholder="Min. 12 characters"
+                placeholder={tr("Min. 12 characters")}
               />
             </div>
             <div>
-              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">Confirm Password *</Label>
+              <Label className="text-gray-400 uppercase tracking-widest text-xs block mb-1.5">{tr("Confirm Password *")}</Label>
               <Input
                 type="password"
                 value={corporateForm.confirmPassword}
                 onChange={e => setCorporateForm(p => ({ ...p, confirmPassword: e.target.value }))}
                 className="bg-white/5 border-white/10 text-white rounded-none h-10 text-sm"
-                placeholder="Repeat password"
+                placeholder={tr("Repeat password")}
               />
             </div>
           </div>
@@ -660,7 +662,7 @@ function AdminSettingsInner() {
               disabled={corporateSaving}
               className="bg-primary text-black hover:bg-primary/90 rounded-none text-xs uppercase tracking-widest px-8 h-10"
             >
-              {corporateSaving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Creating...</> : <><Building2 className="w-4 h-4 mr-2" />Create Corporate Account</>}
+              {corporateSaving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr("Creating...")}</> : <><Building2 className="w-4 h-4 mr-2" />{tr("Create Corporate Account")}</>}
             </Button>
           </div>
         </div>
@@ -668,22 +670,22 @@ function AdminSettingsInner() {
         {/* List existing corporate accounts */}
         <div className="bg-card border border-border rounded-none overflow-hidden">
           <div className="px-6 py-4 border-b border-border">
-            <h3 className="text-sm font-medium uppercase tracking-widest text-muted-foreground">Existing Corporate Accounts</h3>
+            <h3 className="text-sm font-medium uppercase tracking-widest text-muted-foreground">{tr("Existing Corporate Accounts")}</h3>
           </div>
           {corporateLoading ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="w-5 h-5 text-primary animate-spin" />
             </div>
           ) : corporateAccounts.length === 0 ? (
-            <div className="px-6 py-8 text-center text-muted-foreground text-sm">No corporate accounts created yet.</div>
+            <div className="px-6 py-8 text-center text-muted-foreground text-sm">{tr("No corporate accounts created yet.")}</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left min-w-[400px]">
                 <thead className="bg-background/50 border-b border-border">
                   <tr>
-                    <th className="px-5 py-3 text-xs text-muted-foreground font-medium uppercase tracking-widest">Company / Contact</th>
-                    <th className="px-5 py-3 text-xs text-muted-foreground font-medium uppercase tracking-widest">Email</th>
-                    <th className="px-5 py-3 text-xs text-muted-foreground font-medium uppercase tracking-widest">Created</th>
+                    <th className="px-5 py-3 text-xs text-muted-foreground font-medium uppercase tracking-widest">{tr("Company / Contact")}</th>
+                    <th className="px-5 py-3 text-xs text-muted-foreground font-medium uppercase tracking-widest">{tr("Email")}</th>
+                    <th className="px-5 py-3 text-xs text-muted-foreground font-medium uppercase tracking-widest">{tr("Created")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -710,13 +712,12 @@ function AdminSettingsInner() {
       <div className="mt-12">
         <div className="flex items-center gap-3 mb-6">
           <Webhook className="w-5 h-5 text-primary" />
-          <h2 className="font-serif text-2xl">Stripe Integration</h2>
+          <h2 className="font-serif text-2xl">{tr("Stripe Integration")}</h2>
         </div>
 
         <div className="bg-card border border-border rounded-none p-7">
           <p className="text-sm text-muted-foreground mb-5">
-            The Stripe webhook enables automatic booking confirmation after payment.
-            Without it, bookings may stay stuck in "awaiting payment" even after successful payment.
+            {tr("The Stripe webhook enables automatic booking confirmation after payment. Without it, bookings may stay stuck in \"awaiting payment\" even after successful payment.")}
           </p>
 
           {!webhookStatus ? (
@@ -726,36 +727,36 @@ function AdminSettingsInner() {
               variant="outline"
               className="rounded-none text-xs uppercase tracking-widest border-white/20"
             >
-              {webhookLoading ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Loading...</> : <><RefreshCw className="w-4 h-4 mr-2" />Check Stripe Status</>}
+              {webhookLoading ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr("Loading...")}</> : <><RefreshCw className="w-4 h-4 mr-2" />{tr("Check Stripe Status")}</>}
             </Button>
           ) : (
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="bg-white/5 border border-white/10 p-4">
-                  <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1">Stripe Keys</p>
+                  <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1">{tr("Stripe Keys")}</p>
                   <p className={`text-sm font-medium ${webhookStatus.stripeConfigured ? "text-green-400" : "text-red-400"}`}>
-                    {webhookStatus.stripeConfigured ? "Configured" : "Missing"}
+                    {webhookStatus.stripeConfigured ? tr("Configured") : tr("Missing")}
                   </p>
                   {!webhookStatus.stripeConfigured && (
-                    <p className="text-xs text-muted-foreground mt-1">Set STRIPE_SECRET_KEY env var</p>
+                    <p className="text-xs text-muted-foreground mt-1">{tr("Set STRIPE_SECRET_KEY env var")}</p>
                   )}
                 </div>
                 <div className="bg-white/5 border border-white/10 p-4">
-                  <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1">Webhook Registered</p>
+                  <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1">{tr("Webhook Registered")}</p>
                   <p className={`text-sm font-medium ${webhookStatus.isRegistered ? "text-green-400" : "text-orange-400"}`}>
-                    {webhookStatus.isRegistered ? "Active" : "Not registered"}
+                    {webhookStatus.isRegistered ? tr("Active") : tr("Not registered")}
                   </p>
                 </div>
                 <div className="bg-white/5 border border-white/10 p-4">
-                  <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1">Signing Secret</p>
+                  <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1">{tr("Signing Secret")}</p>
                   <p className={`text-sm font-medium ${webhookStatus.webhookSecretSet ? "text-green-400" : "text-orange-400"}`}>
-                    {webhookStatus.webhookSecretSet ? "Set" : "Missing — set STRIPE_WEBHOOK_SECRET"}
+                    {webhookStatus.webhookSecretSet ? tr("Set") : tr("Missing — set STRIPE_WEBHOOK_SECRET")}
                   </p>
                 </div>
               </div>
 
               <div className="bg-white/5 border border-white/10 p-4">
-                <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1">Expected Webhook URL</p>
+                <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1">{tr("Expected Webhook URL")}</p>
                 <code className="text-xs text-primary break-all">{webhookStatus.expectedUrl}</code>
               </div>
 
@@ -763,8 +764,8 @@ function AdminSettingsInner() {
                 <div className="flex items-start gap-3 bg-orange-400/5 border border-orange-400/20 p-4">
                   <AlertTriangle className="w-4 h-4 text-orange-400 mt-0.5 shrink-0" />
                   <div className="text-sm">
-                    <p className="text-orange-400 font-medium mb-1">Webhook not registered</p>
-                    <p className="text-muted-foreground text-xs">Click the button below to automatically register the webhook in your Stripe dashboard.</p>
+                    <p className="text-orange-400 font-medium mb-1">{tr("Webhook not registered")}</p>
+                    <p className="text-muted-foreground text-xs">{tr("Click the button below to automatically register the webhook in your Stripe dashboard.")}</p>
                   </div>
                 </div>
               )}
@@ -772,12 +773,12 @@ function AdminSettingsInner() {
               {webhookRegResult && (
                 <div className={`border p-5 ${webhookRegResult.signingSecret ? "bg-green-400/5 border-green-400/20" : "bg-blue-400/5 border-blue-400/20"}`}>
                   <p className={`text-sm font-medium mb-1 ${webhookRegResult.signingSecret ? "text-green-400" : "text-blue-400"}`}>
-                    {webhookRegResult.message}
+                    {tr(webhookRegResult.message)}
                   </p>
                   {webhookRegResult.signingSecret && (
                     <div className="mt-3">
                       <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">
-                        Signing Secret — Copy and set as STRIPE_WEBHOOK_SECRET environment variable
+                        {tr("Signing Secret — Copy and set as STRIPE_WEBHOOK_SECRET environment variable")}
                       </p>
                       <div className="flex items-center gap-2">
                         <code className="text-xs text-primary bg-white/5 px-3 py-2 border border-white/10 break-all flex-1">
@@ -788,7 +789,7 @@ function AdminSettingsInner() {
                           variant="outline"
                           onClick={() => {
                             void navigator.clipboard.writeText(webhookRegResult.signingSecret ?? "");
-                            toast({ title: "Copied", description: "Signing secret copied to clipboard." });
+                            toast({ title: tr("Copied"), description: tr("Signing secret copied to clipboard.") });
                           }}
                           className="rounded-none border-white/20 shrink-0"
                         >
@@ -807,7 +808,7 @@ function AdminSettingsInner() {
                     disabled={registeringWebhook}
                     className="bg-primary text-black hover:bg-primary/90 rounded-none text-xs uppercase tracking-widest"
                   >
-                    {registeringWebhook ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Registering...</> : <><Webhook className="w-4 h-4 mr-2" />Register Webhook</>}
+                    {registeringWebhook ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr("Registering...")}</> : <><Webhook className="w-4 h-4 mr-2" />{tr("Register Webhook")}</>}
                   </Button>
                 )}
                 <Button
@@ -817,7 +818,7 @@ function AdminSettingsInner() {
                   className="rounded-none text-xs uppercase tracking-widest border-white/20"
                 >
                   {webhookLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
-                  Refresh
+                  {tr("Refresh")}
                 </Button>
                 <a
                   href="https://dashboard.stripe.com/webhooks"
@@ -826,7 +827,7 @@ function AdminSettingsInner() {
                   className="flex items-center gap-2 text-xs uppercase tracking-widest border border-white/20 text-muted-foreground hover:text-white hover:border-white/40 px-4 py-2 transition-colors"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  Stripe Dashboard
+                  {tr("Stripe Dashboard")}
                 </a>
               </div>
             </div>
@@ -838,23 +839,22 @@ function AdminSettingsInner() {
       <div className="mt-12 mb-12">
         <div className="flex items-center gap-3 mb-6">
           <Mail className="w-5 h-5 text-primary" />
-          <h2 className="font-serif text-2xl">Email Configuration</h2>
+          <h2 className="font-serif text-2xl">{tr("Email Configuration")}</h2>
         </div>
 
         <div className="bg-card border border-border rounded-none p-7 mb-6">
           <p className="text-sm text-muted-foreground mb-4">
-            Royal Midnight sends transactional emails for booking confirmations, driver assignments, and notifications.
-            Configure one of the following:
+            {tr("Royal Midnight sends transactional emails for booking confirmations, driver assignments, and notifications. Configure one of the following:")}
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
             <div className="bg-white/5 border border-white/10 p-5">
-              <p className="text-sm font-medium text-white mb-1">Option A — Resend (Recommended)</p>
-              <p className="text-xs text-muted-foreground mb-3">Create a free account at resend.com and add your API key.</p>
+              <p className="text-sm font-medium text-white mb-1">{tr("Option A — Resend (Recommended)")}</p>
+              <p className="text-xs text-muted-foreground mb-3">{tr("Create a free account at resend.com and add your API key.")}</p>
               <code className="text-xs text-primary">RESEND_API_KEY=re_xxxx</code>
             </div>
             <div className="bg-white/5 border border-white/10 p-5">
-              <p className="text-sm font-medium text-white mb-1">Option B — SMTP</p>
-              <p className="text-xs text-muted-foreground mb-3">Works with Gmail, SendGrid, Mailgun, etc.</p>
+              <p className="text-sm font-medium text-white mb-1">{tr("Option B — SMTP")}</p>
+              <p className="text-xs text-muted-foreground mb-3">{tr("Works with Gmail, SendGrid, Mailgun, etc.")}</p>
               <div className="space-y-1">
                 <code className="text-xs text-primary block">SMTP_HOST=smtp.gmail.com</code>
                 <code className="text-xs text-primary block">SMTP_PORT=587</code>
@@ -864,13 +864,12 @@ function AdminSettingsInner() {
             </div>
           </div>
           <p className="text-xs text-muted-foreground mb-6">
-            Also set <code className="text-primary">SMTP_FROM</code> (display name + address, e.g. "Royal Midnight &lt;noreply@yourdomain.com&gt;")
-            and <code className="text-primary">ADMIN_EMAIL</code> to receive admin notifications.
+            {tr("Also set ")}<code className="text-primary">SMTP_FROM</code>{tr(" (display name + address, e.g. \"Royal Midnight <noreply@yourdomain.com>\") and ")}<code className="text-primary">ADMIN_EMAIL</code>{tr(" to receive admin notifications.")}
           </p>
 
           {/* Test Email Send */}
           <div className="border-t border-white/10 pt-5">
-            <p className="text-sm font-medium text-white mb-3">Send Test Email</p>
+            <p className="text-sm font-medium text-white mb-3">{tr("Send Test Email")}</p>
             <div className="flex gap-3 items-start">
               <input
                 type="email"
@@ -893,12 +892,12 @@ function AdminSettingsInner() {
                     });
                     const data = await r.json() as { message?: string; error?: string };
                     if (r.ok) {
-                      toast({ title: "Test email sent", description: data.message ?? "Check your inbox." });
+                      toast({ title: tr("Test email sent"), description: tr(data.message) ?? tr("Check your inbox.") });
                     } else {
-                      toast({ title: "Failed", description: data.error ?? "Could not send test email.", variant: "destructive" });
+                      toast({ title: tr("Failed"), description: tr(data.error) ?? tr("Could not send test email."), variant: "destructive" });
                     }
                   } catch {
-                    toast({ title: "Error", description: "Network error sending test email.", variant: "destructive" });
+                    toast({ title: tr("Error"), description: tr("Network error sending test email."), variant: "destructive" });
                   } finally {
                     setTestEmailSending(false);
                   }
@@ -906,17 +905,17 @@ function AdminSettingsInner() {
                 disabled={testEmailSending || !testEmailTo}
                 className="rounded-none text-xs uppercase tracking-widest border-white/20 whitespace-nowrap"
               >
-                {testEmailSending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Send Test"}
+                {testEmailSending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : tr("Send Test")}
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground mt-2">Sends a sample booking confirmation to verify your email provider is working.</p>
+            <p className="text-xs text-muted-foreground mt-2">{tr("Sends a sample booking confirmation to verify your email provider is working.")}</p>
           </div>
         </div>
 
         {/* Email Audit Log */}
         <div className="bg-card border border-border rounded-none overflow-hidden">
           <div className="px-6 py-4 border-b border-border flex items-center justify-between">
-            <h3 className="text-sm font-medium uppercase tracking-widest text-muted-foreground">Email Audit Log</h3>
+            <h3 className="text-sm font-medium uppercase tracking-widest text-muted-foreground">{tr("Email Audit Log")}</h3>
             <Button
               size="sm"
               variant="outline"
@@ -930,23 +929,23 @@ function AdminSettingsInner() {
               disabled={emailLogsLoading}
               className="rounded-none text-xs uppercase tracking-widest border-white/20"
             >
-              {emailLogsLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : showEmailLogs ? "Hide" : "View Logs"}
+              {emailLogsLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : showEmailLogs ? tr("Hide") : tr("View Logs")}
             </Button>
           </div>
 
           {showEmailLogs && (
             emailLogs.length === 0 ? (
-              <div className="px-6 py-8 text-center text-muted-foreground text-sm">No email logs yet.</div>
+              <div className="px-6 py-8 text-center text-muted-foreground text-sm">{tr("No email logs yet.")}</div>
             ) : (
               <div className="overflow-x-auto max-h-96 overflow-y-auto">
                 <table className="w-full text-sm text-left min-w-[640px]">
                   <thead className="bg-background/50 border-b border-border sticky top-0">
                     <tr>
-                      <th className="px-4 py-3 text-xs text-muted-foreground font-medium uppercase tracking-widest">Date</th>
-                      <th className="px-4 py-3 text-xs text-muted-foreground font-medium uppercase tracking-widest">To</th>
-                      <th className="px-4 py-3 text-xs text-muted-foreground font-medium uppercase tracking-widest">Type</th>
-                      <th className="px-4 py-3 text-xs text-muted-foreground font-medium uppercase tracking-widest">Status</th>
-                      <th className="px-4 py-3 text-xs text-muted-foreground font-medium uppercase tracking-widest">Note</th>
+                      <th className="px-4 py-3 text-xs text-muted-foreground font-medium uppercase tracking-widest">{tr("Date")}</th>
+                      <th className="px-4 py-3 text-xs text-muted-foreground font-medium uppercase tracking-widest">{tr("To")}</th>
+                      <th className="px-4 py-3 text-xs text-muted-foreground font-medium uppercase tracking-widest">{tr("Type")}</th>
+                      <th className="px-4 py-3 text-xs text-muted-foreground font-medium uppercase tracking-widest">{tr("Status")}</th>
+                      <th className="px-4 py-3 text-xs text-muted-foreground font-medium uppercase tracking-widest">{tr("Note")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -956,16 +955,16 @@ function AdminSettingsInner() {
                           {format(new Date(log.sentAt), "MMM d, HH:mm")}
                         </td>
                         <td className="px-4 py-3 text-xs truncate max-w-[180px]">{log.to}</td>
-                        <td className="px-4 py-3 text-xs text-muted-foreground">{log.type.replace(/_/g, " ")}</td>
+                        <td className="px-4 py-3 text-xs text-muted-foreground">{tr(log.type.replace(/_/g, " "))}</td>
                         <td className="px-4 py-3">
                           <span className={`text-xs px-2 py-0.5 border uppercase tracking-widest ${
                             log.status === "sent" ? "text-green-400 border-green-400/20 bg-green-400/10" :
                             log.status === "failed" ? "text-red-400 border-red-400/20 bg-red-400/10" :
                             "text-orange-400 border-orange-400/20 bg-orange-400/10"
-                          }`}>{log.status}</span>
+                          }`}>{tr(log.status)}</span>
                         </td>
                         <td className="px-4 py-3 text-xs text-muted-foreground truncate max-w-[200px]">
-                          {log.error ?? "—"}
+                          {tr(log.error) ?? "—"}
                         </td>
                       </tr>
                     ))}

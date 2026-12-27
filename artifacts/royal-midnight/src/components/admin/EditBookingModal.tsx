@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { API_BASE } from "@/lib/constants";
 import { TripExtras, type TripExtra } from "@/components/TripExtrasAndCharter";
 import { FLORIDA_TIME_LABEL, floridaInputToIso, isoToFloridaInput } from "@/lib/floridaTime";
+import { useTr } from "@/lib/i18n";
 
 /**
  * Full reservation editing.
@@ -74,6 +75,7 @@ export function EditBookingModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const tr = useTr();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const paid = looksPaid(booking);
@@ -149,16 +151,16 @@ export function EditBookingModal({
       setSelectedAddon({});
       setAddonPreview(null);
       toast({
-        title: method === "card" ? "Add-ons charged" : "Invoice sent",
+        title: method === "card" ? tr("Add-ons charged") : tr("Invoice sent"),
         description: method === "card"
-          ? `$${(data?.charge?.total ?? 0).toFixed(2)} charged to the card on file.`
-          : `A $${(data?.charge?.total ?? 0).toFixed(2)} invoice was emailed to the passenger.`,
+          ? tr("${0} charged to the card on file.", (data?.charge?.total ?? 0).toFixed(2))
+          : tr("A ${0} invoice was emailed to the passenger.", (data?.charge?.total ?? 0).toFixed(2)),
       });
       onSaved();
     } catch (err) {
       toast({
-        title: "Could not add the extras",
-        description: err instanceof Error ? err.message : "Unexpected error.",
+        title: tr("Could not add the extras"),
+        description: err instanceof Error ? tr(err.message) : tr("Unexpected error."),
         variant: "destructive",
       });
     } finally {
@@ -187,7 +189,7 @@ export function EditBookingModal({
   const save = async () => {
     const pickupAt = floridaInputToIso(f.pickupAt);
     if (!pickupAt) {
-      toast({ title: "Check the pickup date", description: "That date and time could not be read.", variant: "destructive" });
+      toast({ title: tr("Check the pickup date"), description: tr("That date and time could not be read."), variant: "destructive" });
       return;
     }
 
@@ -225,19 +227,19 @@ export function EditBookingModal({
       const changed = result.changes?.length ?? 0;
 
       toast({
-        title: changed > 0 ? `Reservation updated — ${changed} change${changed === 1 ? "" : "s"}` : "Nothing to change",
+        title: changed > 0 ? tr("Reservation updated — {0} change{1}", changed, changed === 1 ? "" : "s") : tr("Nothing to change"),
         description: result.repricedFrom != null && result.booking?.priceQuoted != null
-          ? `Fare recalculated: $${result.repricedFrom.toFixed(2)} → $${result.booking.priceQuoted.toFixed(2)}.`
+          ? tr("Fare recalculated: ${0} → ${1}.", result.repricedFrom.toFixed(2), result.booking.priceQuoted.toFixed(2))
           : notifyPassenger && changed > 0
-            ? "The passenger has been emailed a summary of what changed."
+            ? tr("The passenger has been emailed a summary of what changed.")
             : undefined,
       });
       onSaved();
       onClose();
     } catch (err) {
       toast({
-        title: "Could not save reservation",
-        description: err instanceof Error ? err.message : "Unexpected error.",
+        title: tr("Could not save reservation"),
+        description: err instanceof Error ? tr(err.message) : tr("Unexpected error."),
         variant: "destructive",
       });
     } finally {
@@ -249,7 +251,7 @@ export function EditBookingModal({
     <div className="fixed inset-0 bg-black/80 flex items-start justify-center z-50 p-4 overflow-y-auto">
       <div className="bg-card border border-border w-full max-w-2xl my-8">
         <div className="flex items-center justify-between px-6 py-4 border-b border-border sticky top-0 bg-card z-10">
-          <h2 className="font-serif text-xl">Edit Reservation #{booking.id}</h2>
+          <h2 className="font-serif text-xl">{tr("Edit Reservation #{0}", booking.id)}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-white"><X className="w-5 h-5" /></button>
         </div>
 
@@ -258,55 +260,53 @@ export function EditBookingModal({
             <div className="flex items-start gap-2 border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-xs text-amber-200">
               <Lock className="w-4 h-4 mt-0.5 flex-shrink-0" />
               <span>
-                This reservation has been paid, so the addresses and vehicle class are locked — changing them would change
-                the fare on a card that has already been charged. Everything else can still be edited. To change the trip
-                itself, cancel and rebook.
+                {tr("This reservation has been paid, so the addresses and vehicle class are locked — changing them would change the fare on a card that has already been charged. Everything else can still be edited. To change the trip itself, cancel and rebook.")}
               </span>
             </div>
           )}
 
           <section>
-            <h3 className="text-sm uppercase tracking-widest text-primary mb-3">Schedule</h3>
+            <h3 className="text-sm uppercase tracking-widest text-primary mb-3">{tr("Schedule")}</h3>
             <div>
-              <label className={LABEL}>Pickup Date &amp; Time · {FLORIDA_TIME_LABEL}</label>
+              <label className={LABEL}>{tr("Pickup Date & Time · {0}", tr(FLORIDA_TIME_LABEL))}</label>
               <Input className={INPUT} type="datetime-local" value={f.pickupAt} onChange={e => set("pickupAt", e.target.value)} />
-              <p className="text-[11px] text-muted-foreground mt-1">Entered in your local time. Editable even on paid reservations.</p>
+              <p className="text-[11px] text-muted-foreground mt-1">{tr("Entered in your local time. Editable even on paid reservations.")}</p>
             </div>
           </section>
 
           <section>
             <h3 className="text-sm uppercase tracking-widest text-primary mb-3">
-              Itinerary {paid && <span className="text-amber-300/70 normal-case tracking-normal text-xs ml-1">— locked</span>}
+              {tr("Itinerary ")}{paid && <span className="text-amber-300/70 normal-case tracking-normal text-xs ml-1">{tr("— locked")}</span>}
             </h3>
             <div className="space-y-3">
               <div>
-                <label className={LABEL}>Pick-up Address</label>
+                <label className={LABEL}>{tr("Pick-up Address")}</label>
                 <Input className={INPUT} disabled={paid} value={f.pickupAddress} onChange={e => set("pickupAddress", e.target.value)} />
               </div>
               <div>
-                <label className={LABEL}>Drop-off Address</label>
+                <label className={LABEL}>{tr("Drop-off Address")}</label>
                 <Input className={INPUT} disabled={paid} value={f.dropoffAddress} onChange={e => set("dropoffAddress", e.target.value)} />
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className={LABEL}>Vehicle</label>
+                  <label className={LABEL}>{tr("Vehicle")}</label>
                   <select className={SELECT} disabled={paid} value={f.vehicleClass} onChange={e => set("vehicleClass", e.target.value)}>
-                    <option value="business">Business Class Sedan</option>
-                    <option value="suv">Premium SUV</option>
+                    <option value="business">{tr("Business Class Sedan")}</option>
+                    <option value="suv">{tr("Premium SUV")}</option>
                   </select>
                 </div>
                 <div>
-                  <label className={LABEL}>Passengers</label>
+                  <label className={LABEL}>{tr("Passengers")}</label>
                   <Input className={INPUT} inputMode="numeric" value={f.passengers} onChange={e => set("passengers", e.target.value.replace(/\D/g, "").slice(0, 2))} />
                 </div>
                 <div>
-                  <label className={LABEL}>Luggage</label>
+                  <label className={LABEL}>{tr("Luggage")}</label>
                   <Input className={INPUT} inputMode="numeric" value={f.luggageCount} onChange={e => set("luggageCount", e.target.value.replace(/\D/g, "").slice(0, 2))} />
                 </div>
               </div>
               {!paid && (
                 <p className="text-[11px] text-muted-foreground">
-                  Changing an address or the vehicle recalculates the fare with the same engine the booking form uses.
+                  {tr("Changing an address or the vehicle recalculates the fare with the same engine the booking form uses.")}
                 </p>
               )}
             </div>
@@ -315,7 +315,7 @@ export function EditBookingModal({
           {paid && (
             <section>
               <h3 className="text-sm uppercase tracking-widest text-primary mb-3 flex items-center gap-1.5">
-                <PackagePlus className="w-3.5 h-3.5" /> Add-ons
+                <PackagePlus className="w-3.5 h-3.5" />{tr(" Add-ons")}
               </h3>
 
               <TripExtras extras={currentExtras} audience="admin" />
@@ -337,7 +337,7 @@ export function EditBookingModal({
                             })}
                             className="accent-primary shrink-0"
                           />
-                          <span className="text-sm text-white truncate">{extra.name}</span>
+                          <span className="text-sm text-white truncate">{tr(extra.name)}</span>
                           <span className="text-xs text-muted-foreground shrink-0">${extra.price.toFixed(2)}</span>
                         </label>
                         {qty > 0 && (
@@ -359,12 +359,12 @@ export function EditBookingModal({
               {selectedAddonList.length > 0 && (
                 <div className="mt-3 border border-primary/30 bg-primary/5 px-4 py-3">
                   {addonPreviewLoading ? (
-                    <p className="text-xs text-muted-foreground flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" />Pricing…</p>
+                    <p className="text-xs text-muted-foreground flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" />{tr("Pricing…")}</p>
                   ) : addonPreview ? (
                     <>
                       <p className="text-sm text-white">
-                        This will add <strong className="text-primary">${addonPreview.total.toFixed(2)}</strong>
-                        {" "}(${addonPreview.extrasTotal.toFixed(2)} + tax &amp; card fee) to the total.
+                        {tr("This will add ")}<strong className="text-primary">${addonPreview.total.toFixed(2)}</strong>
+                        {tr(" (${0} + tax & card fee) to the total.", addonPreview.extrasTotal.toFixed(2))}
                       </p>
                       <div className="flex flex-wrap gap-2 mt-3">
                         {addonPreview.hasCardOnFile ? (
@@ -374,8 +374,8 @@ export function EditBookingModal({
                             className="bg-primary text-black hover:bg-primary/90 rounded-none text-xs uppercase tracking-widest px-4 h-9"
                           >
                             {addonSubmitting === "card"
-                              ? <><Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />Charging…</>
-                              : <><CreditCard className="w-3.5 h-3.5 mr-1.5" />Charge ${addonPreview.total.toFixed(2)} to card on file</>}
+                              ? <><Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />{tr("Charging…")}</>
+                              : <><CreditCard className="w-3.5 h-3.5 mr-1.5" />{tr("Charge ${0} to card on file", addonPreview.total.toFixed(2))}</>}
                           </Button>
                         ) : (
                           <Button
@@ -384,19 +384,19 @@ export function EditBookingModal({
                             className="bg-primary text-black hover:bg-primary/90 rounded-none text-xs uppercase tracking-widest px-4 h-9"
                           >
                             {addonSubmitting === "invoice"
-                              ? <><Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />Sending…</>
-                              : <><Send className="w-3.5 h-3.5 mr-1.5" />Send ${addonPreview.total.toFixed(2)} invoice by email</>}
+                              ? <><Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />{tr("Sending…")}</>
+                              : <><Send className="w-3.5 h-3.5 mr-1.5" />{tr("Send ${0} invoice by email", addonPreview.total.toFixed(2))}</>}
                           </Button>
                         )}
                       </div>
                       {!addonPreview.hasCardOnFile && (
                         <p className="text-[11px] text-amber-300/80 mt-2">
-                          No saved card on file for this passenger — this sends a one-off Stripe invoice for just the add-ons instead of charging automatically.
+                          {tr("No saved card on file for this passenger — this sends a one-off Stripe invoice for just the add-ons instead of charging automatically.")}
                         </p>
                       )}
                     </>
                   ) : (
-                    <p className="text-xs text-red-400">Could not price these add-ons. Try again.</p>
+                    <p className="text-xs text-red-400">{tr("Could not price these add-ons. Try again.")}</p>
                   )}
                 </div>
               )}
@@ -404,27 +404,27 @@ export function EditBookingModal({
           )}
 
           <section>
-            <h3 className="text-sm uppercase tracking-widest text-primary mb-3">Passenger</h3>
+            <h3 className="text-sm uppercase tracking-widest text-primary mb-3">{tr("Passenger")}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className={LABEL}>Name</label>
+                <label className={LABEL}>{tr("Name")}</label>
                 <Input className={INPUT} value={f.passengerName} onChange={e => set("passengerName", e.target.value)} />
               </div>
               <div>
-                <label className={LABEL}>Phone</label>
+                <label className={LABEL}>{tr("Phone")}</label>
                 <Input className={INPUT} value={f.passengerPhone} onChange={e => set("passengerPhone", e.target.value)} />
               </div>
               <div>
-                <label className={LABEL}>Email</label>
+                <label className={LABEL}>{tr("Email")}</label>
                 <Input className={INPUT} type="email" value={f.passengerEmail} onChange={e => set("passengerEmail", e.target.value)} />
               </div>
               <div>
-                <label className={LABEL}>Flight</label>
-                <Input className={INPUT} placeholder="AA1234" value={f.flightNumber} onChange={e => set("flightNumber", e.target.value)} />
+                <label className={LABEL}>{tr("Flight")}</label>
+                <Input className={INPUT} placeholder={tr("AA1234")} value={f.flightNumber} onChange={e => set("flightNumber", e.target.value)} />
               </div>
             </div>
             <div className="mt-3">
-              <label className={LABEL}>Special Requests</label>
+              <label className={LABEL}>{tr("Special Requests")}</label>
               <textarea
                 className="w-full bg-white/5 border border-white/10 text-sm text-white p-3 resize-none focus:outline-none focus:border-primary placeholder:text-gray-600"
                 rows={2}
@@ -437,9 +437,9 @@ export function EditBookingModal({
           <label className={`flex items-start gap-3 border px-4 py-3 cursor-pointer transition-colors ${notifyPassenger ? "border-primary/50 bg-primary/5" : "border-white/12 hover:border-white/25"}`}>
             <input type="checkbox" checked={notifyPassenger} onChange={e => setNotifyPassenger(e.target.checked)} className="accent-primary mt-0.5" />
             <span>
-              <span className="text-sm text-white flex items-center gap-1.5"><Mail className="w-3.5 h-3.5 text-primary" />Email the passenger what changed</span>
+              <span className="text-sm text-white flex items-center gap-1.5"><Mail className="w-3.5 h-3.5 text-primary" />{tr("Email the passenger what changed")}</span>
               <span className="block text-xs text-gray-500 mt-0.5">
-                Sends only the fields that actually changed, old value beside new. Off means they are never told.
+                {tr("Sends only the fields that actually changed, old value beside new. Off means they are never told.")}
               </span>
             </span>
           </label>
@@ -447,15 +447,15 @@ export function EditBookingModal({
           {!notifyPassenger && (
             <p className="flex items-start gap-2 text-[11px] text-amber-300/80">
               <AlertTriangle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
-              Changing a pickup time without telling the passenger is how a ride gets missed.
+              {tr("Changing a pickup time without telling the passenger is how a ride gets missed.")}
             </p>
           )}
         </div>
 
         <div className="flex justify-end gap-3 px-6 py-4 border-t border-border sticky bottom-0 bg-card">
-          <Button variant="outline" onClick={onClose} className="rounded-none border-white/20 text-xs uppercase tracking-widest px-6">Cancel</Button>
+          <Button variant="outline" onClick={onClose} className="rounded-none border-white/20 text-xs uppercase tracking-widest px-6">{tr("Cancel")}</Button>
           <Button onClick={() => void save()} disabled={saving} className="bg-primary text-black hover:bg-primary/90 rounded-none text-xs uppercase tracking-widest px-6">
-            {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Saving…</> : <><Save className="w-4 h-4 mr-2" />Save Changes</>}
+            {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />{tr("Saving…")}</> : <><Save className="w-4 h-4 mr-2" />{tr("Save Changes")}</>}
           </Button>
         </div>
       </div>

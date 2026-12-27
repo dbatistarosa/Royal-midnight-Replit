@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { STATUS_COLORS } from "@/lib/constants";
 import { corporateNavItems } from "@/config/portalNav";
 import { formatFlorida } from "@/lib/floridaTime";
+import { useTr } from "@/lib/i18n";
 
 
 type Booking = {
@@ -23,6 +24,7 @@ type Booking = {
 };
 
 function CorporateDashboardInner() {
+  const tr = useTr();
   const { user, token, isAuthenticated } = useAuth();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -43,16 +45,16 @@ function CorporateDashboardInner() {
   const [companyName, contactName] = (user?.name ?? "").split(" — ");
 
   return (
-    <PortalLayout title="Corporate Portal" navItems={corporateNavItems}>
+    <PortalLayout title={tr("Corporate Portal")} navItems={corporateNavItems}>
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end mb-8 gap-3">
         <div>
-          <p className="text-xs uppercase tracking-widest text-primary mb-1">Corporate Account</p>
+          <p className="text-xs uppercase tracking-widest text-primary mb-1">{tr("Corporate Account")}</p>
           <h1 className="font-serif text-2xl sm:text-3xl mb-1">{companyName || user?.name}</h1>
-          {contactName && <p className="text-muted-foreground text-sm">Contact: {contactName}</p>}
+          {contactName && <p className="text-muted-foreground text-sm">{tr("Contact: {0}", contactName)}</p>}
         </div>
         <Button asChild className="bg-primary text-black hover:bg-primary/90 rounded-none uppercase tracking-widest text-xs px-6 min-h-[44px]">
           <Link href="/corporate/book">
-            <Plus className="w-4 h-4 mr-2" /> Book a Trip
+            <Plus className="w-4 h-4 mr-2" />{tr(" Book a Trip")}
           </Link>
         </Button>
       </div>
@@ -65,7 +67,7 @@ function CorporateDashboardInner() {
             </div>
           </div>
           <div>
-            <p className="text-muted-foreground text-xs uppercase tracking-widest mb-1">Total Bookings</p>
+            <p className="text-muted-foreground text-xs uppercase tracking-widest mb-1">{tr("Total Bookings")}</p>
             <p className="text-3xl font-serif">{bookings.length}</p>
           </div>
         </div>
@@ -77,7 +79,7 @@ function CorporateDashboardInner() {
             </div>
           </div>
           <div>
-            <p className="text-muted-foreground text-xs uppercase tracking-widest mb-1">Upcoming Trips</p>
+            <p className="text-muted-foreground text-xs uppercase tracking-widest mb-1">{tr("Upcoming Trips")}</p>
             <p className="text-3xl font-serif">{upcoming.length}</p>
           </div>
         </div>
@@ -89,16 +91,16 @@ function CorporateDashboardInner() {
             </div>
           </div>
           <div>
-            <p className="text-muted-foreground text-xs uppercase tracking-widest mb-1">Completed Trips</p>
+            <p className="text-muted-foreground text-xs uppercase tracking-widest mb-1">{tr("Completed Trips")}</p>
             <p className="text-3xl font-serif">{bookings.filter(b => b.status === "completed").length}</p>
           </div>
         </div>
       </div>
 
       <div className="mb-6 flex justify-between items-center">
-        <h2 className="font-serif text-xl">Upcoming Trips</h2>
+        <h2 className="font-serif text-xl">{tr("Upcoming Trips")}</h2>
         <Link href="/corporate/bookings" className="text-xs text-primary hover:text-primary/80 uppercase tracking-widest">
-          View all
+          {tr("View all")}
         </Link>
       </div>
 
@@ -109,10 +111,10 @@ function CorporateDashboardInner() {
       ) : upcoming.length === 0 ? (
         <div className="bg-card border border-border p-10 text-center">
           <Car className="w-10 h-10 text-muted-foreground mx-auto mb-4 opacity-40" />
-          <p className="text-muted-foreground text-sm mb-4">No upcoming trips scheduled.</p>
+          <p className="text-muted-foreground text-sm mb-4">{tr("No upcoming trips scheduled.")}</p>
           <Button asChild className="bg-primary text-black hover:bg-primary/90 rounded-none uppercase tracking-widest text-xs px-6 min-h-[44px]">
             <Link href="/corporate/book">
-              Schedule a Trip
+              {tr("Schedule a Trip")}
             </Link>
           </Button>
         </div>
@@ -123,9 +125,9 @@ function CorporateDashboardInner() {
               <div className="bg-card border border-border p-5 flex flex-col sm:flex-row sm:items-center gap-4 hover:bg-white/5 transition-colors cursor-pointer">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-3 mb-2">
-                    <span className="text-xs font-mono text-muted-foreground">RM-{String(b.id).padStart(6, "0")}</span>
+                    <span className="text-xs font-mono text-muted-foreground">{tr("RM-{0}", String(b.id).padStart(6, "0"))}</span>
                     <span className={`text-xs px-2 py-0.5 rounded-full border ${STATUS_COLORS[b.status] ?? "bg-gray-500/10 text-gray-400 border-gray-500/20"}`}>
-                      {b.status.replace("_", " ").toUpperCase()}
+                      {tr(b.status.replace("_", " ").toUpperCase())}
                     </span>
                   </div>
                   <p className="font-medium text-sm mb-1">{b.passengerName}</p>

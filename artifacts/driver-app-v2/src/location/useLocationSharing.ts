@@ -1,8 +1,10 @@
 import { useCallback, useState } from "react";
 import { Alert } from "react-native";
 import { startLocationSharing, stopLocationSharing } from "@/location/locationTask";
+import { useTr } from "@/i18n";
 
 export function useLocationSharing() {
+  const tr = useTr();
   const [isSharing, setIsSharing] = useState(false);
   const [needsAlwaysUpgrade, setNeedsAlwaysUpgrade] = useState(false);
 
@@ -10,8 +12,8 @@ export function useLocationSharing() {
     const result = await startLocationSharing();
     if (!result.ok) {
       Alert.alert(
-        "Location required",
-        "Royal Midnight needs location access to show you ride offers and share your position with dispatch. Please enable it in Settings.",
+        tr("Location required"),
+        tr("Royal Midnight needs location access to show you ride offers and share your position with dispatch. Please enable it in Settings."),
       );
       return false;
     }
@@ -24,8 +26,8 @@ export function useLocationSharing() {
     // start() would always see the value from before this call.
     if (upgrade) {
       Alert.alert(
-        "Limited background tracking",
-        "Location is only shared while Royal Midnight is open. For dispatch to track you when the app is backgrounded or the screen is locked, set Location permission to \"Always\" in Settings.",
+        tr("Limited background tracking"),
+        tr("Location is only shared while Royal Midnight is open. For dispatch to track you when the app is backgrounded or the screen is locked, set Location permission to \"Always\" in Settings."),
       );
     }
     return true;

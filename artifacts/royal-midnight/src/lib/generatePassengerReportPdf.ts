@@ -1,4 +1,5 @@
 import { FLORIDA_TIME_ZONE } from "@/lib/floridaTime";
+import { dateLocaleCode, tr } from "@/lib/i18n";
 export type PassengerTrip = {
   id: number;
   pickupAddress: string;
@@ -25,6 +26,7 @@ const fmt$ = (n: number) => `$${n.toFixed(2)}`;
 export async function generatePassengerReportPdf(data: PassengerReportData): Promise<void> {
   const { jsPDF } = await import("jspdf");
 
+  const locale = dateLocaleCode();
   const doc = new jsPDF({ unit: "pt", format: "letter" });
 
   const gold = [201, 168, 76] as [number, number, number];
@@ -48,12 +50,12 @@ export async function generatePassengerReportPdf(data: PassengerReportData): Pro
   doc.setFont("times", "bold");
   doc.setFontSize(26);
   doc.setTextColor(...gold);
-  doc.text("ROYAL MIDNIGHT", 48, 48);
+  doc.text(tr("ROYAL MIDNIGHT"), 48, 48);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(...muted);
-  doc.text("TRAVEL REPORT", W - 48, 32, { align: "right" });
+  doc.text(tr("TRAVEL REPORT"), W - 48, 32, { align: "right" });
   doc.setFontSize(11);
   doc.setTextColor(...white);
   doc.text(data.dateRangeLabel, W - 48, 50, { align: "right" });
@@ -62,7 +64,7 @@ export async function generatePassengerReportPdf(data: PassengerReportData): Pro
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(...muted);
-  doc.text("TRIP SUMMARY", 48, y);
+  doc.text(tr("TRIP SUMMARY"), 48, y);
   doc.setDrawColor(...gold);
   doc.setLineWidth(0.5);
   doc.line(48, y + 6, W - 48, y + 6);
@@ -71,17 +73,17 @@ export async function generatePassengerReportPdf(data: PassengerReportData): Pro
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(...muted);
-  doc.text(`Generated: ${new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}`, 48, y);
-  doc.text(`Passenger: ${data.passengerName}`, 48, y + 14);
-  doc.text(`Period: ${data.dateRangeLabel}`, 48, y + 28);
+  doc.text(tr("Generated: {0}", new Date().toLocaleDateString(locale, { weekday: "long", year: "numeric", month: "long", day: "numeric" })), 48, y);
+  doc.text(tr("Passenger: {0}", data.passengerName), 48, y + 14);
+  doc.text(tr("Period: {0}", tr(data.dateRangeLabel)), 48, y + 28);
   y += 52;
 
   const cardW = (W - 96 - 24) / 3;
   const cardH = 72;
   const summaryCards = [
-    { label: "TOTAL SPENT", value: fmt$(data.totalSpent), sub: "All completed trips", color: gold },
-    { label: "TRIPS TAKEN", value: String(data.tripCount), sub: "Completed rides", color: green },
-    { label: "AVG COST / TRIP", value: fmt$(data.avgCostPerTrip), sub: "Period average", color: muted },
+    { label: tr("TOTAL SPENT"), value: fmt$(data.totalSpent), sub: tr("All completed trips"), color: gold },
+    { label: tr("TRIPS TAKEN"), value: String(data.tripCount), sub: tr("Completed rides"), color: green },
+    { label: tr("AVG COST / TRIP"), value: fmt$(data.avgCostPerTrip), sub: tr("Period average"), color: muted },
   ];
 
   let col = 0;
@@ -114,7 +116,7 @@ export async function generatePassengerReportPdf(data: PassengerReportData): Pro
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9);
     doc.setTextColor(...muted);
-    doc.text("TRIP DETAIL", 48, y);
+    doc.text(tr("TRIP DETAIL"), 48, y);
     y += 16;
 
     const colDate = 48;
@@ -125,10 +127,10 @@ export async function generatePassengerReportPdf(data: PassengerReportData): Pro
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8);
     doc.setTextColor(...muted);
-    doc.text("Date", colDate, y);
-    doc.text("Route", colRoute, y);
-    doc.text("Status", colStatus, y);
-    doc.text("Amount", colAmt, y, { align: "right" });
+    doc.text(tr("Date"), colDate, y);
+    doc.text(tr("Route"), colRoute, y);
+    doc.text(tr("Status"), colStatus, y);
+    doc.text(tr("Amount"), colAmt, y, { align: "right" });
     y += 6;
     doc.line(48, y, W - 48, y);
     y += 14;
@@ -138,10 +140,11 @@ export async function generatePassengerReportPdf(data: PassengerReportData): Pro
 
     for (const trip of data.trips) {
       if (y > H - 80) break;
-      const dateStr = new Date(trip.pickupAt).toLocaleDateString("en-US", { timeZone: FLORIDA_TIME_ZONE, month: "short", day: "numeric" });
+      const dateStr = new Date(trip.pickupAt).toLocaleDateString(locale, { timeZone: FLORIDA_TIME_ZONE, month: "short", day: "numeric" });
       const pickup = trip.pickupAddress.split(",")[0] ?? trip.pickupAddress;
       const dropoff = trip.dropoffAddress.split(",")[0] ?? trip.dropoffAddress;
-      const route = `${pickup} → ${dropoff}`;
+      // The PDF font has no "→": one arrow garbles the whole line.
+      const route = `${pickup} - ${dropoff}`;
       const routeTrunc = route.length > 36 ? route.slice(0, 34) + "…" : route;
 
       doc.setTextColor(...muted);
@@ -163,8 +166,8 @@ export async function generatePassengerReportPdf(data: PassengerReportData): Pro
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.setTextColor(...muted);
-  doc.text("Royal Midnight Transportation · Premium Chauffeured Services", W / 2, footerY, { align: "center" });
-  doc.text("Confidential — Passenger travel statement.", W / 2, footerY + 13, { align: "center" });
+  doc.text(tr("Royal Midnight Transportation · Premium Chauffeured Services"), W / 2, footerY, { align: "center" });
+  doc.text(tr("Confidential — Passenger travel statement."), W / 2, footerY + 13, { align: "center" });
 
   const filename = `royal-midnight-travel-report-${new Date().toISOString().slice(0, 10)}.pdf`;
   doc.save(filename);

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { API_BASE } from "@/lib/constants";
 import { passengerNavItems } from "@/config/portalNav";
+import { useTr } from "@/lib/i18n";
 
 
 const labelClass = "text-gray-400 uppercase tracking-widest text-xs block mb-1.5";
@@ -27,6 +28,7 @@ function AddressCard({ addr, authHeader, onDelete, onUpdate }: {
   onDelete: (id: number) => void;
   onUpdate: (id: number, label: string, address: string) => void;
 }) {
+  const tr = useTr();
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [editLabel, setEditLabel] = useState(addr.label);
@@ -46,10 +48,10 @@ function AddressCard({ addr, authHeader, onDelete, onUpdate }: {
       if (res.ok) {
         onUpdate(addr.id, editLabel.trim(), editAddress.trim());
         setEditing(false);
-        toast({ title: "Address updated" });
+        toast({ title: tr("Address updated") });
       } else {
         const err = await res.json() as { error?: string };
-        toast({ title: "Error", description: err.error ?? "Could not update address.", variant: "destructive" });
+        toast({ title: tr("Error"), description: tr(err.error) ?? tr("Could not update address."), variant: "destructive" });
       }
     } finally {
       setSaving(false);
@@ -65,9 +67,9 @@ function AddressCard({ addr, authHeader, onDelete, onUpdate }: {
       });
       if (res.ok || res.status === 204) {
         onDelete(addr.id);
-        toast({ title: "Address removed" });
+        toast({ title: tr("Address removed") });
       } else {
-        toast({ title: "Error", description: "Could not delete address.", variant: "destructive" });
+        toast({ title: tr("Error"), description: tr("Could not delete address."), variant: "destructive" });
       }
     } finally {
       setDeleting(false);
@@ -85,11 +87,11 @@ function AddressCard({ addr, authHeader, onDelete, onUpdate }: {
       {editing ? (
         <div className="space-y-3">
           <div>
-            <label className={labelClass}>Label</label>
+            <label className={labelClass}>{tr("Label")}</label>
             <Input value={editLabel} onChange={e => setEditLabel(e.target.value)} className={inputClass} />
           </div>
           <div>
-            <label className={labelClass}>Full Address</label>
+            <label className={labelClass}>{tr("Full Address")}</label>
             <Input value={editAddress} onChange={e => setEditAddress(e.target.value)} className={inputClass} />
           </div>
           <div className="flex gap-2 pt-1">
@@ -99,28 +101,28 @@ function AddressCard({ addr, authHeader, onDelete, onUpdate }: {
               className="flex items-center gap-1.5 px-4 py-2 bg-primary text-black text-xs uppercase tracking-widest font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
             >
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-              Save
+              {tr("Save")}
             </button>
             <button
               onClick={handleCancel}
               className="flex items-center gap-1.5 px-4 py-2 bg-white/5 border border-white/10 text-xs text-muted-foreground hover:text-foreground transition-colors"
             >
               <X className="w-3.5 h-3.5" />
-              Cancel
+              {tr("Cancel")}
             </button>
           </div>
         </div>
       ) : (
         <div className="flex justify-between items-start">
           <div>
-            <h3 className="font-medium text-base mb-1">{addr.label}</h3>
+            <h3 className="font-medium text-base mb-1">{tr(addr.label)}</h3>
             <p className="text-muted-foreground text-sm">{addr.address}</p>
           </div>
           <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
             <button
               onClick={() => setEditing(true)}
               className="p-1.5 text-muted-foreground hover:text-foreground transition-colors"
-              title="Edit address"
+              title={tr("Edit address")}
             >
               <Pencil className="w-4 h-4" />
             </button>
@@ -128,7 +130,7 @@ function AddressCard({ addr, authHeader, onDelete, onUpdate }: {
               onClick={() => void handleDelete()}
               disabled={deleting}
               className="p-1.5 text-muted-foreground hover:text-destructive transition-colors"
-              title="Delete address"
+              title={tr("Delete address")}
             >
               {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
             </button>
@@ -140,6 +142,7 @@ function AddressCard({ addr, authHeader, onDelete, onUpdate }: {
 }
 
 function PassengerAddressesInner() {
+  const tr = useTr();
   const { user, token } = useAuth();
   const userId = user?.id ?? null;
   const authHeader = `Bearer ${token ?? ""}`;
@@ -191,10 +194,10 @@ function PassengerAddressesInner() {
         setIsAdding(false);
         setLabel("");
         setAddress("");
-        toast({ title: "Address saved" });
+        toast({ title: tr("Address saved") });
       } else {
         const err = await res.json() as { error?: string };
-        toast({ title: "Error", description: err.error ?? "Could not save address.", variant: "destructive" });
+        toast({ title: tr("Error"), description: tr(err.error) ?? tr("Could not save address."), variant: "destructive" });
       }
     } finally {
       setAdding(false);
@@ -210,30 +213,30 @@ function PassengerAddressesInner() {
   };
 
   return (
-    <PortalLayout title="Passenger Portal" navItems={passengerNavItems}>
+    <PortalLayout title={tr("Passenger Portal")} navItems={passengerNavItems}>
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 sm:mb-8 gap-3">
-        <h1 className="font-serif text-2xl sm:text-3xl">Saved Addresses</h1>
+        <h1 className="font-serif text-2xl sm:text-3xl">{tr("Saved Addresses")}</h1>
         {!isAdding && (
           <button
             onClick={() => setIsAdding(true)}
             className="flex items-center gap-2 px-5 min-h-[44px] bg-primary text-black text-xs uppercase tracking-widest font-medium hover:bg-primary/90 transition-colors self-start sm:self-auto"
           >
-            <Plus className="w-4 h-4" /> Add Address
+            <Plus className="w-4 h-4" />{tr(" Add Address")}
           </button>
         )}
       </div>
 
       {isAdding && (
         <div className="bg-card border border-border p-6 mb-8 space-y-4">
-          <h3 className="font-serif text-xl mb-2">Add New Address</h3>
+          <h3 className="font-serif text-xl mb-2">{tr("Add New Address")}</h3>
           <div className="grid gap-4">
             <div>
-              <label className={labelClass}>Label (e.g. Home, Office)</label>
-              <Input value={label} onChange={e => setLabel(e.target.value)} placeholder="Home" className={inputClass} />
+              <label className={labelClass}>{tr("Label (e.g. Home, Office)")}</label>
+              <Input value={label} onChange={e => setLabel(e.target.value)} placeholder={tr("Home")} className={inputClass} />
             </div>
             <div>
-              <label className={labelClass}>Full Address</label>
-              <Input value={address} onChange={e => setAddress(e.target.value)} placeholder="123 Main St, Miami, FL 33132" className={inputClass} />
+              <label className={labelClass}>{tr("Full Address")}</label>
+              <Input value={address} onChange={e => setAddress(e.target.value)} placeholder={tr("123 Main St, Miami, FL 33132")} className={inputClass} />
             </div>
           </div>
           <div className="flex gap-3 pt-2">
@@ -242,13 +245,13 @@ function PassengerAddressesInner() {
               disabled={!label.trim() || !address.trim() || adding}
               className="px-6 min-h-[44px] bg-primary text-black text-xs uppercase tracking-widest font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
             >
-              {adding ? "Saving..." : "Save Address"}
+              {adding ? tr("Saving...") : tr("Save Address")}
             </button>
             <button
               onClick={() => setIsAdding(false)}
               className="px-6 min-h-[44px] bg-white/5 border border-white/10 text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
-              Cancel
+              {tr("Cancel")}
             </button>
           </div>
         </div>
@@ -272,7 +275,7 @@ function PassengerAddressesInner() {
         </div>
       ) : (
         <div className="bg-card border border-border p-12 text-center text-muted-foreground">
-          No saved addresses yet. Click "Add Address" to save your first location.
+          {tr("No saved addresses yet. Click \"Add Address\" to save your first location.")}
         </div>
       )}
     </PortalLayout>
