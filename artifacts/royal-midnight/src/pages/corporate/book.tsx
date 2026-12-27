@@ -269,7 +269,7 @@ function CorporateBookInner() {
               value={form.pickupAddress}
               onChange={v => setForm(p => ({ ...p, pickupAddress: v }))}
               placeholder={tr("Hotel, address, or airport")}
-              className="bg-white/5 border-white/10 text-white rounded-none min-h-[44px] text-sm"
+              className="w-full px-3 border bg-white/5 border-white/10 text-white rounded-none min-h-[44px] text-sm"
             />
           </div>
 
@@ -280,7 +280,7 @@ function CorporateBookInner() {
               near={form.pickupAddress}
               onChange={v => setForm(p => ({ ...p, dropoffAddress: v }))}
               placeholder={tr("Hotel, restaurant or address")}
-              className="bg-white/5 border-white/10 text-white rounded-none min-h-[44px] text-sm"
+              className="w-full px-3 border bg-white/5 border-white/10 text-white rounded-none min-h-[44px] text-sm"
             />
           </div>
 

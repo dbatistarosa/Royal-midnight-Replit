@@ -90,7 +90,7 @@ export function Navbar() {
         </Link>
 
         {/* Desktop Nav */}
-        <div className="hidden lg:flex items-center space-x-8">
+        <div className="hidden lg:flex items-center space-x-4 xl:space-x-5 2xl:space-x-8">
           {navLinks.map((link) => (
             <Link
               key={link.path}
@@ -151,7 +151,7 @@ export function Navbar() {
               )}
             </div>
           ) : (
-            <Button asChild variant="outline" className="border-white/20 text-white hover:border-primary hover:text-primary bg-transparent rounded-none uppercase tracking-widest text-xs px-5 py-5">
+            <Button asChild variant="outline" className="border-white/20 text-white hover:border-primary hover:text-primary bg-transparent rounded-none uppercase tracking-widest text-xs px-3 xl:px-5 py-5">
               <Link href="/auth/login">
                 {tr("Sign In")}
               </Link>
@@ -170,7 +170,7 @@ export function Navbar() {
           <LanguageButton />
 
           {!isDriver && (
-            <Button asChild className="bg-primary text-black hover:bg-primary/90 font-medium uppercase tracking-widest text-xs px-8 py-6 rounded-none">
+            <Button asChild className="bg-primary text-black hover:bg-primary/90 font-medium uppercase tracking-widest text-xs px-4 xl:px-5 2xl:px-8 py-6 rounded-none">
               <Link href="/book">
                 {tr("Reserve Now")}
               </Link>
@@ -188,7 +188,8 @@ export function Navbar() {
           >
             <Phone size={18} />
           </a>
-          <LanguageButton className="w-9 sm:w-auto" />
+          {/* The narrowest phones have no room here: they get it in the menu. */}
+          <LanguageButton className="hidden min-[360px]:flex w-9 sm:w-auto" />
           {!isDriver && (
             <Link
               href="/book"
@@ -251,6 +252,7 @@ export function Navbar() {
             <Phone className="w-4 h-4" />
             {tr("Call {0}", PHONE_DISPLAY)}
           </a>
+          <LanguageButton className="min-[360px]:hidden justify-start" />
         </div>
       )}
     </nav>

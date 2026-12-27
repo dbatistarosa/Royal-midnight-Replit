@@ -1,5 +1,6 @@
 import { PageSeo } from "@/components/PageSeo";
 import { useTr } from "@/lib/i18n";
+import { LegalTranslationNote } from "@/components/LanguageSwitch";
 
 export default function Privacy() {
   const tr = useTr();
@@ -12,6 +13,7 @@ export default function Privacy() {
       />
       <div className="container mx-auto max-w-4xl px-4">
         <h1 className="font-serif text-4xl md:text-5xl mb-8">{tr("Privacy Policy")}</h1>
+        <LegalTranslationNote />
         
         <div className="prose prose-invert prose-p:text-muted-foreground max-w-none">
           <p>{tr("Last Updated: August 16, 2026")}</p>

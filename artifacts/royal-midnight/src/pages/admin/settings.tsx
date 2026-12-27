@@ -407,7 +407,7 @@ function AdminSettingsInner() {
             const storedVal = settings[field.key];
             const displayedStored = field.key === "florida_tax_rate"
               ? `${(parseFloat(storedVal ?? "0.07") * 100).toFixed(1)}%`
-              : `${storedVal ?? ""} ${field.suffix}`;
+              : `${storedVal ?? ""} ${tr(field.suffix)}`;
 
             return (
               <div key={field.key} className="bg-card border border-border rounded-lg p-6">
@@ -428,7 +428,7 @@ function AdminSettingsInner() {
                       onChange={e => setEditValues(prev => ({ ...prev, [field.key]: e.target.value }))}
                       className="w-32"
                     />
-                    <span className="text-sm text-muted-foreground">{field.suffix}</span>
+                    <span className="text-sm text-muted-foreground">{tr(field.suffix)}</span>
                   </div>
                   <Button
                     onClick={() => handleSave(field)}

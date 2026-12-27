@@ -86,7 +86,7 @@ function CorporateBookingsInner() {
                 : "border-border text-muted-foreground hover:text-foreground"
             }`}
           >
-            {f === "all" ? tr("All") : f.charAt(0).toUpperCase() + f.slice(1)}
+            {f === "all" ? tr("All") : f === "upcoming" ? tr("Upcoming") : tr("Completed")}
           </button>
         ))}
       </div>

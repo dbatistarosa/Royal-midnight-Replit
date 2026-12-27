@@ -1,5 +1,6 @@
 import { PageSeo } from "@/components/PageSeo";
 import { useTr } from "@/lib/i18n";
+import { LegalTranslationNote } from "@/components/LanguageSwitch";
 
 /**
  * The chauffeur agreement.
@@ -39,6 +40,7 @@ export default function DriverAgreement() {
       />
       <div className="container mx-auto max-w-4xl px-4">
         <h1 className="font-serif text-4xl md:text-5xl mb-8">{tr("Chauffeur Agreement")}</h1>
+        <LegalTranslationNote />
 
         <div className="prose prose-invert prose-p:text-muted-foreground max-w-none">
           <p>{tr("Version {0}", DRIVER_AGREEMENT_VERSION)}</p>

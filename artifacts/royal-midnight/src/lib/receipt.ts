@@ -79,7 +79,7 @@ export function buildReceipt(booking: ReceiptInput): Receipt {
     : tr("Fare");
 
   const extraLine = (e: ReceiptExtra): ReceiptLine => ({
-    label: e.quantity > 1 ? `${e.name} × ${e.quantity}` : tr(e.name),
+    label: e.quantity > 1 ? `${tr(e.name)} × ${e.quantity}` : tr(e.name),
     amount: Number(e.total),
   });
 

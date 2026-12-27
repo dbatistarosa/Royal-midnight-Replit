@@ -1,5 +1,5 @@
 import { Languages } from "lucide-react";
-import { setLanguage, useLanguage, useLanguageChosen, type Language } from "@/lib/i18n";
+import { setLanguage, useLanguage, useLanguageChosen, useTr, type Language } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** Each language is written in itself, so nobody has to read the other one. */
@@ -66,7 +66,7 @@ export function LanguagePrompt() {
       <div className="w-full max-w-sm bg-card border border-border p-8 text-center">
         <Languages className="w-8 h-8 text-primary mx-auto mb-4" aria-hidden="true" />
         <h2 id="language-prompt-title" className="font-serif text-2xl mb-1">Choose your language</h2>
-        <p lang="es" className="font-serif text-2xl text-primary mb-6">Elige tu idioma</p>
+        <p lang="es" className="font-serif text-2xl text-primary mb-6">Elija su idioma</p>
         <div className="space-y-3">
           {OPTIONS.map(({ code, name }, i) => (
             <button
@@ -84,9 +84,23 @@ export function LanguagePrompt() {
         <p className="text-xs text-muted-foreground mt-6">
           You can change it later from the menu.
           <br />
-          <span lang="es">Puedes cambiarlo después desde el menú.</span>
+          <span lang="es">Puede cambiarlo después desde el menú.</span>
         </p>
       </div>
+    </div>
+  );
+}
+
+/** On legal pages in Spanish: which version counts, and a way to read it. */
+export function LegalTranslationNote() {
+  const tr = useTr();
+  if (useLanguage() !== "es") return null;
+  return (
+    <div className="border border-primary/40 bg-primary/5 p-4 mb-8 text-sm">
+      <p className="text-foreground">{tr("This translation is for your convenience. The English version is the one that governs.")}</p>
+      <button type="button" onClick={() => void setLanguage("en")} className="mt-2 min-h-[44px] text-primary underline">
+        {tr("Read it in English")}
+      </button>
     </div>
   );
 }

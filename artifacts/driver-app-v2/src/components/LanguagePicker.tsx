@@ -35,7 +35,7 @@ export function ChooseLanguageScreen() {
     <SafeAreaView className="flex-1 bg-background">
       <View className="flex-1 justify-center px-8">
         <Text className="font-serif text-2xl text-white text-center">Choose your language</Text>
-        <Text className="font-serif text-2xl text-gold text-center mb-8">Elige tu idioma</Text>
+        <Text className="font-serif text-2xl text-gold text-center mb-8">Elija su idioma</Text>
         {OPTIONS.map(({ code, name }) => (
           <Pressable
             key={code}
@@ -49,7 +49,7 @@ export function ChooseLanguageScreen() {
           </Pressable>
         ))}
         <Text className="text-muted text-xs text-center mt-4">You can change it later in Profile.</Text>
-        <Text className="text-muted text-xs text-center mt-1">Puedes cambiarlo después en Perfil.</Text>
+        <Text className="text-muted text-xs text-center mt-1">Puede cambiarlo después en Perfil.</Text>
       </View>
     </SafeAreaView>
   );

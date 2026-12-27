@@ -32,7 +32,8 @@ export function PortalLayout({ children, navItems, title }: PortalLayoutProps) {
   const NavContent = () => (
     <nav className="space-y-1 px-3">
       {navItems.map((item) => {
-        const isActive = location === item.href || location.startsWith(item.href + "/");
+        // "/admin" is the Overview page and also the start of every admin address.
+        const isActive = location === item.href || (item.href !== "/admin" && location.startsWith(item.href + "/"));
         const Icon = item.icon;
         return (
           <Link

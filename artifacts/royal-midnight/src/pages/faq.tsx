@@ -7,9 +7,10 @@ import {
 import { Link } from "wouter";
 import { PageSeo } from "@/components/PageSeo";
 import { FAQ_ITEMS, SCHEMA } from "@/config/schema";
-import { tr } from "@/lib/i18n";
+import { useTr } from "@/lib/i18n";
 
 export default function FAQ() {
+  const tr = useTr();
   return (
     <div className="py-24 min-h-screen">
       <PageSeo

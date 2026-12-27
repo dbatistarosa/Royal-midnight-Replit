@@ -152,6 +152,14 @@ pnpm db:check   # Verify versioned migrations (requires DATABASE_URL)
 - `/admin/corporate-accounts` — Corporate account management
 - `/admin/driver-app` — Driver app APK distribution page
 
+## Languages (English / Spanish)
+- The English text is the key: `tr("Call {0}", phone)`. Components use `const tr = useTr()`; other code imports `tr` from `@/lib/i18n` (web) or `@/i18n` (driver-app-v2).
+- Spanish texts: `src/lib/locales/es.json` (web) and `src/i18n/es.json` (driver-app-v2). `es.server.json` holds server messages that carry values. No entry = shown in English.
+- `src/lib/i18n.test.ts` fails when a `tr("…")` text has no Spanish entry, in the website or in the app.
+- Never compare against translated text, and never translate values sent to the API.
+- The choice is saved per device (`rm_language`). Public pages are prerendered in English and switch after loading.
+- Emails, SMS, WhatsApp and push notifications are still English only.
+
 ## Code Conventions
 - Express 5: `res.status().json(); return;` pattern with `Promise<void>` annotations
 - Never use `console.log` in server code — use `req.log` or pino logger

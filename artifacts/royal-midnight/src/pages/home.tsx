@@ -164,7 +164,7 @@ export default function Home() {
               <div key={vehicle.id} className="group relative overflow-hidden bg-black border border-white/5 aspect-[4/3]">
                 <VehiclePhoto
                   src={vehicle.image}
-                  alt={vehicle.name}
+                  alt={tr(vehicle.name)}
                   sizes="(min-width: 768px) 33vw, 100vw"
                   className="w-full h-full object-cover opacity-60 group-hover:opacity-80 group-hover:scale-105 transition-all duration-700"
                 />

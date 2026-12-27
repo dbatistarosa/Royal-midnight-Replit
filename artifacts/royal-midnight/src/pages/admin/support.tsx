@@ -316,7 +316,7 @@ export default function AdminSupport() {
         </div>
       ) : tickets.length === 0 ? (
         <div className="bg-card border border-border p-12 text-center text-muted-foreground">
-          {tr("No {0} tickets found.", filter !== "all" ? filter : "")}
+          {filter === "all" ? tr("No tickets found.") : tr("No {0} tickets found.", tr(filter))}
         </div>
       ) : (
         <div className="space-y-3">

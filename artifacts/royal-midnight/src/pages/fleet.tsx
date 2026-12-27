@@ -40,7 +40,7 @@ export default function Fleet() {
                 <div className="absolute inset-0 bg-primary/20 blur-3xl -z-10 rounded-full mix-blend-screen transform scale-75"></div>
                 <VehiclePhoto
                   src={vehicle.image}
-                  alt={vehicle.name} 
+                  alt={tr(vehicle.name)} 
                   className="w-full h-full object-cover border border-white/10"
                   sizes="(min-width: 768px) 60vw, 100vw"
                   width={1408}

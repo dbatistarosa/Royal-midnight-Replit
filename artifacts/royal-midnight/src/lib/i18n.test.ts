@@ -58,6 +58,17 @@ describe.each([
   });
 });
 
+it("lets every component re-render when the language changes", () => {
+  // tr() imported directly does not re-render; components need useTr().
+  const direct = sourceFiles("royal-midnight/src")
+    .filter((file) => file.endsWith(".tsx") && !file.endsWith("ErrorBoundary.tsx"))
+    .filter((file) => {
+      const source = readFileSync(file, "utf8");
+      return /\btr\(/.test(source) && !source.includes("useTr");
+    });
+  expect(direct).toEqual([]);
+});
+
 describe("tr", () => {
   afterEach(() => setLanguage("en", { remember: false }));
 
