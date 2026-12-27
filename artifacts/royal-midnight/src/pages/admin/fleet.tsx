@@ -379,16 +379,16 @@ export default function AdminFleet() {
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-border mb-8">
+      <div className="flex overflow-x-auto overflow-y-hidden border-b border-border mb-8">
         <button
           onClick={() => setTab("vehicles")}
-          className={`px-6 py-3 text-xs uppercase tracking-widest border-b-2 -mb-px transition-colors ${tab === "vehicles" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-white"}`}
+          className={`px-6 py-3 whitespace-nowrap text-xs uppercase tracking-widest border-b-2 -mb-px transition-colors ${tab === "vehicles" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-white"}`}
         >
           {tr("Registered Vehicles")}
         </button>
         <button
           onClick={() => setTab("catalog")}
-          className={`px-6 py-3 text-xs uppercase tracking-widest border-b-2 -mb-px transition-colors flex items-center gap-1.5 ${tab === "catalog" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-white"}`}
+          className={`px-6 py-3 whitespace-nowrap text-xs uppercase tracking-widest border-b-2 -mb-px transition-colors flex items-center gap-1.5 ${tab === "catalog" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-white"}`}
         >
           {tr("Vehicle Catalog")}
           {pendingCatalog.length > 0 && (
@@ -397,7 +397,7 @@ export default function AdminFleet() {
         </button>
         <button
           onClick={() => setTab("compliance")}
-          className={`px-6 py-3 text-xs uppercase tracking-widest border-b-2 -mb-px transition-colors flex items-center gap-1.5 ${tab === "compliance" ? "border-red-400 text-red-400" : "border-transparent text-muted-foreground hover:text-white"}`}
+          className={`px-6 py-3 whitespace-nowrap text-xs uppercase tracking-widest border-b-2 -mb-px transition-colors flex items-center gap-1.5 ${tab === "compliance" ? "border-red-400 text-red-400" : "border-transparent text-muted-foreground hover:text-white"}`}
         >
           <ShieldAlert className="w-3.5 h-3.5" />
           {tr("Compliance")}
@@ -900,7 +900,7 @@ export default function AdminFleet() {
       {/* ── Approve Catalog Entry Modal ── */}
       {approveCatalogModal && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={() => setApproveCatalogModal(null)}>
-          <div className="bg-card border border-border w-full max-w-md p-6" onClick={e => e.stopPropagation()}>
+          <div className="bg-card border border-border w-full max-h-[90vh] overflow-y-auto max-w-md p-6" onClick={e => e.stopPropagation()}>
             <div className="flex items-start justify-between mb-5">
               <div>
                 <h2 className="font-serif text-xl">{tr("Approve Vehicle")}</h2>

@@ -288,7 +288,7 @@ export default function AdminExtras() {
   }
 
   function openExtraEdit(e: ExtraService) {
-    setExtraForm({ name: e.name, description: tr(e.description) ?? "", category: e.category, price: String(e.price), icon: e.icon ?? "", sortOrder: String(e.sortOrder) });
+    setExtraForm({ name: e.name, description: e.description ?? "", category: e.category, price: String(e.price), icon: e.icon ?? "", sortOrder: String(e.sortOrder) });
     setExtraModal({ mode: "edit", extra: e });
   }
 
@@ -533,7 +533,7 @@ export default function AdminExtras() {
                     <div className="font-medium">{e.icon && <span className="mr-2">{e.icon}</span>}{tr(e.name)}</div>
                     {e.description && <div className="text-xs text-muted-foreground">{tr(e.description)}</div>}
                   </td>
-                  <td className="px-5 py-3 hidden md:table-cell capitalize text-muted-foreground">{e.category}</td>
+                  <td className="px-5 py-3 hidden md:table-cell capitalize text-muted-foreground">{tr(e.category)}</td>
                   <td className="px-5 py-3 text-right font-medium text-primary">+${e.price.toFixed(2)}</td>
                   <td className="px-5 py-3 text-center">
                     <button
@@ -673,7 +673,7 @@ export default function AdminExtras() {
       {/* ── Add/Edit Extra Modal ─────────────────────────────────────────────── */}
       {extraModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setExtraModal(null)}>
-          <div className="bg-card border border-border w-full max-w-md" onClick={e => e.stopPropagation()}>
+          <div className="bg-card border border-border w-full max-h-[90vh] overflow-y-auto max-w-md" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between px-7 py-5 border-b border-border">
               <h2 className="font-serif text-xl">{extraModal.mode === "add" ? tr("Add Paid Extra") : tr("Edit Extra")}</h2>
               <button onClick={() => setExtraModal(null)} className="text-muted-foreground hover:text-white"><X className="w-5 h-5" /></button>

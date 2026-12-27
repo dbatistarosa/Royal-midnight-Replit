@@ -69,6 +69,14 @@ it("lets every component re-render when the language changes", () => {
   expect(direct).toEqual([]);
 });
 
+it("never loads a translated text into an edit form", () => {
+  // The form is saved back, so the Spanish text would replace the original.
+  const wrong = [...sourceFiles("royal-midnight/src"), ...sourceFiles("driver-app-v2/src")].filter((file) =>
+    [...readFileSync(file, "utf8").matchAll(/\bset\w*Form\(\{[\s\S]*?\}\)/g)].some(([call]) => /\btr\(/.test(call)),
+  );
+  expect(wrong).toEqual([]);
+});
+
 describe("tr", () => {
   afterEach(() => setLanguage("en", { remember: false }));
 

@@ -527,7 +527,7 @@ export default function Book() {
   );
 
   const formattedDateTime = pickupDate && pickupTime
-    ? `${format(pickupDate, "EEEE, MMMM d, yyyy")} at ${pickupTime}, ${FLORIDA_TIME_LABEL}`
+    ? tr("{0} at {1}, {2}", format(pickupDate, "EEEE, MMMM d, yyyy"), pickupTime, tr(FLORIDA_TIME_LABEL))
     : null;
 
   const today = floridaToday();
@@ -593,7 +593,7 @@ export default function Book() {
       setRequestError("");
       setStep(2);
     } catch (err: any) {
-      toast({ title: tr("Error"), description: err?.message || tr("Could not retrieve pricing."), variant: "destructive" });
+      toast({ title: tr("Error"), description: tr(err?.message) || tr("Could not retrieve pricing."), variant: "destructive" });
     }
     setIsGettingQuotes(false);
   };
@@ -917,7 +917,7 @@ export default function Book() {
       setPaymentPublishableKey(publishableKey);
     } catch (err: any) {
       setPaymentError(err?.message || tr("Could not initiate payment. Please try again."));
-      toast({ title: tr("Payment setup failed"), description: err?.message, variant: "destructive" });
+      toast({ title: tr("Payment setup failed"), description: tr(err?.message), variant: "destructive" });
     }
     setIsConfirming(false);
   };
@@ -1693,7 +1693,7 @@ export default function Book() {
                     <div className="grid grid-cols-2 gap-4 border-t border-white/8 pt-5">
                       {[
                         { label: tr("Date & Time"), value: formattedDateTime || "—" },
-                        { label: tr("Vehicle"), value: selectedVehicleName },
+                        { label: tr("Vehicle"), value: tr(selectedVehicleName) },
                         { label: tr("Passengers"), value: String(form.getValues("passengers")) },
                         { label: tr("Luggage"), value: `${form.getValues("luggage")} ${Number(form.getValues("luggage")) === 1 ? tr("bag") : tr("bags")}` },
                         { label: tr("Name"), value: form.getValues("passengerName") },

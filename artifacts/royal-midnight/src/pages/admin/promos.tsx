@@ -44,7 +44,7 @@ function Modal({ title, onClose, onSubmit, submitting, children }: {
   const tr = useTr();
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <div className="bg-card border border-border w-full max-w-lg">
+      <div className="bg-card border border-border w-full max-h-[90vh] overflow-y-auto max-w-lg">
         <div className="flex items-center justify-between px-7 py-5 border-b border-border">
           <h2 className="font-serif text-xl">{tr(title)}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-white"><X className="w-5 h-5" /></button>

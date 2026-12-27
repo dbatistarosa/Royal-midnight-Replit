@@ -55,7 +55,7 @@ function EditModal({ account, onClose, onSave, saving }: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <div className="bg-card border border-border w-full max-w-lg">
+      <div className="bg-card border border-border w-full max-h-[90vh] overflow-y-auto max-w-lg">
         <div className="px-7 py-5 border-b border-border">
           <h2 className="font-serif text-xl">{tr("Edit — {0}", account.companyName)}</h2>
         </div>

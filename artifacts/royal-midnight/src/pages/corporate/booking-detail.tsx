@@ -362,7 +362,7 @@ function CorporateBookingDetailInner() {
       {/* Cancellation policy modal */}
       {cancelPreview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="bg-card border border-border w-full max-w-md">
+          <div className="bg-card border border-border w-full max-h-[90vh] overflow-y-auto max-w-md">
             <div className="flex items-center justify-between px-6 py-5 border-b border-border">
               <h2 className="font-serif text-xl flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-amber-400" />{tr(" Cancel Trip")}

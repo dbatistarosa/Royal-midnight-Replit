@@ -96,7 +96,7 @@ function VehiclePhotoField({ value, onChange }: { value: string; onChange: (v: s
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
-            className="bg-white/10 hover:bg-white/20 text-white rounded-none text-xs uppercase tracking-widest h-9 px-4"
+            className="bg-white/10 hover:bg-white/20 text-white rounded-none text-xs uppercase tracking-widest h-auto min-h-9 max-w-full whitespace-normal py-2 px-4"
           >
             {uploading
               ? <><Loader2 className="w-3.5 h-3.5 animate-spin mr-2" />{tr("Uploading…")}</>
@@ -171,7 +171,7 @@ function Modal({ title, onClose, onSubmit, submitting, children }: {
   const tr = useTr();
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <div className="bg-card border border-border w-full max-w-lg">
+      <div className="bg-card border border-border w-full max-h-[90vh] overflow-y-auto max-w-lg">
         <div className="flex items-center justify-between px-7 py-5 border-b border-border">
           <h2 className="font-serif text-xl">{tr(title)}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-white"><X className="w-5 h-5" /></button>
@@ -224,7 +224,7 @@ export default function AdminPricing() {
       includedMiles: String(r.includedMiles),
       airportSurcharge: String(r.airportSurcharge),
       hourlyRate: r.hourlyRate != null ? String(r.hourlyRate) : "",
-      description: tr(r.description) ?? "",
+      description: r.description ?? "",
       category: r.category ?? "",
       passengers: r.passengers != null ? String(r.passengers) : "",
       bags: r.bags != null ? String(r.bags) : "",

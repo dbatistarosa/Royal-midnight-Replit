@@ -1478,7 +1478,7 @@ export default function AdminBookings() {
       {/* Cancel Booking Modal */}
       {cancelPreview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="bg-[#0f0f0f] border border-white/10 w-full max-w-md">
+          <div className="bg-[#0f0f0f] border border-white/10 w-full max-h-[90vh] overflow-y-auto max-w-md">
             <div className="flex items-center justify-between px-6 py-5 border-b border-white/10">
               <div>
                 <h2 className="text-sm uppercase tracking-widest font-semibold flex items-center gap-2">

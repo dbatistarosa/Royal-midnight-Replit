@@ -982,7 +982,7 @@ function AvailableRideCard({
       {/* Vehicle picker — shown when driver has multiple registered vehicles */}
       {showVehiclePicker && vehicles && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="bg-card border border-border w-full max-w-sm">
+          <div className="bg-card border border-border w-full max-h-[90vh] overflow-y-auto max-w-sm">
             <div className="px-6 py-5 border-b border-border">
               <h3 className="font-serif text-lg">{tr("Which vehicle?")}</h3>
               <p className="text-xs text-muted-foreground mt-1">{tr("Select the vehicle you'll use for this trip.")}</p>

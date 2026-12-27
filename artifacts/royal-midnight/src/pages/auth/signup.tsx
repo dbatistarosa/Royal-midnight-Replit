@@ -59,7 +59,7 @@ export default function Signup() {
       toast({ title: tr("Account created"), description: tr("Welcome to Royal Midnight.") });
       setLocation("/passenger/dashboard");
     } catch (err: any) {
-      const msg = err?.response?.data?.error || tr("Could not create account.");
+      const msg = tr(err?.data?.error) || tr("Could not create account.");
       toast({ title: tr("Registration failed"), description: msg, variant: "destructive" });
     }
   }

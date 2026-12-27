@@ -441,7 +441,7 @@ export default function AdminGeoZones() {
                       {zone.description && <div className="text-xs text-muted-foreground mt-0.5">{tr(zone.description)}</div>}
                     </td>
                     <td className="px-6 py-4">
-                      <span className="text-xs uppercase tracking-widest text-gray-500 border border-white/10 px-2 py-0.5">{zone.type}</span>
+                      <span className="text-xs uppercase tracking-widest text-gray-500 border border-white/10 px-2 py-0.5">{tr(zone.type)}</span>
                     </td>
                     <td className="px-6 py-4 text-xs text-muted-foreground font-mono">{formatGeometry(zone)}</td>
                     <td className="px-6 py-4"><MultiplierBadge value={zone.rateMultiplier} /></td>
