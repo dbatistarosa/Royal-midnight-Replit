@@ -28,6 +28,7 @@ export default function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [pressed, setPressed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState<"email" | "password" | null>(null);
@@ -170,7 +171,11 @@ export default function LoginScreen() {
               testID="login-submit"
               onPress={handleLogin}
               disabled={loading}
-              style={({ pressed }) => [styles.loginButton, pressed && styles.loginButtonPressed, loading && styles.loginButtonDisabled]}
+              onPressIn={() => setPressed(true)}
+              onPressOut={() => setPressed(false)}
+              // Not a style function: NativeWind replaces those with an empty
+              // style, which leaves dark text on a dark card and no button.
+              style={[styles.loginButton, pressed && styles.loginButtonPressed, loading && styles.loginButtonDisabled]}
               accessibilityRole="button"
               accessibilityLabel={tr("Sign In")}
               accessibilityState={{ disabled: loading, busy: loading }}

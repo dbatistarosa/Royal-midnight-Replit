@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -26,4 +26,13 @@ test("CI checks the same NativeWind and style engine as the APK build", () => {
     const version = importer.match(new RegExp(`\\n {6}${name}:\\n {8}specifier: .*\\n {8}version: ([\\d.]+)`))?.[1];
     assert.equal(version, packages[`node_modules/${name}`].version, name);
   }
+});
+
+test("no screen passes a style function, which the style engine turns into an empty style", () => {
+  const offenders = ["app", "src"].flatMap((dir) =>
+    readdirSync(new URL(`../../${dir}/`, import.meta.url), { recursive: true })
+      .filter((file) => file.endsWith(".tsx") && /[sS]tyle=\{\s*(\([^)]*\)|\w+)\s*=>/.test(read(`../../${dir}/${file}`)))
+      .map((file) => `${dir}/${file}`),
+  );
+  assert.deepEqual(offenders, []);
 });
